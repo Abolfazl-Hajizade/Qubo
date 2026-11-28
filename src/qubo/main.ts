@@ -2,7 +2,7 @@ import { $, Screens, onVisibility } from '../shared/screens';
 import { createHistory, loadJSON, saveJSON } from '../shared/store';
 import { CUBE, H, W, type World, createWorld, launch, pivotX, step, towerLen } from './engine';
 import { createLaunchInputBuffer } from './launch-input';
-import { playCubeSpin } from './sfx';
+import { initQuboAudio } from './audio';
 
 const rad = (d: number) => (d * Math.PI) / 180;
 
@@ -31,6 +31,7 @@ let started = false;
 let pendingLaunchUntil = 0;
 let checkpointSyncQueue: Promise<boolean> = Promise.resolve(true);
 const rescueLaunchBuffer = createLaunchInputBuffer();
+const gameAudio = initQuboAudio();
 // Presentation-only squash/stretch timers; game physics and collision bounds stay untouched.
 let landingAgeVisual = Infinity;
 let takeoffAgeVisual = Infinity;
@@ -301,6 +302,7 @@ function start() {
   previousBackdropIndex = backdropIndex;
   backdropTransitionAge = 1;
   screens.show('game');
+  gameAudio.stage(backdropIndex);
   $('best').textContent = String(best);
   setScore();
   setStatus('Tap to start', 'Time the tap: throw the cube while the tower leans, before it falls');
@@ -331,7 +333,7 @@ function down() {
 function tryLaunch(options?: { skipRearCornerHop?: boolean }) {
   launch(world, options);
   if (world.phase === 'air' || world.phase === 'rescue') {
-    playCubeSpin();
+    gameAudio.spin();
     pendingLaunchUntil = 0;
     takeoffAgeVisual = 0;
     landingAgeVisual = Infinity;
@@ -344,9 +346,10 @@ function pause() {
   setStatus('Paused', 'Tap to carry on');
 }
 
-function stopLoop() { cancelAnimationFrame(raf); raf = 0; }
+function stopLoop() { cancelAnimationFrame(raf); raf = 0; gameAudio.stop(); }
 
 function finish() {
+  gameAudio.stop();
   const isBest = world.score > best;
   if (isBest) { best = world.score; if (hasTelegramIdentity) saveJSON(BEST_KEY, best); }
   const stats = loadJSON<{ runs?: number; best?: number }>(STATS_KEY, {});
@@ -400,6 +403,7 @@ function loop(now: number) {
     if (nextBackdrop !== backdropIndex) {
       previousBackdropIndex = backdropIndex;
       backdropIndex = nextBackdrop;
+      gameAudio.stage(backdropIndex);
       backdropTransitionAge = 0;
     }
     if (backdropTransitionAge < 1) backdropTransitionAge = Math.min(1, backdropTransitionAge + simulatedDelta / 1.1);

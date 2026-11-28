@@ -1344,3 +1344,32 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="29"] #game .board-frame {
   outline-offset: 3px;
   box-shadow: 0 0 22px rgba(35, 43, 49, .22);
 }
+
+
+/* Keep the sound toggle beside the live score in the game header. */
+#game .game-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+#game .qubo-audio-button {
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.34);
+  border-radius: 10px;
+  background: rgba(16,25,35,.82);
+  color: #fff;
+  box-shadow: 0 3px 12px rgba(0,0,0,.2);
+  font: 700 11px/1.1 var(--font-ui);
+  white-space: nowrap;
+}
+#game .qubo-audio-button[aria-pressed="true"] {
+  background: #176b50;
+  border-color: #7de0b2;
+}
+@media (max-width: 380px) {
+  #game .game-header-actions { gap: 6px; }
+  #game .qubo-audio-button { min-height: 34px; padding: 6px 8px; font-size: 10px; }
+  #game .score { min-width: 48px; }
+}
