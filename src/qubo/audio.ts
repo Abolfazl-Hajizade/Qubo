@@ -6,7 +6,7 @@ const activeSfx: HTMLAudioElement[] = [];
 function startMusic() {
   if (!enabled) return;
   if (!music) {
-    music = new Audio('/qubo/audio/02_quiet_library_loop.ogg');
+    music = new Audio('/qubo/audio/night_piano.mp3');
     music.loop = true;
     music.preload = 'auto';
     music.volume = 0.12;
