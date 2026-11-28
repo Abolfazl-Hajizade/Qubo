@@ -142,7 +142,7 @@ function startScene(index: number, allowFieldRecording = true) {
     const recording = new Audio(recordingUrl);
     recording.loop = true;
     recording.preload = 'none';
-    recording.volume = .18;
+    recording.volume = .62;
     ambienceAudio = recording;
     const fallbackToLocalScene = () => {
       // If the field recording is unavailable or the device is offline, retain a quiet local fallback.
@@ -209,7 +209,7 @@ function cubeSpin() {
 }
 function cubeImpact() {
   if (!enabled) return;
-  playSfx('/qubo/audio/wood-2.ogg', .5, .9);
+  playSfx('/qubo/audio/wood-2.ogg', .16, .9);
 }
 
 function bindAudioControls() {
