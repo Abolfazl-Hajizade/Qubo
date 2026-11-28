@@ -91,6 +91,7 @@ export default defineConfig({
   },
   plugins: [
     collectGameFiles(),
+    quboMusicFilesModule(),
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',
@@ -118,7 +119,7 @@ export default defineConfig({
         // only the home page's up front.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff2,ogg,wav}'],
         globIgnores: ['**/qubo/audio-upload/**', '**/qubo/audio-preview/**'],
-        buildPlugins: { vite: [gameFilesModule(), quboMusicFilesModule()] },
+        buildPlugins: { vite: [gameFilesModule()] },
       },
     }),
   ],
