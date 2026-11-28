@@ -136,7 +136,7 @@ function resetSaberLocalHistory() {
 }
 
 $('play-btn').addEventListener('click', () => { forcedPreviewBackdrop = null; start(); });
-document.addEventListener('qubo:launch-preview-stage', (event) => {
+window.addEventListener('qubo:launch-preview-stage', (event) => {
   const detail = (event as CustomEvent<{ index?: number }>).detail;
   if (!Number.isInteger(detail?.index) || detail.index! < 0 || detail.index! > 29) return;
   forcedPreviewBackdrop = detail.index!;

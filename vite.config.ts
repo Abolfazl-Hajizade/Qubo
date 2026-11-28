@@ -47,7 +47,7 @@ function collectGameFiles(): Plugin {
       for (const game of games) {
         const own = [...reach(`${game}/index.html`)].filter((f) => !home.has(f));
         const dir = game === 'sudoku' ? 'puzzles' : `puzzles/${game}`;
-        gameFiles.push([game, [...own, ...(existsSync(`public/${dir}`) ? puzzles(dir) : []), ...(game === 'qubo' ? ['qubo/audio/spin.ogg', 'qubo/audio/wood-2.ogg', ] : [])]]);
+        gameFiles.push([game, [...own, ...(existsSync(`public/${dir}`) ? puzzles(dir) : []), ...(game === 'qubo' ? ['qubo/audio/spin.ogg', 'qubo/audio/wood-2.ogg', ...Array.from({ length: 30 }, (_, i) => `qubo/audio/environment-${String(i).padStart(2, '0')}.wav`)] : [])]]);
       }
     },
   };
@@ -98,7 +98,7 @@ export default defineConfig({
       injectManifest: {
         // Every file goes in the manifest, so the service worker knows each one's revision, but it downloads
         // only the home page's up front.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff2,ogg}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff2,ogg,wav}'],
         buildPlugins: { vite: [gameFilesModule()] },
       },
     }),
