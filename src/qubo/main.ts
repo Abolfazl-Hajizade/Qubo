@@ -331,7 +331,7 @@ function down() {
 function tryLaunch(options?: { skipRearCornerHop?: boolean }) {
   launch(world, options);
   if (world.phase === 'air' || world.phase === 'rescue') {
-    if (world.phase === 'air') playCubeSpin();
+    playCubeSpin();
     pendingLaunchUntil = 0;
     takeoffAgeVisual = 0;
     landingAgeVisual = Infinity;
@@ -383,7 +383,10 @@ function loop(now: number) {
         tryLaunch(rescueLaunchBuffer.getLaunchOptions());
         if (world.phase === 'air' || world.phase === 'rescue') rescueLaunchBuffer.clear();
       }
-      if ((previousPhase === 'air' || previousPhase === 'rescue') && world.phase === 'scroll') { landingAgeVisual = 0; playCubeHit(); }
+      if ((previousPhase === 'air' || previousPhase === 'rescue') && world.phase === 'scroll') {
+        landingAgeVisual = 0;
+        if (previousPhase === 'air') playCubeHit();
+      }
       if (landingAgeVisual < 2) landingAgeVisual += frameDelta;
       if (takeoffAgeVisual < 1) takeoffAgeVisual += frameDelta;
     }
