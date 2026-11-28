@@ -36,6 +36,7 @@ jobs:
           ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,sample_rate,channels,bit_rate -of json "$input" > audio-analysis/source.json
           ffmpeg -y -i "$input" -vn -c:a libvorbis -b:a 64k audio-analysis/Dark_Rainy_Night-64k.ogg
           ffmpeg -y -i "$input" -vn -c:a libvorbis -b:a 80k audio-analysis/Dark_Rainy_Night-80k.ogg
+          ffmpeg -y -i "$input" -vn -c:a libvorbis -b:a 96k audio-analysis/Dark_Rainy_Night-96k.ogg
           for file in audio-analysis/*.ogg; do
             ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,sample_rate,channels,bit_rate -of json "$file" > "${file%.ogg}.json"
           done
