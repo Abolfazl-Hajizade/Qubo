@@ -21,5 +21,5 @@ export function playCubeSpin() {
 }
 
 export function playCubeHit() {
-  playSfx('/qubo/audio/wood-2.ogg', .16, .9);
+  playSfx('/qubo/audio/wood-2.ogg', .07, .9);
 }
