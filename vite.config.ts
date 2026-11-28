@@ -47,7 +47,7 @@ function collectGameFiles(): Plugin {
       for (const game of games) {
         const own = [...reach(`${game}/index.html`)].filter((f) => !home.has(f));
         const dir = game === 'sudoku' ? 'puzzles' : `puzzles/${game}`;
-        gameFiles.push([game, [...own, ...(existsSync(`public/${dir}`) ? puzzles(dir) : []), ...(game === 'qubo' ? ['qubo/audio/spin.ogg', 'qubo/audio/night_piano.mp3'] : [])]]);
+        gameFiles.push([game, [...own, ...(existsSync(`public/${dir}`) ? puzzles(dir) : []), ...(game === 'qubo' ? ['qubo/audio/spin.ogg'] : [])]]);
       }
     },
   };
@@ -59,6 +59,24 @@ function gameFilesModule(): Plugin {
     name: 'game-files-module',
     resolveId: (source) => (source === id ? `\0${id}` : undefined),
     load: (source) => (source === `\0${id}` ? `export default ${JSON.stringify(gameFiles)};` : undefined),
+  };
+}
+
+
+function quboMusicFilesModule(): Plugin {
+  const id = 'virtual:qubo-music-files';
+  return {
+    name: 'qubo-music-files-module',
+    resolveId: (source) => (source === id ? `\\0${id}` : undefined),
+    load(source) {
+      if (source !== `\\0${id}`) return undefined;
+      // Discover MP3 tracks at build time, so newly added tracks join the random playlist automatically.
+      const tracks = readdirSync('public/qubo/audio')
+        .filter((file) => file.toLowerCase().endsWith('.mp3'))
+        .sort((a, b) => a.localeCompare(b))
+        .map((file) => `/qubo/audio/${file}`);
+      return `export default ${JSON.stringify(tracks)};`;
+    },
   };
 }
 
@@ -98,9 +116,9 @@ export default defineConfig({
       injectManifest: {
         // Every file goes in the manifest, so the service worker knows each one's revision, but it downloads
         // only the home page's up front.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff2,ogg,wav,mp3}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff2,ogg,wav}'],
         globIgnores: ['**/qubo/audio-upload/**', '**/qubo/audio-preview/**'],
-        buildPlugins: { vite: [gameFilesModule()] },
+        buildPlugins: { vite: [gameFilesModule(), quboMusicFilesModule()] },
       },
     }),
   ],
