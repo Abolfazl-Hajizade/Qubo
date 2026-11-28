@@ -1421,9 +1421,9 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="29"] #game .board-frame {
 #game .qubo-audio-button {
   min-height: 36px;
   padding: 7px 10px;
-  border: 1px solid rgba(255,255,255,.32);
-  border-radius: 999px;
-  background: rgba(16,25,35,.78);
+  border: 1px solid rgba(255,255,255,.34);
+  border-radius: 10px;
+  background: rgba(16,25,35,.82);
   color: #fff;
   box-shadow: 0 3px 12px rgba(0,0,0,.2);
   font: 700 11px/1.1 var(--font-ui);
