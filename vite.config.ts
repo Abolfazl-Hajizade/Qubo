@@ -99,6 +99,8 @@ export default defineConfig({
         // Every file goes in the manifest, so the service worker knows each one's revision, but it downloads
         // only the home page's up front.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,txt,woff2,ogg,wav}'],
+        // Uploaded source audio and comparison encodes are served on demand, not precached.
+        globIgnores: ['**/qubo/audio-upload/**', '**/qubo/audio-preview/**'],
         buildPlugins: { vite: [gameFilesModule()] },
       },
     }),
