@@ -40,6 +40,7 @@ let sceneNodes: AudioNode[] = [];
 let enabled = false;
 let activeScene = -1;
 let ambienceAudio: HTMLAudioElement | null = null;
+let rainAudio: HTMLAudioElement | null = null;
 const fieldRecordings = new Map<number, string>([
   [0, '/qubo/audio/environment-00.wav'],
   [1, '/qubo/audio/environment-01.wav'],
@@ -130,8 +131,33 @@ function stopScene() {
     try { oldBus.disconnect(); } catch { /* already disconnected */ }
   }, 520);
 }
+function stopAllAudio() {
+  stopScene();
+  if (rainAudio) {
+    rainAudio.pause();
+    rainAudio.currentTime = 0;
+    rainAudio = null;
+  }
+}
+
+function startRainAmbience() {
+  if (!enabled || rainAudio) return;
+  const recording = new Audio('/qubo/audio-preview/Dark_Rainy_Night-80k.ogg');
+  recording.loop = true;
+  recording.preload = 'none';
+  recording.volume = .22;
+  rainAudio = recording;
+  recording.addEventListener('error', () => {
+    if (rainAudio === recording) rainAudio = null;
+  }, { once: true });
+  void recording.play().catch(() => {
+    if (rainAudio === recording) rainAudio = null;
+  });
+}
+
 function startScene(index: number, allowFieldRecording = true) {
   if (!enabled) return;
+  startRainAmbience();
   const ac = resumeContext();
   const safeIndex = Math.max(0, Math.min(scenes.length - 1, Math.floor(index)));
   if (safeIndex === activeScene) return;
@@ -244,7 +270,7 @@ function bindAudioControls() {
     syncToggle();
     if (enabled) {
       if (document.getElementById('game')?.hidden === false) startScene(Number(document.body.dataset.quboBackdrop ?? 0));
-    } else stopScene();
+    } else stopAllAudio();
   });
   const openLab = (open: boolean) => {
     lab.hidden = !open;
@@ -280,6 +306,6 @@ export function initQuboAudio() {
     stage: startScene,
     spin: cubeSpin,
     impact: cubeImpact,
-    stop: stopScene,
+    stop: stopAllAudio,
   };
 }
