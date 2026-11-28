@@ -19,7 +19,3 @@ function playSfx(path: string, volume: number, rate = 1) {
 export function playCubeSpin() {
   playSfx('/qubo/audio/spin.ogg', .34, 1.08);
 }
-
-export function playCubeHit() {
-  playSfx('/qubo/audio/wood-2.ogg', .07, .9);
-}

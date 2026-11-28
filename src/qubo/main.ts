@@ -2,7 +2,7 @@ import { $, Screens, onVisibility } from '../shared/screens';
 import { createHistory, loadJSON, saveJSON } from '../shared/store';
 import { CUBE, H, W, type World, createWorld, launch, pivotX, step, towerLen } from './engine';
 import { createLaunchInputBuffer } from './launch-input';
-import { playCubeHit, playCubeSpin } from './sfx';
+import { playCubeSpin } from './sfx';
 
 const rad = (d: number) => (d * Math.PI) / 180;
 
@@ -385,7 +385,6 @@ function loop(now: number) {
       }
       if ((previousPhase === 'air' || previousPhase === 'rescue') && world.phase === 'scroll') {
         landingAgeVisual = 0;
-        if (previousPhase === 'air') playCubeHit();
       }
       if (landingAgeVisual < 2) landingAgeVisual += frameDelta;
       if (takeoffAgeVisual < 1) takeoffAgeVisual += frameDelta;
