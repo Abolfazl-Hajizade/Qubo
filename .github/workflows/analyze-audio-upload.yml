@@ -1,0 +1,65 @@
+name: Analyze uploaded game audio
+
+on:
+  push:
+    branches:
+      - preview/qubo-audio
+    paths:
+      - "public/qubo/audio-upload/**"
+      - ".github/workflows/analyze-audio-upload.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/qubo-audio
+
+      - name: Install audio tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Inspect source and create comparison encodes
+        shell: bash
+        run: |
+          set -euo pipefail
+          input="public/qubo/audio-upload/Dark_Rainy_Night(ambience).ogg"
+          test -f "$input"
+          mkdir -p audio-analysis
+          ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,sample_rate,channels,bit_rate -of json "$input" > audio-analysis/source.json
+          ffmpeg -y -i "$input" -vn -c:a libvorbis -b:a 64k audio-analysis/Dark_Rainy_Night-64k.ogg
+          ffmpeg -y -i "$input" -vn -c:a libvorbis -b:a 80k audio-analysis/Dark_Rainy_Night-80k.ogg
+          for file in audio-analysis/*.ogg; do
+            ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,sample_rate,channels,bit_rate -of json "$file" > "${file%.ogg}.json"
+          done
+          {
+            echo "# Audio compression report"
+            echo
+            echo "Source: `$input`"
+            echo
+            echo "| File | Size (bytes) | Duration (seconds) |"
+            echo "|---|---:|---:|"
+            python3 - <<'PY'
+          import json, pathlib
+          for p in sorted(pathlib.Path("audio-analysis").glob("*.json")):
+              data=json.loads(p.read_text())
+              fmt=data.get("format", {})
+              print(f"| {p.stem} | {fmt.get('size','?')} | {fmt.get('duration','?')} |")
+          PY
+          } > audio-analysis/REPORT.md
+          cat audio-analysis/REPORT.md
+
+      - name: Upload analysis results
+        uses: actions/upload-artifact@v4
+        with:
+          name: qubo-audio-analysis
+          path: audio-analysis/
+          retention-days: 7
+          if-no-files-found: error
