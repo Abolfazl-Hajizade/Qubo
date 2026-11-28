@@ -331,7 +331,7 @@ function down() {
 function tryLaunch(options?: { skipRearCornerHop?: boolean }) {
   launch(world, options);
   if (world.phase === 'air' || world.phase === 'rescue') {
-    playCubeSpin();
+    if (world.phase === 'air') playCubeSpin();
     pendingLaunchUntil = 0;
     takeoffAgeVisual = 0;
     landingAgeVisual = Infinity;
