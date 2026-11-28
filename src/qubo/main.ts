@@ -409,7 +409,7 @@ function loop(now: number) {
         tryLaunch(rescueLaunchBuffer.getLaunchOptions());
         if (world.phase === 'air' || world.phase === 'rescue') rescueLaunchBuffer.clear();
       }
-      if ((previousPhase === 'air' || previousPhase === 'rescue') && world.phase === 'scroll') { landingAgeVisual = 0; gameAudio.impact(); }
+      if ((previousPhase === 'air' || previousPhase === 'rescue') && world.phase === 'scroll') { landingAgeVisual = 0;  }
       if (landingAgeVisual < 2) landingAgeVisual += frameDelta;
       if (takeoffAgeVisual < 1) takeoffAgeVisual += frameDelta;
     }

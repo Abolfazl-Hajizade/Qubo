@@ -47,7 +47,7 @@ function collectGameFiles(): Plugin {
       for (const game of games) {
         const own = [...reach(`${game}/index.html`)].filter((f) => !home.has(f));
         const dir = game === 'sudoku' ? 'puzzles' : `puzzles/${game}`;
-        gameFiles.push([game, [...own, ...(existsSync(`public/${dir}`) ? puzzles(dir) : []), ...(game === 'qubo' ? ['qubo/audio/spin.ogg', 'qubo/audio/wood-2.ogg', 'qubo/audio-preview/Dark_Rainy_Night-80k.ogg', ...Array.from({ length: 30 }, (_, i) => `qubo/audio/environment-${String(i).padStart(2, '0')}.wav`)] : [])]]);
+        gameFiles.push([game, [...own, ...(existsSync(`public/${dir}`) ? puzzles(dir) : []), ...(game === 'qubo' ? ['qubo/audio/spin.ogg', 'qubo/audio/02_quiet_library_loop.ogg'] : [])]]);
       }
     },
   };
