@@ -354,13 +354,21 @@ function showChatEmojiColor(color: string) {
       } else {
         input.append(token);
       }
-      const selection = window.getSelection();
-      if (selection && token.parentNode === input) {
-        const caret = document.createRange();
-        caret.setStartAfter(token);
-        caret.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(caret);
+      if (token.parentNode) {
+        const marker = document.createElement('span');
+        marker.dataset.chatCaretMarker = 'true';
+        marker.contentEditable = 'false';
+        marker.setAttribute('aria-hidden', 'true');
+        token.parentNode.insertBefore(marker, token.nextSibling);
+        chatComposerCaretMarker = marker;
+        const selection = window.getSelection();
+        if (selection) {
+          const caret = document.createRange();
+          caret.setStartAfter(marker);
+          caret.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(caret);
+        }
       }
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
