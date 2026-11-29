@@ -1467,6 +1467,11 @@ body.chat-preview #chat-close-btn {
 /* Reply quote cards use the same purple treatment in both incoming and own messages. */
 .chat-message .chat-reply-quote,
 .chat-message.is-own .chat-reply-quote {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-self: stretch;
   border-left: 3px solid #b78cff;
   background: linear-gradient(110deg, rgba(112, 65, 171, .42), rgba(75, 43, 122, .30));
   color: #f0e5ff;
