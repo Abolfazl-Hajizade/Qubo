@@ -150,6 +150,14 @@ window.addEventListener('pagehide', () => stopChatPresence(true));
 $('chat-form').addEventListener('submit', sendChatMessage);
 const chatComposer = $('chat-input') as HTMLDivElement;
 const chatForm = $('chat-form');
+let savedChatComposerRange: Range | null = null;
+function rememberChatComposerSelection() {
+  const selection = window.getSelection();
+  if (selection?.rangeCount && selection.anchorNode && chatComposer.contains(selection.anchorNode)) {
+    savedChatComposerRange = selection.getRangeAt(0).cloneRange();
+  }
+}
+document.addEventListener('selectionchange', rememberChatComposerSelection);
 function syncChatSendButton() {
   chatForm.classList.toggle('has-message', Boolean(getChatComposerText(chatComposer)));
 }
@@ -322,19 +330,15 @@ function showChatEmojiColor(color: string) {
     }
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
-      const input = $('chat-input') as HTMLDivElement;
-      // Keep the composer selection without focusing it: focusing a contenteditable
-      // on mobile opens the system keyboard while the player is choosing emoji colors.
-      const selection = window.getSelection();
-      if (!selection || !input.contains(selection.anchorNode)) {
-        const range = document.createRange();
+      const input = chatComposer;
+      // Insert at the last remembered caret without restoring DOM selection:
+      // mobile browsers may focus contenteditable and open the keyboard on addRange().
+      let range = savedChatComposerRange?.cloneRange() ?? null;
+      if (!range || !input.contains(range.startContainer) || !input.contains(range.endContainer)) {
+        range = document.createRange();
         range.selectNodeContents(input);
         range.collapse(false);
-        selection?.removeAllRanges();
-        selection?.addRange(range);
       }
-      const range = selection?.getRangeAt(0);
-      if (!range) return;
       range.deleteContents();
       if (face) {
         const token = document.createElement('span');
@@ -361,9 +365,9 @@ function showChatEmojiColor(color: string) {
         }
       }
       range.collapse(true);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
+      savedChatComposerRange = range.cloneRange();
       input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
     });
     chatEmojiGrid.append(button);
   }
@@ -371,9 +375,14 @@ function showChatEmojiColor(color: string) {
     tab.classList.toggle('is-active', tab.dataset.emojiColor === color);
   });
 }
-// Prevent picker controls from taking focus away from the composer on touch devices.
+// Keep picker taps (including color tabs) from opening the mobile keyboard.
+// Remember the caret first, then blur the composer before the button receives focus.
 $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
-  if (event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+  if (event.target instanceof Element && event.target.closest('button')) {
+    rememberChatComposerSelection();
+    event.preventDefault();
+    if (document.activeElement === chatComposer) chatComposer.blur();
+  }
 });
 
 chatEmojiToggle.addEventListener('click', () => {
