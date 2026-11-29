@@ -413,17 +413,49 @@ function loop(now: number) {
   raf = requestAnimationFrame(loop);
 }
 
+function showGameStatsNotice(message: string) {
+  const id = 'qubo-game-stats-notice';
+  document.getElementById(id)?.remove();
+  const notice = document.createElement('div');
+  notice.id = id;
+  notice.textContent = message;
+  notice.setAttribute('role', 'status');
+  notice.setAttribute('aria-live', 'polite');
+  notice.style.cssText = 'position:fixed;z-index:10000;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 32px);box-sizing:border-box;padding:11px 16px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(17,27,42,.96);color:#fff;font:600 13px/1.6 sans-serif;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.28);pointer-events:none;';
+  document.body.append(notice);
+  window.setTimeout(() => notice.remove(), 4200);
+}
+
 async function recordGameStart() {
   const initData = telegramWebApp?.initData;
-  if (!initData) return;
+  if (!initData) {
+    if (telegramWebApp) {
+      console.warn('[game-stats] request skipped: Telegram initData is empty');
+      showGameStatsNotice('ثبت آمار بازی انجام نشد؛ تلگرام را دوباره باز کن.');
+    }
+    return;
+  }
   try {
-    await fetch('/api/game-stats', {
+    const response = await fetch('/api/game-stats', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ initData }),
     });
-  } catch {
-    // Counting is best-effort and must never interrupt a game.
+    let result: { ok?: boolean; error?: string; banned?: boolean } = {};
+    try { result = await response.json() as typeof result; } catch { /* response may not be JSON */ }
+    if (!response.ok || result.ok !== true) {
+      console.warn('[game-stats] request rejected', {
+        status: response.status,
+        error: result.error ?? 'Unexpected response',
+        banned: result.banned === true,
+      });
+      showGameStatsNotice(result.banned
+        ? 'این حساب اجازه ثبت بازی ندارد.'
+        : 'ثبت آمار بازی انجام نشد؛ اتصال اینترنت را بررسی کن.');
+    }
+  } catch (error) {
+    console.warn('[game-stats] network error', error instanceof Error ? error.message : 'Unknown network error');
+    showGameStatsNotice('ثبت آمار بازی انجام نشد؛ اتصال اینترنت را بررسی کن.');
   }
 }
 
