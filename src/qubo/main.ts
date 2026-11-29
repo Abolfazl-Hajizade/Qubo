@@ -876,9 +876,50 @@ function stopChatPolling() {
   chatPollTimer = undefined;
 }
 
+function loadPreviewChatMessages(): ChatMessage[] {
+  const key = 'qubo.chat-preview.messages.v1';
+  const samples: ChatMessage[] = [
+    { id: 1, display_name: 'Mina', message: 'Welcome to the Qubo chat demo 👋', created_at: new Date(Date.now() - 180000).toISOString(), is_own: false },
+    { id: 2, display_name: 'Arman', message: 'This is a simulated room. Messages stay in this browser only.', created_at: new Date(Date.now() - 120000).toISOString(), is_own: false },
+    { id: 3, display_name: 'You', message: 'Great, I can test the chat interface here!', created_at: new Date(Date.now() - 60000).toISOString(), is_own: true },
+  ];
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as ChatMessage[] | null;
+    if (Array.isArray(saved)) return saved.filter((message) =>
+      message && Number.isSafeInteger(message.id) && typeof message.message === 'string'
+      && typeof message.display_name === 'string' && typeof message.created_at === 'string',
+    );
+    localStorage.setItem(key, JSON.stringify(samples));
+  } catch {
+    // The preview still works for this page session when storage is unavailable.
+  }
+  return samples;
+}
+
+function savePreviewChatMessages(messages: ChatMessage[]) {
+  try { localStorage.setItem('qubo.chat-preview.messages.v1', JSON.stringify(messages)); }
+  catch { /* The simulated chat remains usable even if local storage is blocked. */ }
+}
+
 async function refreshChat() {
   const dialog = $('chat-dialog') as HTMLDialogElement;
   if (!dialog.open || chatLoading) return;
+  if (isChatPreview) {
+    $('chat-locked').hidden = true;
+    $('chat-content').hidden = false;
+    const form = $('chat-form') as HTMLFormElement;
+    form.hidden = false;
+    form.style.display = '';
+    const messages = loadPreviewChatMessages();
+    renderChatMessages(messages);
+    renderChatPresence([
+      { telegram_user_id: 'demo-1', display_name: 'Mina' },
+      { telegram_user_id: 'demo-2', display_name: 'Arman' },
+      { telegram_user_id: 'demo-you', display_name: 'You' },
+    ]);
+    $('chat-status').textContent = 'حالت نمایشی · پیام‌ها فقط در همین مرورگر ذخیره می‌شوند.';
+    return;
+  }
   const initData = telegramWebApp?.initData;
   if (!initData) {
     showChatHidden('چت جهانی فعلاً مخفی است؛ پیام‌ها و اطلاعات در دیتابیس ذخیره می‌شوند و بعداً قابل مشاهده خواهند بود.');
@@ -1100,7 +1141,31 @@ async function sendChatMessage(event: SubmitEvent) {
   const message = input.value.trim();
   const initData = telegramWebApp?.initData;
   const replyTarget = chatReplyTarget;
-  if (!message || !initData) return;
+  if (!message) return;
+  if (isChatPreview) {
+    const messages = loadPreviewChatMessages();
+    const id = messages.reduce((latest, item) => Math.max(latest, item.id), 0) + 1;
+    const reply = replyTarget ? messages.find((item) => item.id === replyTarget.id) : undefined;
+    messages.push({
+      id,
+      display_name: 'You',
+      message,
+      created_at: new Date().toISOString(),
+      is_own: true,
+      ...(reply ? {
+        reply_to_id: reply.id,
+        reply_to_display_name: reply.display_name,
+        reply_to_message: reply.message,
+      } : {}),
+    });
+    savePreviewChatMessages(messages);
+    input.value = '';
+    setChatReplyTarget(null);
+    await refreshChat();
+    input.focus();
+    return;
+  }
+  if (!initData) return;
   const button = $('chat-send-btn') as HTMLButtonElement;
   button.disabled = true;
   try {
