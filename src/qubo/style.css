@@ -1476,3 +1476,53 @@ body.chat-preview #chat-close-btn {
 .chat-message.is-own .chat-reply-quote:hover {
   background: linear-gradient(110deg, rgba(132, 82, 195, .54), rgba(91, 53, 145, .42));
 }
+
+
+/* In browser preview, present chat as a phone-sized screen rather than a full-window page. */
+body.chat-preview,
+body.chat-preview #app {
+  min-height: 100dvh;
+  height: 100dvh;
+  background: #101418;
+}
+body.chat-preview .chat-dialog[open] {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  border-radius: 0;
+  overflow: hidden;
+}
+@media (min-width: 520px) {
+  body.chat-preview {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(35, 57, 48, .55), transparent 58%),
+      #101418;
+  }
+  body.chat-preview #app {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 0;
+    height: 100%;
+    background: transparent;
+  }
+  body.chat-preview .chat-dialog[open] {
+    position: relative;
+    inset: auto;
+    width: min(100%, 430px);
+    height: min(100%, 900px);
+    max-width: 430px;
+    max-height: 900px;
+    margin: 0;
+    transform: none;
+    border: 1px solid rgba(180, 205, 190, .22);
+    border-radius: 28px;
+    box-shadow: 0 24px 90px rgba(0, 0, 0, .55);
+  }
+}
