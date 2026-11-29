@@ -150,7 +150,7 @@ window.addEventListener('pagehide', () => stopChatPresence(true));
 $('chat-form').addEventListener('submit', sendChatMessage);
 
 // Text-presentation symbols keep the picker artwork monochrome so each pack
-// can use the exact purple, blue, green, or grey accent selected by the player.
+// can use the exact purple, blue, green, or red accent selected by the player.
 const chatFaceItems = [
     { emoji: '😂', mood: 'laugh' },
     { emoji: '😊', mood: 'smile' },
@@ -173,12 +173,12 @@ const chatEmojiSets: Record<string, string[]> = {
   purple: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
   blue: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
   green: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
-  grey: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
+  red: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
 };
 const chatEmojiPanel = $('chat-emoji-panel');
 const chatEmojiToggle = $('chat-emoji-toggle') as HTMLButtonElement;
 const chatEmojiGrid = $('chat-emoji-grid');
-const chatFaceColors: Record<string, string> = { purple: '#B78CFF', blue: '#72BAFF', green: '#78D99A', grey: '#C1C8D0' };
+const chatFaceColors: Record<string, string> = { purple: '#B78CFF', blue: '#72BAFF', green: '#78D99A', red: '#FF626B' };
 function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 40 40');
@@ -227,7 +227,7 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
-  const pattern = /\[\[qface:(purple|blue|green|grey):([a-z]+)\]\]/g;
+  const pattern = /\[\[qface:(purple|blue|green|red):([a-z]+)\]\]/g;
   let cursor = 0; let match: RegExpExecArray | null;
   while ((match = pattern.exec(value))) {
     target.append(document.createTextNode(value.slice(cursor, match.index)));
