@@ -144,7 +144,7 @@ export function launch(w: World, options: LaunchOptions = {}) {
   // Reserve the in-place balance hop for the actual rear-edge zone, not
   // ordinary landings in the rear half of the platform.
   const quickRearCornerHop = !options.skipRearCornerHop && !w.rescueLandingCooldown && fromScroll &&
-    !w.towers[w.landed].isRound && w.offset <= -w.towers[w.landed].w * 0.4;
+    w.offset <= -w.towers[w.landed].w * 0.4;
   const quickFrontCornerHop = fromScroll &&
     w.landingAge <= 0.35 &&
     w.offset >= w.towers[w.landed].w * 0.2;
@@ -177,8 +177,9 @@ export function launch(w: World, options: LaunchOptions = {}) {
     // Keep the same platform under the cube during a balance-saving hop.
     w.rescueAvailable = false;
     w.rescueInPlace = inPlace;
-    // Make a balance-saving hop feel like a deliberate, powerful recovery.
-    w.cubeSpin += 720;
+    // Keep rear-edge hops immediate without adding a spin on rounded pillars.
+    if (t.isRound) w.cubeSpin = 0;
+    else w.cubeSpin += 720;
     w.phase = 'rescue';
     return;
   }
