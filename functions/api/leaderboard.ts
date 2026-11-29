@@ -1,4 +1,5 @@
 import { isBanned, banAndDeleteUser, type D1Like } from "../_shared/bans";
+import { queueAdminAlert } from "../_shared/admin-alerts";
 
 type Env = { BOT_TOKEN?: string; DB: D1Like };
 
@@ -106,12 +107,22 @@ type LeaderboardRow = {
   rank: number;
 };
 
-export async function onRequestGet({ request, env }: { request: Request; env: Env }): Promise<Response> {
-  if (!env.BOT_TOKEN || !env.DB) return json({ error: "Leaderboard is not configured" }, 500);
+export async function onRequestGet({ request, env, waitUntil }: { request: Request; env: Env; waitUntil?: (promise: Promise<unknown>) => void }): Promise<Response> {
+  const context = waitUntil ? { waitUntil } : undefined;
+  if (!env.BOT_TOKEN || !env.DB) {
+    queueAdminAlert(context, env, request, { category: "leaderboard_configuration", status: 500, message: "BOT_TOKEN یا DB در دسترس نیست." });
+    return json({ error: "Leaderboard is not configured" }, 500);
+  }
   const auth = await getUser(request, env);
-  if (!auth.user) return json({ error: `Telegram authentication failed. Error: ${auth.reason ?? "unknown"}` }, 401);
+  if (!auth.user) {
+    queueAdminAlert(context, env, request, { category: "leaderboard_auth_rejected", status: 401, message: auth.reason ?? "unknown" });
+    return json({ error: `Telegram authentication failed. Error: ${auth.reason ?? "unknown"}` }, 401);
+  }
   const user = auth.user;
-  if (await isBanned(env.DB, user.id)) return json({ banned: true, error: "This account is blocked from the game." }, 403);
+  if (await isBanned(env.DB, user.id)) {
+    queueAdminAlert(context, env, request, { category: "leaderboard_banned_user", status: 403, message: "حساب مسدودشده درخواست جدول امتیازات فرستاد.", userId: user.id });
+    return json({ banned: true, error: "This account is blocked from the game." }, 403);
+  }
   await saveTelegramUser(env, user);
 
   const rows = await env.DB.prepare(
@@ -127,25 +138,37 @@ export async function onRequestGet({ request, env }: { request: Request; env: En
   return json({ hidden: false, entries, me });
 }
 
-export async function onRequestPost({ request, env }: { request: Request; env: Env }): Promise<Response> {
-  if (!env.BOT_TOKEN || !env.DB) return json({ error: "Leaderboard is not configured" }, 500);
+export async function onRequestPost({ request, env, waitUntil }: { request: Request; env: Env; waitUntil?: (promise: Promise<unknown>) => void }): Promise<Response> {
+  const context = waitUntil ? { waitUntil } : undefined;
+  if (!env.BOT_TOKEN || !env.DB) {
+    queueAdminAlert(context, env, request, { category: "leaderboard_configuration", status: 500, message: "BOT_TOKEN یا DB در دسترس نیست." });
+    return json({ error: "Leaderboard is not configured" }, 500);
+  }
 
   let body: { initData?: unknown; score?: unknown };
   try {
     body = await request.json() as { initData?: unknown; score?: unknown };
   } catch {
+    queueAdminAlert(context, env, request, { category: "leaderboard_invalid_json", status: 400, message: "بدنه درخواست JSON معتبر نیست." });
     return json({ error: "Invalid JSON" }, 400);
   }
 
   const auth = await authenticate(String(body.initData ?? ""), env.BOT_TOKEN);
-  if (!auth.user) return json({ error: `اعتبار تلگرام تأیید نشد. کد خطا: ${auth.reason ?? "unknown"}` }, 401);
+  if (!auth.user) {
+    queueAdminAlert(context, env, request, { category: "leaderboard_auth_rejected", status: 401, message: auth.reason ?? "unknown" });
+    return json({ error: `اعتبار تلگرام تأیید نشد. کد خطا: ${auth.reason ?? "unknown"}` }, 401);
+  }
   const user = auth.user;
 
   const score = body.score;
   if (!Number.isSafeInteger(score) || typeof score !== "number" || score < 1 || score > 100_000) {
+    queueAdminAlert(context, env, request, { category: "invalid_score", status: 400, message: "امتیاز خارج از محدوده یا نامعتبر است.", userId: user.id });
     return json({ error: "امتیاز نامعتبر است." }, 400);
   }
-  if (await isBanned(env.DB, user.id)) return json({ banned: true, error: "این حساب از بازی مسدود شده است." }, 403);
+  if (await isBanned(env.DB, user.id)) {
+    queueAdminAlert(context, env, request, { category: "leaderboard_banned_user", status: 403, message: "حساب مسدودشده درخواست ثبت امتیاز فرستاد.", userId: user.id });
+    return json({ banned: true, error: "این حساب از بازی مسدود شده است." }, 403);
+  }
   const [checkpointRow, bestRow] = await Promise.all([
     env.DB.prepare("SELECT checkpoint FROM player_checkpoints WHERE telegram_user_id = ?")
       .bind(user.id).first<{ checkpoint: number }>(),
@@ -158,6 +181,7 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
   );
   const scoreCheckpoint = Math.floor(score / 30) * 30;
   if (scoreCheckpoint !== checkpoint) {
+    queueAdminAlert(context, env, request, { category: "score_checkpoint_mismatch", status: 403, message: `امتیاز ${score} با checkpoint ${checkpoint} مطابقت نداشت.`, userId: user.id });
     await banAndDeleteUser(env.DB, user.id, "score_checkpoint_mismatch:" + score + "->" + checkpoint);
     return json({ banned: true, error: "امتیاز با checkpoint ثبت‌شده مطابقت نداشت؛ حساب مسدود شد." }, 403);
   }
