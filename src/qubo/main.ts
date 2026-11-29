@@ -150,14 +150,6 @@ window.addEventListener('pagehide', () => stopChatPresence(true));
 $('chat-form').addEventListener('submit', sendChatMessage);
 const chatComposer = $('chat-input') as HTMLDivElement;
 const chatForm = $('chat-form');
-let savedChatComposerRange: Range | null = null;
-function rememberChatComposerSelection() {
-  const selection = window.getSelection();
-  if (selection?.rangeCount && selection.anchorNode && chatComposer.contains(selection.anchorNode)) {
-    savedChatComposerRange = selection.getRangeAt(0).cloneRange();
-  }
-}
-document.addEventListener('selectionchange', rememberChatComposerSelection);
 function syncChatSendButton() {
   chatForm.classList.toggle('has-message', Boolean(getChatComposerText(chatComposer)));
 }
@@ -331,23 +323,16 @@ function showChatEmojiColor(color: string) {
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
       const input = chatComposer;
-      // Insert at the last remembered caret without restoring DOM selection:
-      // mobile browsers may focus contenteditable and open the keyboard on addRange().
-      let range = savedChatComposerRange?.cloneRange() ?? null;
-      if (!range || !input.contains(range.startContainer) || !input.contains(range.endContainer)) {
-        range = document.createRange();
-        range.selectNodeContents(input);
-        range.collapse(false);
-      }
-      range.deleteContents();
+      // Append picker items without manipulating a saved Selection/Range. Some
+      // mobile WebViews invalidate detached ranges while switching picker tabs,
+      // which can leave the contenteditable chat unresponsive.
       if (face) {
         const token = document.createElement('span');
         token.className = 'chat-composer-face';
         token.dataset.qface = `${color}:${face.mood}`;
         token.contentEditable = 'false';
         token.append(makeChatFaceSvg(face.mood, color));
-        range.insertNode(token);
-        range.setStartAfter(token);
+        input.append(token);
       } else {
         const symbolIndex = chatDecorativeItems.indexOf(emoji);
         if (symbolIndex >= 0) {
@@ -356,16 +341,11 @@ function showChatEmojiColor(color: string) {
           token.dataset.qsymbol = `${color}:${symbolIndex}`;
           token.contentEditable = 'false';
           token.append(makeChatDecorativeSvg(symbolIndex, color));
-          range.insertNode(token);
-          range.setStartAfter(token);
+          input.append(token);
         } else {
-          const node = document.createTextNode(emoji);
-          range.insertNode(node);
-          range.setStartAfter(node);
+          input.append(document.createTextNode(emoji));
         }
       }
-      range.collapse(true);
-      savedChatComposerRange = range.cloneRange();
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.blur();
     });
@@ -379,7 +359,6 @@ function showChatEmojiColor(color: string) {
 // Remember the caret first, then blur the composer before the button receives focus.
 $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
   if (event.target instanceof Element && event.target.closest('button')) {
-    rememberChatComposerSelection();
     event.preventDefault();
     if (document.activeElement === chatComposer) chatComposer.blur();
   }
