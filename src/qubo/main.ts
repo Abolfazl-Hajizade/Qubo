@@ -149,11 +149,13 @@ $('chat-dialog').addEventListener('close', () => {
 window.addEventListener('pagehide', () => stopChatPresence(true));
 $('chat-form').addEventListener('submit', sendChatMessage);
 
+// Text-presentation symbols keep the picker artwork monochrome so each pack
+// can use the exact purple, blue, green, or grey accent selected by the player.
 const chatEmojiSets: Record<string, string[]> = {
-  purple: ['💜', '🔮', '☂️', '🍇', '🪻', '👾', '😈', '🌂', '🦄', '♒'],
-  blue: ['💙', '🦋', '🐬', '🐳', '🌊', '🧢', '🧊', '🌀', '🔵', '🩵'],
-  green: ['💚', '🍀', '🌿', '🌱', '🐸', '🐢', '🥑', '🍏', '🦖', '🌳'],
-  grey: ['🩶', '🐺', '🐘', '🐼', '🪨', '🌫️', '☁️', '🕊️', '🐈‍⬛', '⚙️'],
+  purple: ['☺︎', '☹︎', '☻︎', '㋡', '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
+  blue: ['☺︎', '☹︎', '☻︎', '㋡', '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
+  green: ['☺︎', '☹︎', '☻︎', '㋡', '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
+  grey: ['☺︎', '☹︎', '☻︎', '㋡', '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
 };
 const chatEmojiPanel = $('chat-emoji-panel');
 const chatEmojiToggle = $('chat-emoji-toggle') as HTMLButtonElement;
@@ -164,6 +166,7 @@ function showChatEmojiColor(color: string) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'chat-emoji-choice';
+    button.dataset.emojiColor = color;
     button.textContent = emoji;
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
