@@ -1443,7 +1443,7 @@ async function sendChatMessage(event: SubmitEvent) {
     chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
-    input.focus();
+    input.blur();
     return;
   }
   if (!initData) return;
@@ -1468,7 +1468,7 @@ async function sendChatMessage(event: SubmitEvent) {
     chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
-    input.focus();
+    input.blur();
   } catch (error) {
     $('chat-status').textContent = error instanceof Error ? error.message : 'ارسال پیام ناموفق بود.';
   } finally {
