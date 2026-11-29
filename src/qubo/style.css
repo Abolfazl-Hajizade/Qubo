@@ -1435,3 +1435,174 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after {
   body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::before,
   body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after { animation: none; }
 }
+
+
+/* Chat UI enhancements: grey own bubbles and purple reply quotes. */
+.chat-message.is-own {
+  background: linear-gradient(145deg, rgba(72, 78, 84, .96), rgba(48, 54, 60, .96));
+  border-color: rgba(190, 199, 207, .34);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .24), inset 0 0 10px rgba(220, 228, 235, .035);
+}
+.chat-message.is-own .chat-message-top strong,
+.chat-message.is-own .chat-message-top time { color: #e0e5e9; }
+.chat-message.is-own p { color: #f3f5f7; }
+.chat-message.is-own .chat-reply-btn { color: #d5dce2; }
+.chat-message .chat-reply-quote,
+.chat-message.is-own .chat-reply-quote {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  align-self: stretch;
+  border-left: 3px solid #b78cff;
+  background: linear-gradient(110deg, rgba(112, 65, 171, .42), rgba(75, 43, 122, .30));
+  color: #f0e5ff;
+  box-shadow: inset 0 0 0 1px rgba(190, 151, 255, .18);
+}
+.chat-message .chat-reply-quote:hover,
+.chat-message.is-own .chat-reply-quote:hover {
+  background: linear-gradient(110deg, rgba(132, 82, 195, .54), rgba(91, 53, 145, .42));
+}
+
+/* Rich composer supports text plus non-editable, colored SVG emoji tokens. */
+.chat-form .chat-composer-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 22px;
+  max-height: 96px;
+  overflow-y: auto;
+  border: 0;
+  outline: 0;
+  direction: auto;
+  text-align: start;
+  unicode-bidi: plaintext;
+  background: transparent;
+  color: #fff;
+  padding: 9px 8px;
+  font: inherit;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.chat-composer-input:empty::before {
+  content: attr(data-placeholder);
+  color: #aab6c8;
+  pointer-events: none;
+}
+.chat-composer-face {
+  display: inline-flex;
+  width: 1.45em;
+  height: 1.45em;
+  vertical-align: -0.3em;
+  margin: 0 .04em;
+}
+.chat-composer-face .chat-colored-face { display: block; width: 100%; height: 100%; }
+.chat-composer-symbol,
+.chat-inline-symbol {
+  display: inline-flex;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.22em;
+  margin: 0 .04em;
+}
+.chat-emoji-choice .chat-colored-symbol,
+.chat-composer-symbol .chat-colored-symbol,
+.chat-inline-symbol .chat-colored-symbol {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
+}
+.chat-inline-face {
+  display: inline-flex;
+  width: 1.35em;
+  height: 1.35em;
+  vertical-align: -0.28em;
+  margin: 0 .04em;
+}
+.chat-inline-face .chat-colored-face { width: 100%; height: 100%; display: block; }
+
+/* Four-color custom emoji picker. */
+.chat-form { position: relative; }
+.chat-emoji-picker { position: relative; flex: 0 0 auto; }
+.chat-emoji-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(174, 185, 196, .28);
+  border-radius: 12px;
+  background: #303943;
+  color: #d7dce2;
+  cursor: pointer;
+}
+.chat-emoji-toggle[aria-expanded="true"] {
+  border-color: rgba(183, 140, 255, .72);
+  color: #d6bdff;
+  background: rgba(94, 65, 130, .45);
+}
+.chat-emoji-toggle svg { display: block; width: 21px; height: 21px; }
+.chat-emoji-panel {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: min(250px, calc(100vw - 56px));
+  padding: 10px;
+  border: 1px solid rgba(150, 164, 181, .28);
+  border-radius: 16px;
+  background: rgba(23, 29, 38, .98);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .48);
+}
+.chat-emoji-panel[hidden] { display: none !important; }
+.chat-emoji-tabs { display: flex; gap: 8px; margin-bottom: 9px; }
+.chat-emoji-tab {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 27px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .06);
+  font-size: 17px;
+  cursor: pointer;
+}
+.chat-emoji-tab.purple { color: #B78CFF; }
+.chat-emoji-tab.blue { color: #72BAFF; }
+.chat-emoji-tab.green { color: #78D99A; }
+.chat-emoji-tab.red { color: #FF626B; }
+.chat-emoji-tab.is-active { border-color: currentColor; background: rgba(255, 255, 255, .12); }
+.chat-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  max-height: 224px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(183, 140, 255, .65) rgba(255, 255, 255, .07);
+}
+.chat-emoji-grid::-webkit-scrollbar { width: 5px; }
+.chat-emoji-grid::-webkit-scrollbar-track { background: rgba(255, 255, 255, .07); border-radius: 8px; }
+.chat-emoji-grid::-webkit-scrollbar-thumb { background: rgba(183, 140, 255, .65); border-radius: 8px; }
+.chat-emoji-choice {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 22px;
+  cursor: pointer;
+}
+.chat-emoji-choice:hover,
+.chat-emoji-choice:focus-visible { background: rgba(255, 255, 255, .12); outline: none; }
+.chat-emoji-choice .chat-colored-face { width: 27px; height: 27px; display: block; }
+.chat-form.has-message .chat-send-btn {
+  background: #e53945;
+  box-shadow: 0 0 12px rgba(229, 57, 69, .3);
+}
+.chat-form.has-message .chat-send-btn:active { background: #ff4b55; }
