@@ -148,6 +148,13 @@ $('chat-dialog').addEventListener('close', () => {
 });
 window.addEventListener('pagehide', () => stopChatPresence(true));
 $('chat-form').addEventListener('submit', sendChatMessage);
+const chatComposer = $('chat-input') as HTMLDivElement;
+const chatForm = $('chat-form');
+function syncChatSendButton() {
+  chatForm.classList.toggle('has-message', Boolean(getChatComposerText(chatComposer)));
+}
+chatComposer.addEventListener('input', syncChatSendButton);
+syncChatSendButton();
 
 // Text-presentation symbols keep the picker artwork monochrome so each pack
 // can use the exact purple, blue, green, or red accent selected by the player.
@@ -316,7 +323,8 @@ function showChatEmojiColor(color: string) {
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
       const input = $('chat-input') as HTMLDivElement;
-      input.focus();
+      // Keep the composer selection without focusing it: focusing a contenteditable
+      // on mobile opens the system keyboard while the player is choosing emoji colors.
       const selection = window.getSelection();
       if (!selection || !input.contains(selection.anchorNode)) {
         const range = document.createRange();
@@ -363,6 +371,11 @@ function showChatEmojiColor(color: string) {
     tab.classList.toggle('is-active', tab.dataset.emojiColor === color);
   });
 }
+// Prevent picker controls from taking focus away from the composer on touch devices.
+$('chat-emoji-picker').addEventListener('pointerdown', (event) => {
+  if (event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+});
+
 chatEmojiToggle.addEventListener('click', () => {
   const opening = chatEmojiPanel.hidden;
   chatEmojiPanel.hidden = !opening;
@@ -1427,6 +1440,7 @@ async function sendChatMessage(event: SubmitEvent) {
     });
     savePreviewChatMessages(messages);
     input.replaceChildren();
+    chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
     input.focus();
@@ -1451,6 +1465,7 @@ async function sendChatMessage(event: SubmitEvent) {
     }
     if (!response.ok) throw new Error(data.error || 'ارسال پیام ناموفق بود.');
     input.replaceChildren();
+    chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
     input.focus();
