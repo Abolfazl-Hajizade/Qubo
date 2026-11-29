@@ -151,15 +151,117 @@ $('chat-form').addEventListener('submit', sendChatMessage);
 
 // Text-presentation symbols keep the picker artwork monochrome so each pack
 // can use the exact purple, blue, green, or grey accent selected by the player.
+const chatFaceItems = [
+    { emoji: '😀', mood: 'grin' },
+    { emoji: '😃', mood: 'smile' },
+    { emoji: '😄', mood: 'laugh' },
+    { emoji: '😁', mood: 'beam' },
+    { emoji: '😆', mood: 'squint' },
+    { emoji: '😅', mood: 'sweat' },
+    { emoji: '😂', mood: 'joy' },
+    { emoji: '🤣', mood: 'rofl' },
+    { emoji: '😊', mood: 'blush' },
+    { emoji: '🙂', mood: 'calm' },
+    { emoji: '🙃', mood: 'upside' },
+    { emoji: '😉', mood: 'wink' },
+    { emoji: '😍', mood: 'love' },
+    { emoji: '🥰', mood: 'hearts' },
+    { emoji: '😘', mood: 'kiss' },
+    { emoji: '😋', mood: 'yum' },
+    { emoji: '😛', mood: 'tongue' },
+    { emoji: '😜', mood: 'crazy' },
+    { emoji: '🤪', mood: 'zany' },
+    { emoji: '😝', mood: 'silly' },
+    { emoji: '🤗', mood: 'hug' },
+    { emoji: '🥳', mood: 'party' },
+    { emoji: '🥹', mood: 'teary' },
+    { emoji: '🥲', mood: 'smiletear' },
+    { emoji: '😢', mood: 'sad' },
+    { emoji: '😭', mood: 'cry' },
+    { emoji: '😞', mood: 'down' },
+    { emoji: '😔', mood: 'pensive' },
+    { emoji: '😟', mood: 'worried' },
+    { emoji: '🙁', mood: 'frown' },
+    { emoji: '☹️', mood: 'sadface' },
+    { emoji: '😣', mood: 'strained' },
+    { emoji: '😖', mood: 'confounded' },
+    { emoji: '😫', mood: 'tired' },
+    { emoji: '😩', mood: 'weary' },
+    { emoji: '😤', mood: 'huff' },
+    { emoji: '😠', mood: 'angry' },
+    { emoji: '😡', mood: 'rage' },
+    { emoji: '🤬', mood: 'cursing' },
+    { emoji: '😳', mood: 'flushed' },
+    { emoji: '😮', mood: 'open' },
+    { emoji: '😯', mood: 'hushed' },
+    { emoji: '😲', mood: 'astonished' },
+    { emoji: '😱', mood: 'scream' },
+    { emoji: '🫢', mood: 'gasp' },
+    { emoji: '🤔', mood: 'think' },
+    { emoji: '🤭', mood: 'giggle' },
+    { emoji: '🫣', mood: 'peek' },
+    { emoji: '😶', mood: 'silent' },
+    { emoji: '😐', mood: 'neutral' },
+    { emoji: '🙄', mood: 'eyeroll' },
+    { emoji: '😴', mood: 'sleep' },
+    { emoji: '🥱', mood: 'yawn' }
+  ];
 const chatEmojiSets: Record<string, string[]> = {
-  purple: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😜', '🤪', '😝', '🤗', '🥳', '🥹', '🥲', '😢', '😭', '😞', '😔', '😟', '🙁', '☹️', '😣', '😖', '😫', '😩', '😤', '😠', '😡', '🤬', '😳', '😮', '😯', '😲', '😱', '🫢', '🤔', '🤭', '🫣', '😶', '😐', '😑', '🙄', '😴', '🥱', '♡︎', '♥︎', '❥︎', 'ღ', '💜', '💙', '💚', '🩶', '✿︎', '❀︎', '❁︎', '🌸', '🌷', '🌼', '🌺'],
-  blue: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😜', '🤪', '😝', '🤗', '🥳', '🥹', '🥲', '😢', '😭', '😞', '😔', '😟', '🙁', '☹️', '😣', '😖', '😫', '😩', '😤', '😠', '😡', '🤬', '😳', '😮', '😯', '😲', '😱', '🫢', '🤔', '🤭', '🫣', '😶', '😐', '😑', '🙄', '😴', '🥱', '♡︎', '♥︎', '❥︎', 'ღ', '💜', '💙', '💚', '🩶', '✿︎', '❀︎', '❁︎', '🌸', '🌷', '🌼', '🌺'],
-  green: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😜', '🤪', '😝', '🤗', '🥳', '🥹', '🥲', '😢', '😭', '😞', '😔', '😟', '🙁', '☹️', '😣', '😖', '😫', '😩', '😤', '😠', '😡', '🤬', '😳', '😮', '😯', '😲', '😱', '🫢', '🤔', '🤭', '🫣', '😶', '😐', '😑', '🙄', '😴', '🥱', '♡︎', '♥︎', '❥︎', 'ღ', '💜', '💙', '💚', '🩶', '✿︎', '❀︎', '❁︎', '🌸', '🌷', '🌼', '🌺'],
-  grey: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚', '😋', '😛', '😜', '🤪', '😝', '🤗', '🥳', '🥹', '🥲', '😢', '😭', '😞', '😔', '😟', '🙁', '☹️', '😣', '😖', '😫', '😩', '😤', '😠', '😡', '🤬', '😳', '😮', '😯', '😲', '😱', '🫢', '🤔', '🤭', '🫣', '😶', '😐', '😑', '🙄', '😴', '🥱', '♡︎', '♥︎', '❥︎', 'ღ', '💜', '💙', '💚', '🩶', '✿︎', '❀︎', '❁︎', '🌸', '🌷', '🌼', '🌺'],
+  purple: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
+  blue: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
+  green: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
+  grey: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
 };
 const chatEmojiPanel = $('chat-emoji-panel');
 const chatEmojiToggle = $('chat-emoji-toggle') as HTMLButtonElement;
 const chatEmojiGrid = $('chat-emoji-grid');
+const chatFaceColors: Record<string, string> = { purple: '#B78CFF', blue: '#72BAFF', green: '#78D99A', grey: '#C1C8D0' };
+function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 40 40');
+  svg.setAttribute('class', 'chat-colored-face');
+  svg.setAttribute('aria-hidden', 'true');
+  const ink = chatFaceColors[color] ?? chatFaceColors.purple;
+  const circle = document.createElementNS(svg.namespaceURI, 'circle');
+  circle.setAttribute('cx', '20'); circle.setAttribute('cy', '20'); circle.setAttribute('r', '17');
+  circle.setAttribute('fill', ink); circle.setAttribute('fill-opacity', '.18');
+  circle.setAttribute('stroke', ink); circle.setAttribute('stroke-width', '2.5');
+  svg.append(circle);
+  const path = (d: string, width = '2.5') => {
+    const p = document.createElementNS(svg.namespaceURI, 'path');
+    p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', ink);
+    p.setAttribute('stroke-width', width); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); svg.append(p);
+  };
+  const dot = (x: string, y: string) => {
+    const e = document.createElementNS(svg.namespaceURI, 'circle');
+    e.setAttribute('cx', x); e.setAttribute('cy', y); e.setAttribute('r', '1.8'); e.setAttribute('fill', ink); svg.append(e);
+  };
+  if (mood === 'wink') { dot('13','16'); path('M23 16 Q27 12 30 16'); }
+  else if (['sleep','yawn','eyeroll'].includes(mood)) { path('M11 17 Q14 20 17 17'); path('M24 17 Q27 20 30 17'); }
+  else if (['angry','rage','cursing','huff'].includes(mood)) { path('M11 14 L17 16'); path('M23 16 L29 14'); }
+  else if (['sad','cry','down','pensive','worried','frown','sadface','teary','strained','confounded','weary'].includes(mood)) { path('M11 17 Q14 14 17 17'); path('M23 17 Q26 14 29 17'); }
+  else { dot('14','16'); dot('26','16'); }
+  if (['open','astonished','scream','gasp','flushed','hushed'].includes(mood)) {
+    const mouth = document.createElementNS(svg.namespaceURI, 'ellipse');
+    mouth.setAttribute('cx','20'); mouth.setAttribute('cy','26'); mouth.setAttribute('rx', mood === 'scream' ? '4' : '2.8'); mouth.setAttribute('ry', mood === 'scream' ? '5' : '4');
+    mouth.setAttribute('fill','none'); mouth.setAttribute('stroke',ink); mouth.setAttribute('stroke-width','2.3'); svg.append(mouth);
+  } else if (['sad','cry','down','pensive','worried','frown','sadface','teary','strained','confounded','weary'].includes(mood)) path('M13 29 Q20 21 27 29');
+  else if (['angry','rage','cursing','huff'].includes(mood)) path('M14 28 Q20 24 26 28');
+  else if (['sleep','yawn'].includes(mood)) path('M14 26 Q20 34 26 26');
+  else path('M12 24 Q20 33 28 24');
+  if (['cry','teary','smiletear'].includes(mood)) { const tear = document.createElementNS(svg.namespaceURI,'path'); tear.setAttribute('d','M29 20 Q25 26 29 28 Q33 26 29 20'); tear.setAttribute('fill',ink); svg.append(tear); }
+  return svg;
+}
+function appendChatRichText(target: HTMLElement, value: string) {
+  const pattern = /\\[\\[qface:(purple|blue|green|grey):([a-z]+)\\]\\]/g;
+  let cursor = 0; let match: RegExpExecArray | null;
+  while ((match = pattern.exec(value))) {
+    target.append(document.createTextNode(value.slice(cursor, match.index)));
+    const holder = document.createElement('span'); holder.className = 'chat-inline-face';
+    holder.append(makeChatFaceSvg(match[2], match[1])); target.append(holder); cursor = pattern.lastIndex;
+  }
+  target.append(document.createTextNode(value.slice(cursor)));
+}
 function showChatEmojiColor(color: string) {
   chatEmojiGrid.replaceChildren();
   for (const emoji of chatEmojiSets[color] ?? []) {
@@ -167,13 +269,16 @@ function showChatEmojiColor(color: string) {
     button.type = 'button';
     button.className = 'chat-emoji-choice';
     button.dataset.emojiColor = color;
-    button.textContent = emoji;
+    const face = chatFaceItems.find((item) => item.emoji === emoji);
+    if (face) button.append(makeChatFaceSvg(face.mood, color));
+    else button.textContent = emoji;
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
       const input = $('chat-input') as HTMLInputElement;
       const start = input.selectionStart ?? input.value.length;
       const end = input.selectionEnd ?? start;
-      input.setRangeText(emoji, start, end, 'end');
+      const faceToken = face ? `[[qface:${color}:${face.mood}]]` : emoji;
+      input.setRangeText(faceToken, start, end, 'end');
       input.focus();
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
@@ -1110,7 +1215,8 @@ function renderChatMessages(messages: ChatMessage[]) {
       const quote = document.createElement('button');
       quote.type = 'button';
       quote.className = 'chat-reply-quote';
-      quote.textContent = `↪ ${message.reply_to_message}`;
+      quote.append(document.createTextNode('↪ '));
+      appendChatRichText(quote, message.reply_to_message);
       quote.setAttribute('aria-label', `Reply to ${message.reply_to_display_name}: ${message.reply_to_message}`);
       quote.addEventListener('click', () => {
         if (message.reply_to_id === null || message.reply_to_id === undefined) return;
@@ -1120,7 +1226,7 @@ function renderChatMessages(messages: ChatMessage[]) {
       item.append(quote);
     }
     const body = document.createElement('p');
-    body.textContent = message.message;
+    appendChatRichText(body, message.message);
     item.append(body);
     const reply = document.createElement('button');
     reply.type = 'button';
