@@ -309,6 +309,9 @@ function appendChatRichText(target: HTMLElement, value: string) {
 let chatComposerRange: Range | null = null;
 
 function saveChatComposerCaret() {
+  // Ignore selection changes caused by tapping the external emoji controls.
+  // Only refresh the saved caret while the editable field itself owns focus.
+  if (document.activeElement !== chatComposer) return;
   const selection = window.getSelection();
   if (!selection || selection.rangeCount === 0) return;
   const range = selection.getRangeAt(0);
@@ -368,6 +371,7 @@ function showChatEmojiColor(color: string) {
   for (const emoji of chatEmojiSets[color] ?? []) {
     const button = document.createElement('button');
     button.type = 'button';
+    button.tabIndex = -1;
     button.className = 'chat-emoji-choice';
     button.dataset.emojiColor = color;
     const face = chatFaceItems.find((item) => item.emoji === emoji);
@@ -407,13 +411,17 @@ function showChatEmojiColor(color: string) {
     tab.classList.toggle('is-active', tab.dataset.emojiColor === color);
   });
 }
-// Prevent picker controls from stealing focus, preserving the keyboard state.
-$('chat-emoji-picker').addEventListener('pointerdown', (event) => {
-  if (event.target instanceof Element && event.target.closest('button')) {
-    saveChatComposerCaret();
-    event.preventDefault();
-  }
-});
+// Emoji controls are deliberately removed from the native focus order.
+// Cancel their pointer/mouse default focus behavior before it reaches a button;
+// this must not call focus() or blur() on the editable field.
+const chatEmojiPicker = $('chat-emoji-picker');
+const keepChatKeyboardState = (event: Event) => {
+  if (!(event.target instanceof Element) || !event.target.closest('button')) return;
+  if (document.activeElement === chatComposer) saveChatComposerCaret();
+  event.preventDefault();
+};
+chatEmojiPicker.addEventListener('pointerdown', keepChatKeyboardState, { capture: true });
+chatEmojiPicker.addEventListener('mousedown', keepChatKeyboardState, { capture: true });
 
 function setChatComposerMode(showEmojiPicker: boolean) {
   chatEmojiPanel.hidden = !showEmojiPicker;
@@ -430,6 +438,7 @@ function setChatComposerMode(showEmojiPicker: boolean) {
 const preserveChatKeyboardOnEmojiButton = (event: Event) => {
   event.preventDefault();
 };
+chatEmojiToggle.tabIndex = -1;
 chatEmojiToggle.addEventListener('pointerdown', preserveChatKeyboardOnEmojiButton, { capture: true });
 chatEmojiToggle.addEventListener('mousedown', preserveChatKeyboardOnEmojiButton, { capture: true });
 chatEmojiToggle.addEventListener('click', () => {
