@@ -253,7 +253,7 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
-  const pattern = /\\[\\[qface:(purple|blue|green|grey):([a-z]+)\\]\\]/g;
+  const pattern = /\[\[qface:(purple|blue|green|grey):([a-z]+)\]\]/g;
   let cursor = 0; let match: RegExpExecArray | null;
   while ((match = pattern.exec(value))) {
     target.append(document.createTextNode(value.slice(cursor, match.index)));
