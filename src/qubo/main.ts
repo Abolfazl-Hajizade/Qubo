@@ -347,7 +347,7 @@ function showChatEmojiColor(color: string) {
         }
       }
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.blur();
+      // Do not blur: keep the native keyboard open after inserting a picker item.
     });
     chatEmojiGrid.append(button);
   }
