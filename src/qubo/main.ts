@@ -153,7 +153,9 @@ startUnreadChatPolling();
 window.addEventListener('pageshow', () => { void refreshChatUnread(); });
 
 // Open the Global Chat directly on the isolated preview URL.
-if (new URLSearchParams(window.location.search).has('chat-preview')) {
+const isChatPreview = new URLSearchParams(window.location.search).has('chat-preview');
+if (isChatPreview) {
+  document.body.classList.add('chat-preview');
   window.requestAnimationFrame(openChat);
 }
 
