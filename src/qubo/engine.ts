@@ -137,16 +137,6 @@ export interface LaunchOptions { skipRearCornerHop?: boolean }
 
 export function launch(w: World, options: LaunchOptions = {}) {
   const fromScroll = w.phase === 'scroll';
-  // On a round cap, pressing jump during the automatic spin restarts
-  // the two-turn spin. Jump becomes available only after the cube stops.
-  if (fromScroll && w.towers[w.landed].isRound) {
-    if (w.landingAge < 1) {
-      w.landingAge = 0;
-      w.slide = 0;
-      return;
-    }
-    if (w.landingAge > 1.6) return;
-  }
   // A forward jump is always available while the cube is on the landing
   // platform, even if it is still rotating or sliding.
   // The in-place rescue is reserved for losing balance off the REAR edge;
@@ -377,20 +367,14 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       // while the cube stays supported and remains jumpable during the movement.
       const landedTower = w.towers[w.landed];
       w.landingAge += dt;
-      // A round cap triggers exactly two full automatic turns (720 degrees).
-      // A jump press during this phase restarts the spin via launch().
-      // Once stopped, the player gets 0.6 seconds to jump before sliding starts.
-      const roundSpinning = !!landedTower.isRound && w.landingAge < 1;
-      const roundReadyWindow = !!landedTower.isRound && w.landingAge >= 1 && w.landingAge <= 1.6;
-      if (roundSpinning) {
-        w.cubeAngle += 720 * dt;
-        w.cubeSpin = 720;
-        w.slide = 0;
-      } else if (landedTower.isRound) {
-        w.cubeSpin = 0;
-        if (!roundReadyWindow && w.landingAge > 1.6) {
-          w.slide = Math.min(520, w.slide + 980 * dt);
-        }
+      // Rounded pillars follow the normal landing/jump rules, but their
+      // convex crown cannot hold the cube: it immediately rolls toward one side.
+      // The side is determined by the landing offset; a centered landing uses
+      // the cube's lean, with a deterministic rightward fallback.
+      if (landedTower.isRound) {
+        const side = Math.sign(w.offset || Math.sin(rad(w.cubeAngle)) || 1);
+        w.slide += side * 1500 * dt;
+        w.slide = Math.max(-620, Math.min(620, w.slide));
       }
       if (w.rescueLandingCooldown && w.landingAge > 0.35) w.rescueLandingCooldown = false;
       w.vel += (ACC * landedTower.tipAccel + ACC_LEAN * landedTower.leanAccel * w.angle) * landedTower.rhythm * leanSpeedMultiplier(w.score) * dt;
