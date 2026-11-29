@@ -140,7 +140,7 @@ export function launch(w: World, options: LaunchOptions = {}) {
   // Round platforms lock jumping during the automatic spin, then offer a brief
   // stationary timing window before the cube starts sliding away.
   if (fromScroll && w.towers[w.landed].isRound &&
-      (w.landingAge < 0.95 || w.landingAge > 1.55)) return;
+      (w.landingAge < 1.9 || w.landingAge > 2.5)) return;
   // A forward jump is always available while the cube is on the landing
   // platform, even if it is still rotating or sliding.
   // The in-place rescue is reserved for losing balance off the REAR edge;
@@ -321,9 +321,9 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         // before the landing was registered, causing a one-frame disappearance.
         // A round pillar's landing height follows its dome, not the flat tower top.
         const landingX = Math.max(t.x - t.w * 0.02, Math.min(t.x + t.w * 1.02, centerX));
-        const domeRx = t.w * 0.52;
+        const domeRx = t.w / 2;
         const domeRy = domeRx * 0.72;
-        const domeDx = Math.max(-0.98, Math.min(0.98, (landingX - pivotX(t)) / domeRx));
+        const domeDx = Math.max(-0.999, Math.min(0.999, (landingX - pivotX(t)) / domeRx));
         const landingSurfaceY = t.isRound
           ? t.top - domeRy * Math.sqrt(1 - domeDx * domeDx)
           : t.top;
@@ -375,10 +375,10 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       // Jump input is locked during the spin; after it stops, a short 0.6s
       // window lets the player launch before the cube starts sliding away.
       const roundSpinning = !!landedTower.isRound && w.landingAge < 0.95;
-      const roundReadyWindow = !!landedTower.isRound && w.landingAge >= 0.95 && w.landingAge <= 1.55;
+      const roundReadyWindow = !!landedTower.isRound && w.landingAge >= 1.9 && w.landingAge <= 2.5;
       if (roundSpinning) {
-        w.cubeAngle += 1080 * dt;
-        w.cubeSpin = 1080;
+        w.cubeAngle += 540 * dt;
+        w.cubeSpin = 540;
         w.slide = 0;
       } else if (landedTower.isRound) {
         w.cubeSpin = 0;
@@ -442,12 +442,12 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       w.cubeX = centerX - half;
       w.cubeY = centerY + half;
       if (landedTower.isRound) {
-        const rx = landedTower.w * 0.52;
+        const rx = landedTower.w / 2;
         const ry = rx * 0.72;
-        const dx = Math.max(-0.98, Math.min(0.98, w.offset / rx));
+        const dx = Math.max(-0.999, Math.min(0.999, w.offset / rx));
         const surfaceY = landedTower.top - ry * Math.sqrt(1 - dx * dx);
         // Keep the cube resting on the curved cap as it slides toward its edge.
-        w.cubeY = surfaceY - half;
+        w.cubeY = surfaceY - half - currentSupport;
       }
 
       // Either end can run out from under the cube, including the rear edge.
