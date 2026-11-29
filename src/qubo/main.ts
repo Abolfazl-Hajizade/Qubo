@@ -149,6 +149,52 @@ $('chat-dialog').addEventListener('close', () => {
 window.addEventListener('pagehide', () => stopChatPresence(true));
 $('chat-form').addEventListener('submit', sendChatMessage);
 
+const chatEmojiSets: Record<string, string[]> = {
+  purple: ['💜', '🔮', '☂️', '🍇', '🪻', '👾', '😈', '🌂', '🦄', '♒'],
+  blue: ['💙', '🦋', '🐬', '🐳', '🌊', '🧢', '🧊', '🌀', '🔵', '🩵'],
+  green: ['💚', '🍀', '🌿', '🌱', '🐸', '🐢', '🥑', '🍏', '🦖', '🌳'],
+  grey: ['🩶', '🐺', '🐘', '🐼', '🪨', '🌫️', '☁️', '🕊️', '🐈‍⬛', '⚙️'],
+};
+const chatEmojiPanel = $('chat-emoji-panel');
+const chatEmojiToggle = $('chat-emoji-toggle') as HTMLButtonElement;
+const chatEmojiGrid = $('chat-emoji-grid');
+function showChatEmojiColor(color: string) {
+  chatEmojiGrid.replaceChildren();
+  for (const emoji of chatEmojiSets[color] ?? []) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chat-emoji-choice';
+    button.textContent = emoji;
+    button.setAttribute('aria-label', emoji);
+    button.addEventListener('click', () => {
+      const input = $('chat-input') as HTMLInputElement;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? start;
+      input.setRangeText(emoji, start, end, 'end');
+      input.focus();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    chatEmojiGrid.append(button);
+  }
+  document.querySelectorAll<HTMLButtonElement>('.chat-emoji-tab').forEach((tab) => {
+    tab.classList.toggle('is-active', tab.dataset.emojiColor === color);
+  });
+}
+chatEmojiToggle.addEventListener('click', () => {
+  const opening = chatEmojiPanel.hidden;
+  chatEmojiPanel.hidden = !opening;
+  chatEmojiToggle.setAttribute('aria-expanded', String(opening));
+  if (opening) showChatEmojiColor('purple');
+});
+document.querySelectorAll<HTMLButtonElement>('.chat-emoji-tab').forEach((tab) => {
+  tab.addEventListener('click', () => showChatEmojiColor(tab.dataset.emojiColor ?? 'purple'));
+});
+document.addEventListener('click', (event) => {
+  if (!(event.target instanceof Node) || $('chat-emoji-picker').contains(event.target)) return;
+  chatEmojiPanel.hidden = true;
+  chatEmojiToggle.setAttribute('aria-expanded', 'false');
+});
+
 startUnreadChatPolling();
 window.addEventListener('pageshow', () => { void refreshChatUnread(); });
 
