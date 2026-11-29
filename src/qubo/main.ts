@@ -306,6 +306,61 @@ function appendChatRichText(target: HTMLElement, value: string) {
   }
   target.append(document.createTextNode(value.slice(cursor)));
 }
+let chatComposerRange: Range | null = null;
+let chatComposerHadFocusBeforePickerTap = false;
+
+function saveChatComposerCaret() {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return;
+  const range = selection.getRangeAt(0);
+  if (chatComposer.contains(range.startContainer) && chatComposer.contains(range.endContainer)) {
+    chatComposerRange = range.cloneRange();
+  }
+}
+
+document.addEventListener('selectionchange', saveChatComposerCaret);
+chatComposer.addEventListener('keyup', saveChatComposerCaret);
+chatComposer.addEventListener('mouseup', saveChatComposerCaret);
+chatComposer.addEventListener('input', saveChatComposerCaret);
+chatComposer.addEventListener('focus', saveChatComposerCaret);
+
+function insertChatComposerNode(node: Node) {
+  const selection = window.getSelection();
+  let range: Range;
+  if (selection && selection.rangeCount > 0
+    && chatComposer.contains(selection.getRangeAt(0).startContainer)
+    && chatComposer.contains(selection.getRangeAt(0).endContainer)) {
+    range = selection.getRangeAt(0);
+  } else if (chatComposerRange
+    && chatComposer.contains(chatComposerRange.startContainer)
+    && chatComposer.contains(chatComposerRange.endContainer)) {
+    range = chatComposerRange;
+  } else {
+    range = document.createRange();
+    range.selectNodeContents(chatComposer);
+    range.collapse(false);
+  }
+
+  range.deleteContents();
+  range.insertNode(node);
+  range.setStartAfter(node);
+  range.collapse(true);
+  chatComposerRange = range.cloneRange();
+
+  if (selection) {
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  if (chatComposerHadFocusBeforePickerTap) {
+    chatComposer.focus({ preventScroll: true });
+    if (selection) {
+      selection.removeAllRanges();
+      selection.addRange(chatComposerRange);
+    }
+  }
+  chatComposer.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 function showChatEmojiColor(color: string) {
   chatEmojiGrid.replaceChildren();
   for (const emoji of chatEmojiSets[color] ?? []) {
@@ -322,17 +377,13 @@ function showChatEmojiColor(color: string) {
     }
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
-      const input = chatComposer;
-      // Append picker items without manipulating a saved Selection/Range. Some
-      // mobile WebViews invalidate detached ranges while switching picker tabs,
-      // which can leave the contenteditable chat unresponsive.
       if (face) {
         const token = document.createElement('span');
         token.className = 'chat-composer-face';
         token.dataset.qface = `${color}:${face.mood}`;
         token.contentEditable = 'false';
         token.append(makeChatFaceSvg(face.mood, color));
-        input.append(token);
+        insertChatComposerNode(token);
       } else {
         const symbolIndex = chatDecorativeItems.indexOf(emoji);
         if (symbolIndex >= 0) {
@@ -341,13 +392,12 @@ function showChatEmojiColor(color: string) {
           token.dataset.qsymbol = `${color}:${symbolIndex}`;
           token.contentEditable = 'false';
           token.append(makeChatDecorativeSvg(symbolIndex, color));
-          input.append(token);
+          insertChatComposerNode(token);
         } else {
-          input.append(document.createTextNode(emoji));
+          insertChatComposerNode(document.createTextNode(emoji));
         }
       }
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      // Do not blur: keep the native keyboard open after inserting a picker item.
+      // Restore the caret after the inserted item without forcing the keyboard open.
     });
     chatEmojiGrid.append(button);
   }
@@ -358,6 +408,8 @@ function showChatEmojiColor(color: string) {
 // Prevent picker controls from stealing focus, preserving the keyboard state.
 $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
   if (event.target instanceof Element && event.target.closest('button')) {
+    saveChatComposerCaret();
+    chatComposerHadFocusBeforePickerTap = document.activeElement === chatComposer;
     event.preventDefault();
   }
 });
