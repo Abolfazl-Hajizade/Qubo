@@ -462,7 +462,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         w.phase = 'drop';
         return;
       }
-      if (Math.abs(angleError) < 7 && Math.abs(w.cubeSpin - w.vel) < 40 && Math.abs(w.slide) < 30) {
+      if (!landedTower.isRound && Math.abs(angleError) < 7 && Math.abs(w.cubeSpin - w.vel) < 40 && Math.abs(w.slide) < 30) {
         for (let k = 0; k < w.landed; k++) {
           w.towers.shift();
           w.towers.push(nextTower(w.towers[w.towers.length - 1], rng, w.score));
