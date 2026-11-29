@@ -1644,8 +1644,8 @@ function drawTower(w: number, len: number) {
     ctx.strokeStyle = '#050505';
     ctx.shadowBlur = 0;
   } else if (backdropIndex === 21) {
-    // Deep green tower columns and braces only in stage 630 / World 21.
-    ctx.strokeStyle = '#176b3a';
+    // Black tower columns and braces only in stage 630 / World 21.
+    ctx.strokeStyle = '#000000';
   }
   ctx.stroke();
 }
