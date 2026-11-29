@@ -152,59 +152,22 @@ $('chat-form').addEventListener('submit', sendChatMessage);
 // Text-presentation symbols keep the picker artwork monochrome so each pack
 // can use the exact purple, blue, green, or grey accent selected by the player.
 const chatFaceItems = [
-    { emoji: '😀', mood: 'grin' },
-    { emoji: '😃', mood: 'smile' },
-    { emoji: '😄', mood: 'laugh' },
-    { emoji: '😁', mood: 'beam' },
-    { emoji: '😆', mood: 'squint' },
-    { emoji: '😅', mood: 'sweat' },
-    { emoji: '😂', mood: 'joy' },
-    { emoji: '🤣', mood: 'rofl' },
-    { emoji: '😊', mood: 'blush' },
-    { emoji: '🙂', mood: 'calm' },
-    { emoji: '🙃', mood: 'upside' },
+    { emoji: '😂', mood: 'laugh' },
+    { emoji: '😊', mood: 'smile' },
     { emoji: '😉', mood: 'wink' },
     { emoji: '😍', mood: 'love' },
-    { emoji: '🥰', mood: 'hearts' },
     { emoji: '😘', mood: 'kiss' },
-    { emoji: '😋', mood: 'yum' },
-    { emoji: '😛', mood: 'tongue' },
-    { emoji: '😜', mood: 'crazy' },
-    { emoji: '🤪', mood: 'zany' },
-    { emoji: '😝', mood: 'silly' },
+    { emoji: '😋', mood: 'tongue' },
     { emoji: '🤗', mood: 'hug' },
     { emoji: '🥳', mood: 'party' },
-    { emoji: '🥹', mood: 'teary' },
-    { emoji: '🥲', mood: 'smiletear' },
     { emoji: '😢', mood: 'sad' },
     { emoji: '😭', mood: 'cry' },
-    { emoji: '😞', mood: 'down' },
-    { emoji: '😔', mood: 'pensive' },
-    { emoji: '😟', mood: 'worried' },
-    { emoji: '🙁', mood: 'frown' },
-    { emoji: '☹️', mood: 'sadface' },
-    { emoji: '😣', mood: 'strained' },
-    { emoji: '😖', mood: 'confounded' },
-    { emoji: '😫', mood: 'tired' },
-    { emoji: '😩', mood: 'weary' },
-    { emoji: '😤', mood: 'huff' },
-    { emoji: '😠', mood: 'angry' },
-    { emoji: '😡', mood: 'rage' },
-    { emoji: '🤬', mood: 'cursing' },
-    { emoji: '😳', mood: 'flushed' },
-    { emoji: '😮', mood: 'open' },
-    { emoji: '😯', mood: 'hushed' },
-    { emoji: '😲', mood: 'astonished' },
+    { emoji: '😡', mood: 'angry' },
+    { emoji: '😮', mood: 'surprised' },
     { emoji: '😱', mood: 'scream' },
-    { emoji: '🫢', mood: 'gasp' },
     { emoji: '🤔', mood: 'think' },
-    { emoji: '🤭', mood: 'giggle' },
-    { emoji: '🫣', mood: 'peek' },
-    { emoji: '😶', mood: 'silent' },
     { emoji: '😐', mood: 'neutral' },
-    { emoji: '🙄', mood: 'eyeroll' },
-    { emoji: '😴', mood: 'sleep' },
-    { emoji: '🥱', mood: 'yawn' }
+    { emoji: '😴', mood: 'sleep' }
   ];
 const chatEmojiSets: Record<string, string[]> = {
   purple: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
@@ -237,19 +200,30 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
     e.setAttribute('cx', x); e.setAttribute('cy', y); e.setAttribute('r', '1.8'); e.setAttribute('fill', ink); svg.append(e);
   };
   if (mood === 'wink') { dot('13','16'); path('M23 16 Q27 12 30 16'); }
-  else if (['sleep','yawn','eyeroll'].includes(mood)) { path('M11 17 Q14 20 17 17'); path('M24 17 Q27 20 30 17'); }
-  else if (['angry','rage','cursing','huff'].includes(mood)) { path('M11 14 L17 16'); path('M23 16 L29 14'); }
-  else if (['sad','cry','down','pensive','worried','frown','sadface','teary','strained','confounded','weary'].includes(mood)) { path('M11 17 Q14 14 17 17'); path('M23 17 Q26 14 29 17'); }
+  else if (mood === 'sleep') { path('M11 17 Q14 20 17 17'); path('M24 17 Q27 20 30 17'); }
+  else if (mood === 'angry') { path('M11 14 L17 16'); path('M23 16 L29 14'); }
+  else if (mood === 'sad' || mood === 'cry') { path('M11 17 Q14 14 17 17'); path('M23 17 Q26 14 29 17'); }
+  else if (mood === 'love') { path('M11 16 C8 12 15 10 17 15 C19 10 26 12 23 16 L17 22 Z'); path('M23 16 C20 12 27 10 29 15 C31 10 38 12 35 16 L29 22 Z'); }
+  else if (mood === 'kiss') { dot('14','16'); dot('26','16'); }
+  else if (mood === 'think') { path('M11 16 Q14 13 17 16'); path('M23 16 Q26 13 29 16'); }
+  else if (mood === 'neutral') { path('M11 17 L17 17'); path('M23 17 L29 17'); }
   else { dot('14','16'); dot('26','16'); }
-  if (['open','astonished','scream','gasp','flushed','hushed'].includes(mood)) {
+  if (mood === 'surprised' || mood === 'scream') {
     const mouth = document.createElementNS(svg.namespaceURI, 'ellipse');
-    mouth.setAttribute('cx','20'); mouth.setAttribute('cy','26'); mouth.setAttribute('rx', mood === 'scream' ? '4' : '2.8'); mouth.setAttribute('ry', mood === 'scream' ? '5' : '4');
+    mouth.setAttribute('cx','20'); mouth.setAttribute('cy','26'); mouth.setAttribute('rx', mood === 'scream' ? '5' : '3.2'); mouth.setAttribute('ry', mood === 'scream' ? '6' : '4');
     mouth.setAttribute('fill','none'); mouth.setAttribute('stroke',ink); mouth.setAttribute('stroke-width','2.3'); svg.append(mouth);
-  } else if (['sad','cry','down','pensive','worried','frown','sadface','teary','strained','confounded','weary'].includes(mood)) path('M13 29 Q20 21 27 29');
-  else if (['angry','rage','cursing','huff'].includes(mood)) path('M14 28 Q20 24 26 28');
-  else if (['sleep','yawn'].includes(mood)) path('M14 26 Q20 34 26 26');
+  } else if (mood === 'sad' || mood === 'cry') path('M13 29 Q20 21 27 29');
+  else if (mood === 'angry') path('M14 28 Q20 24 26 28');
+  else if (mood === 'sleep') path('M14 26 Q20 34 26 26');
+  else if (mood === 'laugh') { const mouth = document.createElementNS(svg.namespaceURI, 'ellipse'); mouth.setAttribute('cx','20'); mouth.setAttribute('cy','26'); mouth.setAttribute('rx','6'); mouth.setAttribute('ry','5'); mouth.setAttribute('fill',ink); svg.append(mouth); }
+  else if (mood === 'kiss') path('M16 27 Q20 23 24 27 Q20 31 16 27');
+  else if (mood === 'tongue') { path('M13 25 Q20 31 27 25'); path('M17 28 Q20 35 23 28'); }
+  else if (mood === 'hug') { path('M12 25 Q20 34 28 25'); path('M9 22 Q6 25 10 28'); path('M31 22 Q34 25 30 28'); }
+  else if (mood === 'party') { path('M12 24 Q20 34 28 24'); dot('8','10'); dot('32','9'); dot('30','5'); }
+  else if (mood === 'think') path('M14 27 Q20 24 25 27');
+  else if (mood === 'neutral') path('M14 28 L26 28');
   else path('M12 24 Q20 33 28 24');
-  if (['cry','teary','smiletear'].includes(mood)) { const tear = document.createElementNS(svg.namespaceURI,'path'); tear.setAttribute('d','M29 20 Q25 26 29 28 Q33 26 29 20'); tear.setAttribute('fill',ink); svg.append(tear); }
+  if (mood === 'cry') { const tear = document.createElementNS(svg.namespaceURI,'path'); tear.setAttribute('d','M29 20 Q25 26 29 28 Q33 26 29 20'); tear.setAttribute('fill',ink); svg.append(tear); }
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
