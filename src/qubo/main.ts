@@ -426,8 +426,13 @@ function setChatComposerMode(showEmojiPicker: boolean) {
   } else {
   }
 }
-// The toggle never changes composer focus; only a direct tap on the field may do that.
-chatEmojiToggle.addEventListener('pointerdown', (event) => event.preventDefault());
+// Prevent the native button press from stealing focus from the composer.
+// Capture early so mobile WebViews cannot blur the editor before the click handler runs.
+const preserveChatKeyboardOnEmojiButton = (event: Event) => {
+  event.preventDefault();
+};
+chatEmojiToggle.addEventListener('pointerdown', preserveChatKeyboardOnEmojiButton, { capture: true });
+chatEmojiToggle.addEventListener('mousedown', preserveChatKeyboardOnEmojiButton, { capture: true });
 chatEmojiToggle.addEventListener('click', () => {
   setChatComposerMode(Boolean(chatEmojiPanel.hidden));
 });
