@@ -420,6 +420,7 @@ document.addEventListener('click', (event) => {
   if (!(event.target instanceof Node) || $('chat-emoji-picker').contains(event.target)) return;
   chatEmojiPanel.hidden = true;
   chatEmojiToggle.setAttribute('aria-expanded', 'false');
+  chatEmojiToggle.setAttribute('aria-label', 'Open emoji pack');
 });
 
 
