@@ -1657,3 +1657,26 @@ body.chat-preview .chat-dialog[open] {
 .chat-composer-symbol {
   white-space: nowrap;
 }
+
+
+/* Keep the picker toggle and decorative emoji artwork platform-independent. */
+.chat-emoji-toggle svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+.chat-emoji-choice .chat-colored-symbol,
+.chat-composer-symbol .chat-colored-symbol,
+.chat-inline-symbol .chat-colored-symbol {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
+}
+.chat-composer-symbol,
+.chat-inline-symbol {
+  display: inline-flex;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.22em;
+  margin: 0 .04em;
+}
