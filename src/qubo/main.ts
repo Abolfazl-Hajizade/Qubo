@@ -169,11 +169,12 @@ const chatFaceItems = [
     { emoji: '😐', mood: 'neutral' },
     { emoji: '😴', mood: 'sleep' }
   ];
+const chatDecorativeItems = ['♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'];
 const chatEmojiSets: Record<string, string[]> = {
-  purple: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
-  blue: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
-  green: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
-  red: [...chatFaceItems.map((item) => item.emoji), '♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'],
+  purple: [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems],
+  blue: [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems],
+  green: [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems],
+  red: [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems],
 };
 const chatEmojiPanel = $('chat-emoji-panel');
 const chatEmojiToggle = $('chat-emoji-toggle') as HTMLButtonElement;
@@ -227,12 +228,24 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
-  const pattern = /\[\[qface:(purple|blue|green|red):([a-z]+)\]\]/g;
+  const pattern = /\\[\\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\\d+))\\]\\]/g;
   let cursor = 0; let match: RegExpExecArray | null;
   while ((match = pattern.exec(value))) {
     target.append(document.createTextNode(value.slice(cursor, match.index)));
-    const holder = document.createElement('span'); holder.className = 'chat-inline-face';
-    holder.append(makeChatFaceSvg(match[2], match[1])); target.append(holder); cursor = pattern.lastIndex;
+    if (match[1] && match[2]) {
+      const holder = document.createElement('span'); holder.className = 'chat-inline-face';
+      holder.append(makeChatFaceSvg(match[2], match[1])); target.append(holder);
+    } else if (match[3] && match[4]) {
+      const symbol = chatDecorativeItems[Number(match[4])];
+      if (symbol) {
+        const holder = document.createElement('span');
+        holder.className = 'chat-inline-symbol';
+        holder.style.color = chatFaceColors[match[3]] ?? chatFaceColors.purple;
+        holder.textContent = symbol;
+        target.append(holder);
+      }
+    }
+    cursor = pattern.lastIndex;
   }
   target.append(document.createTextNode(value.slice(cursor)));
 }
@@ -245,7 +258,10 @@ function showChatEmojiColor(color: string) {
     button.dataset.emojiColor = color;
     const face = chatFaceItems.find((item) => item.emoji === emoji);
     if (face) button.append(makeChatFaceSvg(face.mood, color));
-    else button.textContent = emoji;
+    else {
+      button.textContent = emoji;
+      button.style.color = chatFaceColors[color] ?? chatFaceColors.purple;
+    }
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
       const input = $('chat-input') as HTMLDivElement;
@@ -270,9 +286,21 @@ function showChatEmojiColor(color: string) {
         range.insertNode(token);
         range.setStartAfter(token);
       } else {
-        const node = document.createTextNode(emoji);
-        range.insertNode(node);
-        range.setStartAfter(node);
+        const symbolIndex = chatDecorativeItems.indexOf(emoji);
+        if (symbolIndex >= 0) {
+          const token = document.createElement('span');
+          token.className = 'chat-composer-symbol';
+          token.dataset.qsymbol = `${color}:${symbolIndex}`;
+          token.contentEditable = 'false';
+          token.style.color = chatFaceColors[color] ?? chatFaceColors.purple;
+          token.textContent = emoji;
+          range.insertNode(token);
+          range.setStartAfter(token);
+        } else {
+          const node = document.createTextNode(emoji);
+          range.insertNode(node);
+          range.setStartAfter(node);
+        }
       }
       range.collapse(true);
       selection?.removeAllRanges();
@@ -1316,6 +1344,7 @@ function showChatHidden(message: string) {
 function getChatComposerText(input: HTMLElement): string {
   const serialize = (node: Node): string => {
     if (node instanceof HTMLElement && node.dataset.qface) return `[[qface:${node.dataset.qface}]]`;
+    if (node instanceof HTMLElement && node.dataset.qsymbol) return `[[qsymbol:${node.dataset.qsymbol}]]`;
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
     if (node instanceof HTMLBRElement) return '\n';
     return Array.from(node.childNodes).map(serialize).join('');
