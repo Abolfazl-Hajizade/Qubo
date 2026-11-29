@@ -1391,3 +1391,43 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
     0 0 18px rgba(232, 169, 197, .48),
     0 0 30px rgba(112, 121, 132, .34);
 }
+
+
+/* Stage 630 / World 21: blue snowfall enters above the playfield and falls past its lower edge. */
+body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::before,
+body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after {
+  content: "";
+  position: fixed;
+  inset: -100vh 0 0;
+  z-index: 20;
+  pointer-events: none;
+  background-repeat: repeat;
+  will-change: transform;
+}
+body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::before {
+  opacity: .78;
+  background-image:
+    radial-gradient(2px 2px at 24px 36px, rgba(91, 190, 255, .98) 98%, transparent),
+    radial-gradient(1.5px 1.5px at 104px 126px, rgba(55, 153, 235, .92) 98%, transparent),
+    radial-gradient(2.5px 2.5px at 188px 72px, rgba(125, 211, 255, .95) 98%, transparent),
+    radial-gradient(1px 1px at 270px 174px, rgba(44, 137, 226, .9) 98%, transparent);
+  background-size: 300px 230px;
+  animation: qubo-stage630-snow 17s linear infinite;
+}
+body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after {
+  opacity: .58;
+  background-image:
+    radial-gradient(3px 3px at 54px 84px, rgba(70, 169, 255, .96) 98%, transparent),
+    radial-gradient(2px 2px at 164px 164px, rgba(126, 211, 255, .9) 98%, transparent),
+    radial-gradient(2.5px 2.5px at 264px 44px, rgba(43, 139, 232, .94) 98%, transparent);
+  background-size: 360px 290px;
+  animation: qubo-stage630-snow 25s linear infinite;
+}
+@keyframes qubo-stage630-snow {
+  from { transform: translate3d(0, -12vh, 0); }
+  to { transform: translate3d(22px, 100vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::before,
+  body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after { animation: none; }
+}
