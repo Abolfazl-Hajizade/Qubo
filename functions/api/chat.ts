@@ -179,7 +179,7 @@ export async function onRequestGet({ request, env }: { request: Request; env: En
 
   await saveTelegramUser(env, user);
   const access = isChatPreviewDeployment(request)
-    ? { bestScore: 0, eligible: true }
+    ? { bestScore: 35, eligible: true }
     : await checkEligibility(user, env);
   if (!access.eligible) {
     return json({
@@ -221,7 +221,7 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
   if (!user) return json({ error: "اعتبار تلگرام تأیید نشد." }, 401);
   if (await isBanned(env.DB, user.id)) return json({ banned: true, error: "این حساب از بازی مسدود شده است." }, 403);
   const access = isChatPreviewDeployment(request)
-    ? { bestScore: 0, eligible: true }
+    ? { bestScore: 35, eligible: true }
     : await checkEligibility(user, env);
   if (!access.eligible) {
     await banAndDeleteUser(env.DB, user.id, "Attempted to send a global chat message with a score below 35");
