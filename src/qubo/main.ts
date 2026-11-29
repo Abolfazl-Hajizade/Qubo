@@ -878,17 +878,40 @@ function stopChatPolling() {
 
 function loadPreviewChatMessages(): ChatMessage[] {
   const key = 'qubo.chat-preview.messages.v1';
+  const now = Date.now();
   const samples: ChatMessage[] = [
-    { id: 1, display_name: 'Mina', message: 'Welcome to the Qubo chat demo 👋', created_at: new Date(Date.now() - 180000).toISOString(), is_own: false },
-    { id: 2, display_name: 'Arman', message: 'This is a simulated room. Messages stay in this browser only.', created_at: new Date(Date.now() - 120000).toISOString(), is_own: false },
-    { id: 3, display_name: 'You', message: 'Great, I can test the chat interface here!', created_at: new Date(Date.now() - 60000).toISOString(), is_own: true },
+    { id: 1, display_name: 'Mina', message: 'Welcome to the Qubo chat demo 👋', created_at: new Date(now - 300000).toISOString(), is_own: false },
+    { id: 2, display_name: 'Arman', message: 'This is a simulated room. Messages stay in this browser only.', created_at: new Date(now - 240000).toISOString(), is_own: false },
+    { id: 3, display_name: 'You', message: 'Great, I can test the chat interface here!', created_at: new Date(now - 180000).toISOString(), is_own: true },
+    { id: 4, display_name: 'Mina', message: 'Thanks! I can see your message clearly.', created_at: new Date(now - 120000).toISOString(), is_own: false, reply_to_id: 3, reply_to_display_name: 'You', reply_to_message: 'Great, I can test the chat interface here!' },
+    { id: 5, display_name: 'You', message: 'And this is my reply to Mina 💜', created_at: new Date(now - 60000).toISOString(), is_own: true, reply_to_id: 1, reply_to_display_name: 'Mina', reply_to_message: 'Welcome to the Qubo chat demo 👋' },
   ];
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as ChatMessage[] | null;
-    if (Array.isArray(saved)) return saved.filter((message) =>
-      message && Number.isSafeInteger(message.id) && typeof message.message === 'string'
-      && typeof message.display_name === 'string' && typeof message.created_at === 'string',
-    );
+    if (Array.isArray(saved)) {
+      const valid = saved.filter((message) =>
+        message && Number.isSafeInteger(message.id) && typeof message.message === 'string'
+        && typeof message.display_name === 'string' && typeof message.created_at === 'string',
+      );
+      // Upgrade older preview sessions with two reply examples, without duplicating them.
+      if (!valid.some((message) => message.reply_to_message)) {
+        const originalOwn = valid.find((message) => Boolean(message.is_own));
+        const originalOther = valid.find((message) => !message.is_own);
+        const nextId = Math.max(0, ...valid.map((message) => message.id)) + 1;
+        if (originalOwn) valid.push({
+          id: nextId, display_name: 'Mina', message: 'I am replying to your message — this quote should be purple.',
+          created_at: new Date().toISOString(), is_own: false, reply_to_id: originalOwn.id,
+          reply_to_display_name: originalOwn.display_name, reply_to_message: originalOwn.message,
+        });
+        if (originalOther) valid.push({
+          id: nextId + 1, display_name: 'You', message: 'And this is your own reply — it should be purple too 💜',
+          created_at: new Date(Date.now() + 1000).toISOString(), is_own: true, reply_to_id: originalOther.id,
+          reply_to_display_name: originalOther.display_name, reply_to_message: originalOther.message,
+        });
+        savePreviewChatMessages(valid);
+      }
+      return valid;
+    }
     localStorage.setItem(key, JSON.stringify(samples));
   } catch {
     // The preview still works for this page session when storage is unavailable.
