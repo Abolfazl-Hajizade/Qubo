@@ -1606,12 +1606,3 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after {
   box-shadow: 0 0 12px rgba(229, 57, 69, .3);
 }
 .chat-form.has-message .chat-send-btn:active { background: #ff4b55; }
-
-.chat-composer-input [data-chat-caret-marker] {
-  display: inline-block;
-  width: 0;
-  height: 1em;
-  overflow: hidden;
-  vertical-align: baseline;
-  pointer-events: none;
-}
