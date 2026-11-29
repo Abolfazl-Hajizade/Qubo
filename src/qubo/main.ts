@@ -1171,7 +1171,7 @@ function setChatReplyTarget(message: ChatMessage | null) {
   cancel.setAttribute('aria-label', 'Cancel reply');
   cancel.addEventListener('click', () => setChatReplyTarget(null));
   preview.append(label, cancel);
-  ($('chat-input') as HTMLInputElement).focus();
+  ($('chat-input') as HTMLDivElement).focus();
 }
 
 function renderChatMessages(messages: ChatMessage[]) {
