@@ -1680,3 +1680,9 @@ body.chat-preview .chat-dialog[open] {
   vertical-align: -0.22em;
   margin: 0 .04em;
 }
+
+
+/* Swap the emoji and keyboard glyphs with the Telegram-style composer mode. */
+.chat-emoji-toggle .icon-keyboard { display: none; }
+.chat-emoji-toggle[aria-expanded="true"] .icon-emoji { display: none; }
+.chat-emoji-toggle[aria-expanded="true"] .icon-keyboard { display: block; }
