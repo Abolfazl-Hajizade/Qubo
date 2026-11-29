@@ -149,6 +149,238 @@ $('chat-dialog').addEventListener('close', () => {
 window.addEventListener('pagehide', () => stopChatPresence(true));
 $('chat-form').addEventListener('submit', sendChatMessage);
 
+const chatComposer = $('chat-input') as HTMLDivElement;
+const chatForm = $('chat-form');
+function syncChatSendButton() {
+  chatForm.classList.toggle('has-message', Boolean(getChatComposerText(chatComposer)));
+}
+chatComposer.addEventListener('input', syncChatSendButton);
+syncChatSendButton();
+
+// Text-presentation symbols keep the picker artwork monochrome so each pack
+// can use the exact purple, blue, green, or red accent selected by the player.
+const chatFaceItems = [
+    { emoji: '😂', mood: 'laugh' },
+    { emoji: '😊', mood: 'smile' },
+    { emoji: '😉', mood: 'wink' },
+    { emoji: '😍', mood: 'love' },
+    { emoji: '😘', mood: 'kiss' },
+    { emoji: '😋', mood: 'tongue' },
+    { emoji: '🤗', mood: 'hug' },
+    { emoji: '🥳', mood: 'party' },
+    { emoji: '😢', mood: 'sad' },
+    { emoji: '😭', mood: 'cry' },
+    { emoji: '😡', mood: 'angry' },
+    { emoji: '😮', mood: 'surprised' },
+    { emoji: '😱', mood: 'scream' },
+    { emoji: '🤔', mood: 'think' },
+    { emoji: '😐', mood: 'neutral' },
+    { emoji: '😴', mood: 'sleep' }
+  ];
+const chatDecorativeItems = ['♡︎', '♥︎', '❥︎', 'ღ', '✿︎', '❀︎', '❁︎', '❃︎', '✾︎', '❋︎', '❊︎'];
+const chatEmojiSets: Record<string, string[]> = {
+  purple: [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems],
+  blue: [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems],
+  green: [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems],
+  red: [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems],
+};
+const chatEmojiPanel = $('chat-emoji-panel');
+const chatEmojiToggle = $('chat-emoji-toggle') as HTMLButtonElement;
+const chatEmojiGrid = $('chat-emoji-grid');
+const chatFaceColors: Record<string, string> = { purple: '#B78CFF', blue: '#72BAFF', green: '#78D99A', red: '#FF626B' };
+function makeChatDecorativeSvg(index: number, color: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 40 40');
+  svg.setAttribute('class', 'chat-colored-symbol');
+  svg.setAttribute('aria-hidden', 'true');
+  const ink = chatFaceColors[color] ?? chatFaceColors.purple;
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('stroke', ink);
+  path.setAttribute('stroke-width', '2');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  if (index <= 3) {
+    const paths = [
+      'M20 34 C16 29 5 21 5 13 C5 4 17 3 20 13 C23 3 35 4 35 13 C35 21 24 29 20 34 Z',
+      'M20 34 C16 29 5 21 5 13 C5 4 17 3 20 13 C23 3 35 4 35 13 C35 21 24 29 20 34 Z',
+      'M20 33 C15 27 7 22 7 14 C7 7 16 6 20 13 C24 6 33 7 33 14 C33 22 25 27 20 33 Z',
+      'M20 32 C12 26 6 21 6 14 C6 8 13 6 20 14 C27 6 34 8 34 14 C34 21 28 26 20 32 Z'
+    ];
+    path.setAttribute('d', paths[index]);
+    path.setAttribute('fill', index === 1 ? ink : 'none');
+    svg.append(path);
+    if (index === 3) {
+      const inner = document.createElementNS(svg.namespaceURI, 'path');
+      inner.setAttribute('d', 'M20 15 C16 11 12 15 15 19 L20 24 L25 19 C28 15 24 11 20 15');
+      inner.setAttribute('fill', ink);
+      svg.append(inner);
+    }
+  } else {
+    const stem = document.createElementNS(svg.namespaceURI, 'path');
+    stem.setAttribute('d', 'M20 21 Q20 29 15 35 M20 28 Q25 26 29 22');
+    stem.setAttribute('fill', 'none'); stem.setAttribute('stroke', ink);
+    stem.setAttribute('stroke-width', '2'); stem.setAttribute('stroke-linecap', 'round');
+    svg.append(stem);
+    const petals = index === 4 ? 5 : 6;
+    for (let i = 0; i < petals; i++) {
+      const angle = (Math.PI * 2 * i) / petals - Math.PI / 2;
+      const petal = document.createElementNS(svg.namespaceURI, 'ellipse');
+      petal.setAttribute('cx', String(20 + Math.cos(angle) * 7));
+      petal.setAttribute('cy', String(16 + Math.sin(angle) * 7));
+      petal.setAttribute('rx', '4.5'); petal.setAttribute('ry', '7');
+      petal.setAttribute('transform', `rotate(${(angle * 180) / Math.PI + 90} ${20 + Math.cos(angle) * 7} ${16 + Math.sin(angle) * 7})`);
+      petal.setAttribute('fill', 'none'); petal.setAttribute('stroke', ink); petal.setAttribute('stroke-width', '2');
+      svg.append(petal);
+    }
+    const center = document.createElementNS(svg.namespaceURI, 'circle');
+    center.setAttribute('cx', '20'); center.setAttribute('cy', '16'); center.setAttribute('r', '3');
+    center.setAttribute('fill', ink); svg.append(center);
+  }
+  return svg;
+}
+function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 40 40');
+  svg.setAttribute('class', 'chat-colored-face');
+  svg.setAttribute('aria-hidden', 'true');
+  const ink = chatFaceColors[color] ?? chatFaceColors.purple;
+  const circle = document.createElementNS(svg.namespaceURI, 'circle');
+  circle.setAttribute('cx', '20'); circle.setAttribute('cy', '20'); circle.setAttribute('r', '17');
+  circle.setAttribute('fill', ink); circle.setAttribute('fill-opacity', '.18');
+  circle.setAttribute('stroke', ink); circle.setAttribute('stroke-width', '2.5');
+  svg.append(circle);
+  const path = (d: string, width = '2.5') => {
+    const p = document.createElementNS(svg.namespaceURI, 'path');
+    p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', ink);
+    p.setAttribute('stroke-width', width); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); svg.append(p);
+  };
+  const dot = (x: string, y: string) => {
+    const e = document.createElementNS(svg.namespaceURI, 'circle');
+    e.setAttribute('cx', x); e.setAttribute('cy', y); e.setAttribute('r', '1.8'); e.setAttribute('fill', ink); svg.append(e);
+  };
+  if (mood === 'wink') { dot('13','16'); path('M23 16 Q27 12 30 16'); }
+  else if (mood === 'sleep') { path('M11 17 Q14 20 17 17'); path('M24 17 Q27 20 30 17'); }
+  else if (mood === 'angry') { path('M11 14 L17 16'); path('M23 16 L29 14'); }
+  else if (mood === 'sad' || mood === 'cry') { path('M11 17 Q14 14 17 17'); path('M23 17 Q26 14 29 17'); }
+  else if (mood === 'love') { path('M11 16 C8 12 15 10 17 15 C19 10 26 12 23 16 L17 22 Z'); path('M23 16 C20 12 27 10 29 15 C31 10 38 12 35 16 L29 22 Z'); }
+  else if (mood === 'kiss') { dot('14','16'); dot('26','16'); }
+  else if (mood === 'think') { path('M11 16 Q14 13 17 16'); path('M23 16 Q26 13 29 16'); }
+  else if (mood === 'neutral') { path('M11 17 L17 17'); path('M23 17 L29 17'); }
+  else { dot('14','16'); dot('26','16'); }
+  if (mood === 'surprised' || mood === 'scream') {
+    const mouth = document.createElementNS(svg.namespaceURI, 'ellipse');
+    mouth.setAttribute('cx','20'); mouth.setAttribute('cy','26'); mouth.setAttribute('rx', mood === 'scream' ? '5' : '3.2'); mouth.setAttribute('ry', mood === 'scream' ? '6' : '4');
+    mouth.setAttribute('fill','none'); mouth.setAttribute('stroke',ink); mouth.setAttribute('stroke-width','2.3'); svg.append(mouth);
+  } else if (mood === 'sad' || mood === 'cry') path('M13 29 Q20 21 27 29');
+  else if (mood === 'angry') path('M14 28 Q20 24 26 28');
+  else if (mood === 'sleep') path('M14 26 Q20 34 26 26');
+  else if (mood === 'laugh') { const mouth = document.createElementNS(svg.namespaceURI, 'ellipse'); mouth.setAttribute('cx','20'); mouth.setAttribute('cy','26'); mouth.setAttribute('rx','6'); mouth.setAttribute('ry','5'); mouth.setAttribute('fill',ink); svg.append(mouth); }
+  else if (mood === 'kiss') path('M16 27 Q20 23 24 27 Q20 31 16 27');
+  else if (mood === 'tongue') { path('M13 25 Q20 31 27 25'); path('M17 28 Q20 35 23 28'); }
+  else if (mood === 'hug') { path('M12 25 Q20 34 28 25'); path('M9 22 Q6 25 10 28'); path('M31 22 Q34 25 30 28'); }
+  else if (mood === 'party') { path('M12 24 Q20 34 28 24'); dot('8','10'); dot('32','9'); dot('30','5'); }
+  else if (mood === 'think') path('M14 27 Q20 24 25 27');
+  else if (mood === 'neutral') path('M14 28 L26 28');
+  else path('M12 24 Q20 33 28 24');
+  if (mood === 'cry') { const tear = document.createElementNS(svg.namespaceURI,'path'); tear.setAttribute('d','M29 20 Q25 26 29 28 Q33 26 29 20'); tear.setAttribute('fill',ink); svg.append(tear); }
+  return svg;
+}
+function appendChatRichText(target: HTMLElement, value: string) {
+  const pattern = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
+  let cursor = 0; let match: RegExpExecArray | null;
+  while ((match = pattern.exec(value))) {
+    target.append(document.createTextNode(value.slice(cursor, match.index)));
+    if (match[1] && match[2]) {
+      const holder = document.createElement('span'); holder.className = 'chat-inline-face';
+      holder.append(makeChatFaceSvg(match[2], match[1])); target.append(holder);
+    } else if (match[3] && match[4]) {
+      const symbol = chatDecorativeItems[Number(match[4])];
+      if (symbol) {
+        const holder = document.createElement('span');
+        holder.className = 'chat-inline-symbol';
+        holder.style.color = chatFaceColors[match[3]] ?? chatFaceColors.purple;
+        holder.append(makeChatDecorativeSvg(Number(match[4]), match[3]));
+        target.append(holder);
+      }
+    }
+    cursor = pattern.lastIndex;
+  }
+  target.append(document.createTextNode(value.slice(cursor)));
+}
+function showChatEmojiColor(color: string) {
+  chatEmojiGrid.replaceChildren();
+  for (const emoji of chatEmojiSets[color] ?? []) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chat-emoji-choice';
+    button.dataset.emojiColor = color;
+    const face = chatFaceItems.find((item) => item.emoji === emoji);
+    if (face) button.append(makeChatFaceSvg(face.mood, color));
+    else {
+      const symbolIndex = chatDecorativeItems.indexOf(emoji);
+      if (symbolIndex >= 0) button.append(makeChatDecorativeSvg(symbolIndex, color));
+      else button.textContent = emoji;
+    }
+    button.setAttribute('aria-label', emoji);
+    button.addEventListener('click', () => {
+      const input = chatComposer;
+      // Append picker items without manipulating a saved Selection/Range. Some
+      // mobile WebViews invalidate detached ranges while switching picker tabs,
+      // which can leave the contenteditable chat unresponsive.
+      if (face) {
+        const token = document.createElement('span');
+        token.className = 'chat-composer-face';
+        token.dataset.qface = `${color}:${face.mood}`;
+        token.contentEditable = 'false';
+        token.append(makeChatFaceSvg(face.mood, color));
+        input.append(token);
+      } else {
+        const symbolIndex = chatDecorativeItems.indexOf(emoji);
+        if (symbolIndex >= 0) {
+          const token = document.createElement('span');
+          token.className = 'chat-composer-symbol';
+          token.dataset.qsymbol = `${color}:${symbolIndex}`;
+          token.contentEditable = 'false';
+          token.append(makeChatDecorativeSvg(symbolIndex, color));
+          input.append(token);
+        } else {
+          input.append(document.createTextNode(emoji));
+        }
+      }
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.blur();
+    });
+    chatEmojiGrid.append(button);
+  }
+  document.querySelectorAll<HTMLButtonElement>('.chat-emoji-tab').forEach((tab) => {
+    tab.classList.toggle('is-active', tab.dataset.emojiColor === color);
+  });
+}
+// Keep picker taps (including color tabs) from opening the mobile keyboard.
+// Remember the caret first, then blur the composer before the button receives focus.
+$('chat-emoji-picker').addEventListener('pointerdown', (event) => {
+  if (event.target instanceof Element && event.target.closest('button')) {
+    event.preventDefault();
+    if (document.activeElement === chatComposer) chatComposer.blur();
+  }
+});
+
+chatEmojiToggle.addEventListener('click', () => {
+  const opening = chatEmojiPanel.hidden;
+  chatEmojiPanel.hidden = !opening;
+  chatEmojiToggle.setAttribute('aria-expanded', String(opening));
+  if (opening) showChatEmojiColor('purple');
+});
+document.querySelectorAll<HTMLButtonElement>('.chat-emoji-tab').forEach((tab) => {
+  tab.addEventListener('click', () => showChatEmojiColor(tab.dataset.emojiColor ?? 'purple'));
+});
+document.addEventListener('click', (event) => {
+  if (!(event.target instanceof Node) || $('chat-emoji-picker').contains(event.target)) return;
+  chatEmojiPanel.hidden = true;
+  chatEmojiToggle.setAttribute('aria-expanded', 'false');
+});
+
+
 startUnreadChatPolling();
 window.addEventListener('pageshow', () => { void refreshChatUnread(); });
 
@@ -940,7 +1172,7 @@ function setChatReplyTarget(message: ChatMessage | null) {
   cancel.setAttribute('aria-label', 'Cancel reply');
   cancel.addEventListener('click', () => setChatReplyTarget(null));
   preview.append(label, cancel);
-  ($('chat-input') as HTMLInputElement).focus();
+  ($('chat-input') as HTMLDivElement).focus();
 }
 
 function renderChatMessages(messages: ChatMessage[]) {
@@ -972,14 +1204,18 @@ function renderChatMessages(messages: ChatMessage[]) {
     name.textContent = message.display_name;
     name.style.color = getChatNameColor(message.display_name);
     name.style.textShadow = 'none';
-    // Hide the sender name on the current user's own messages; keep names for everyone else.
+    const hasReply = Boolean(message.reply_to_message && message.reply_to_display_name);
+    // The current user's name stays hidden; show other senders above their reply quote.
     if (message.is_own) top.classList.add('chat-message-top-own');
     else top.append(name);
-    if (message.reply_to_message && message.reply_to_display_name) {
+    item.append(top);
+    if (hasReply) {
       const quote = document.createElement('button');
       quote.type = 'button';
       quote.className = 'chat-reply-quote';
-      quote.textContent = `↪ ${message.reply_to_display_name}: ${message.reply_to_message}`;
+      quote.append(document.createTextNode('↪ '));
+      appendChatRichText(quote, message.reply_to_message ?? '');
+      quote.setAttribute('aria-label', `Reply to ${message.reply_to_display_name}: ${message.reply_to_message}`);
       quote.addEventListener('click', () => {
         if (message.reply_to_id === null || message.reply_to_id === undefined) return;
         const original = list.querySelector<HTMLElement>(`[data-message-id="${message.reply_to_id}"]`);
@@ -988,8 +1224,8 @@ function renderChatMessages(messages: ChatMessage[]) {
       item.append(quote);
     }
     const body = document.createElement('p');
-    body.textContent = message.message;
-    item.append(top, body);
+    appendChatRichText(body, message.message);
+    item.append(body);
     const reply = document.createElement('button');
     reply.type = 'button';
     reply.className = 'chat-reply-btn';
@@ -1078,10 +1314,21 @@ function showChatHidden(message: string) {
   stopChatPresence(true);
 }
 
+function getChatComposerText(input: HTMLElement): string {
+  const serialize = (node: Node): string => {
+    if (node instanceof HTMLElement && node.dataset.qface) return `[[qface:${node.dataset.qface}]]`;
+    if (node instanceof HTMLElement && node.dataset.qsymbol) return `[[qsymbol:${node.dataset.qsymbol}]]`;
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
+    if (node instanceof HTMLBRElement) return '\n';
+    return Array.from(node.childNodes).map(serialize).join('');
+  };
+  return Array.from(input.childNodes).map(serialize).join('').trim();
+}
+
 async function sendChatMessage(event: SubmitEvent) {
   event.preventDefault();
-  const input = $('chat-input') as HTMLInputElement;
-  const message = input.value.trim();
+  const input = $('chat-input') as HTMLDivElement;
+  const message = getChatComposerText(input);
   const initData = telegramWebApp?.initData;
   const replyTarget = chatReplyTarget;
   if (!message || !initData) return;
@@ -1102,10 +1349,11 @@ async function sendChatMessage(event: SubmitEvent) {
       return;
     }
     if (!response.ok) throw new Error(data.error || 'ارسال پیام ناموفق بود.');
-    input.value = '';
+    input.replaceChildren();
+    chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
-    input.focus();
+    input.blur();
   } catch (error) {
     $('chat-status').textContent = error instanceof Error ? error.message : 'ارسال پیام ناموفق بود.';
   } finally {
