@@ -180,6 +180,56 @@ const chatEmojiPanel = $('chat-emoji-panel');
 const chatEmojiToggle = $('chat-emoji-toggle') as HTMLButtonElement;
 const chatEmojiGrid = $('chat-emoji-grid');
 const chatFaceColors: Record<string, string> = { purple: '#B78CFF', blue: '#72BAFF', green: '#78D99A', red: '#FF626B' };
+function makeChatDecorativeSvg(index: number, color: string): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 40 40');
+  svg.setAttribute('class', 'chat-colored-symbol');
+  svg.setAttribute('aria-hidden', 'true');
+  const ink = chatFaceColors[color] ?? chatFaceColors.purple;
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('stroke', ink);
+  path.setAttribute('stroke-width', '2');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  if (index <= 3) {
+    const paths = [
+      'M20 34 C16 29 5 21 5 13 C5 4 17 3 20 13 C23 3 35 4 35 13 C35 21 24 29 20 34 Z',
+      'M20 34 C16 29 5 21 5 13 C5 4 17 3 20 13 C23 3 35 4 35 13 C35 21 24 29 20 34 Z',
+      'M20 33 C15 27 7 22 7 14 C7 7 16 6 20 13 C24 6 33 7 33 14 C33 22 25 27 20 33 Z',
+      'M20 32 C12 26 6 21 6 14 C6 8 13 6 20 14 C27 6 34 8 34 14 C34 21 28 26 20 32 Z'
+    ];
+    path.setAttribute('d', paths[index]);
+    path.setAttribute('fill', index === 1 ? ink : 'none');
+    svg.append(path);
+    if (index === 3) {
+      const inner = document.createElementNS(svg.namespaceURI, 'path');
+      inner.setAttribute('d', 'M20 15 C16 11 12 15 15 19 L20 24 L25 19 C28 15 24 11 20 15');
+      inner.setAttribute('fill', ink);
+      svg.append(inner);
+    }
+  } else {
+    const stem = document.createElementNS(svg.namespaceURI, 'path');
+    stem.setAttribute('d', 'M20 21 Q20 29 15 35 M20 28 Q25 26 29 22');
+    stem.setAttribute('fill', 'none'); stem.setAttribute('stroke', ink);
+    stem.setAttribute('stroke-width', '2'); stem.setAttribute('stroke-linecap', 'round');
+    svg.append(stem);
+    const petals = index === 4 ? 5 : 6;
+    for (let i = 0; i < petals; i++) {
+      const angle = (Math.PI * 2 * i) / petals - Math.PI / 2;
+      const petal = document.createElementNS(svg.namespaceURI, 'ellipse');
+      petal.setAttribute('cx', String(20 + Math.cos(angle) * 7));
+      petal.setAttribute('cy', String(16 + Math.sin(angle) * 7));
+      petal.setAttribute('rx', '4.5'); petal.setAttribute('ry', '7');
+      petal.setAttribute('transform', `rotate(${(angle * 180) / Math.PI + 90} ${20 + Math.cos(angle) * 7} ${16 + Math.sin(angle) * 7})`);
+      petal.setAttribute('fill', 'none'); petal.setAttribute('stroke', ink); petal.setAttribute('stroke-width', '2');
+      svg.append(petal);
+    }
+    const center = document.createElementNS(svg.namespaceURI, 'circle');
+    center.setAttribute('cx', '20'); center.setAttribute('cy', '16'); center.setAttribute('r', '3');
+    center.setAttribute('fill', ink); svg.append(center);
+  }
+  return svg;
+}
 function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 40 40');
@@ -241,7 +291,7 @@ function appendChatRichText(target: HTMLElement, value: string) {
         const holder = document.createElement('span');
         holder.className = 'chat-inline-symbol';
         holder.style.color = chatFaceColors[match[3]] ?? chatFaceColors.purple;
-        holder.textContent = symbol;
+        holder.append(makeChatDecorativeSvg(Number(match[4]), match[3]));
         target.append(holder);
       }
     }
@@ -259,8 +309,9 @@ function showChatEmojiColor(color: string) {
     const face = chatFaceItems.find((item) => item.emoji === emoji);
     if (face) button.append(makeChatFaceSvg(face.mood, color));
     else {
-      button.textContent = emoji;
-      button.style.color = chatFaceColors[color] ?? chatFaceColors.purple;
+      const symbolIndex = chatDecorativeItems.indexOf(emoji);
+      if (symbolIndex >= 0) button.append(makeChatDecorativeSvg(symbolIndex, color));
+      else button.textContent = emoji;
     }
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
@@ -292,8 +343,7 @@ function showChatEmojiColor(color: string) {
           token.className = 'chat-composer-symbol';
           token.dataset.qsymbol = `${color}:${symbolIndex}`;
           token.contentEditable = 'false';
-          token.style.color = chatFaceColors[color] ?? chatFaceColors.purple;
-          token.textContent = emoji;
+          token.append(makeChatDecorativeSvg(symbolIndex, color));
           range.insertNode(token);
           range.setStartAfter(token);
         } else {
