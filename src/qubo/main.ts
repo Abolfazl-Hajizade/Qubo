@@ -1651,12 +1651,8 @@ function drawTower(w: number, len: number, isRound = false) {
   if (isRound) {
     // A polished convex cap makes the unstable landing surface obvious.
     const r = w * 0.52;
-    const cap = ctx.createLinearGradient(0, -len - r, 0, -len + 5);
-    cap.addColorStop(0, '#f4f7ff');
-    cap.addColorStop(0.42, '#9bb5ca');
-    cap.addColorStop(1, '#526b80');
-    ctx.fillStyle = cap;
-    ctx.strokeStyle = '#e5f2ff';
+    ctx.fillStyle = '#000000';
+    ctx.strokeStyle = '#000000';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.ellipse(0, -len, w * 0.52, r * 0.72, 0, Math.PI, Math.PI * 2);
