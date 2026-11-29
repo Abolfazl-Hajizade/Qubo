@@ -1374,20 +1374,20 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="29"] #game .board-frame {
   #game .score { min-width: 48px; }
 }
 
-/* Stage 630 / World 21: blend red and orange across the full outer backdrop and playfield frame. */
+/* Stage 630 / World 21: soft pink and silver-grey outer backdrop and frame. */
 body:has(#game:not([hidden]))[data-qubo-backdrop="21"] {
-  background-color: #a83228 !important;
+  background-color: #b8a0ad !important;
   background-image:
-    radial-gradient(ellipse at 18% 18%, rgba(255, 145, 58, .72), transparent 48%),
-    radial-gradient(ellipse at 82% 78%, rgba(168, 50, 40, .78), transparent 52%),
-    linear-gradient(135deg, #8f2825 0%, #d94d2e 36%, #ff9b45 68%, #b93629 100%) !important;
+    radial-gradient(ellipse at 18% 18%, rgba(255, 190, 218, .76), transparent 48%),
+    radial-gradient(ellipse at 82% 78%, rgba(105, 113, 124, .58), transparent 52%),
+    linear-gradient(135deg, #d98fb3 0%, #efb7cf 38%, #aeb5bd 72%, #737d89 100%) !important;
   background-attachment: fixed;
 }
 body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
-  outline: 2px solid #f28a42;
+  outline: 2px solid #e8a9c5;
   outline-offset: 3px;
   box-shadow:
-    0 0 0 1px rgba(168, 50, 40, .9),
-    0 0 18px rgba(255, 117, 48, .48),
-    0 0 30px rgba(168, 50, 40, .34);
+    0 0 0 1px rgba(112, 121, 132, .9),
+    0 0 18px rgba(232, 169, 197, .48),
+    0 0 30px rgba(112, 121, 132, .34);
 }
