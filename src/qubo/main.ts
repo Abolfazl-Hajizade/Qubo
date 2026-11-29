@@ -251,8 +251,8 @@ function showChatEmojiColor(color: string) {
       const input = $('chat-input') as HTMLInputElement;
       const start = input.selectionStart ?? input.value.length;
       const end = input.selectionEnd ?? start;
-      const faceToken = face ? `[[qface:${color}:${face.mood}]]` : emoji;
-      input.setRangeText(faceToken, start, end, 'end');
+      // Keep the composer plain-text: insert the actual emoji character, never an internal render token.
+      input.setRangeText(emoji, start, end, 'end');
       input.focus();
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
