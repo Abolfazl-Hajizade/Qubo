@@ -315,7 +315,15 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         // The platform contacts the cube's lowest rotated edge/corner (maxY),
         // not its upper edge. Using minY made the cube pass through the platform
         // before the landing was registered, causing a one-frame disappearance.
-        const crossedTop = w.vy > 0 && before.maxY <= t.top + 0.5 && current.maxY >= t.top;
+        // A round pillar's landing height follows its dome, not the flat tower top.
+        const landingX = Math.max(t.x - t.w * 0.02, Math.min(t.x + t.w * 1.02, centerX));
+        const domeRx = t.w * 0.52;
+        const domeRy = domeRx * 0.72;
+        const domeDx = Math.max(-0.98, Math.min(0.98, (landingX - pivotX(t)) / domeRx));
+        const landingSurfaceY = t.isRound
+          ? t.top - domeRy * Math.sqrt(1 - domeDx * domeDx)
+          : t.top;
+        const crossedTop = w.vy > 0 && before.maxY <= landingSurfaceY + 0.5 && current.maxY >= landingSurfaceY;
         if (crossedTop) {
           // Contact is determined by the rotated square itself. Any part of its
           // lower edge/corner may touch the platform; the centre need not be above it.
@@ -328,7 +336,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
           }
           // Correct only vertical penetration at first contact. Never change the
           // cube's angle or pull its centre toward the platform centre.
-          w.cubeY += t.top - current.maxY;
+          w.cubeY += landingSurfaceY - current.maxY;
           w.offset = centerX - pivotX(t);
           // Keep the cube's landing rotation and some horizontal momentum.
           // Its tilted attitude and residual spin now influence how it settles.
@@ -417,6 +425,14 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       const centerY = tipY + w.offset * Math.sin(a) - currentSupport * Math.cos(a);
       w.cubeX = centerX - half;
       w.cubeY = centerY + half;
+      if (landedTower.isRound) {
+        const rx = landedTower.w * 0.52;
+        const ry = rx * 0.72;
+        const dx = Math.max(-0.98, Math.min(0.98, w.offset / rx));
+        const surfaceY = landedTower.top - ry * Math.sqrt(1 - dx * dx);
+        // Keep the cube resting on the curved cap as it slides toward its edge.
+        w.cubeY = surfaceY - half;
+      }
 
       // Either end can run out from under the cube, including the rear edge.
       const alongSupport = half * (Math.abs(Math.cos(ca - a)) + Math.abs(Math.sin(ca - a)));
