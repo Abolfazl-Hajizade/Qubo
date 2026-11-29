@@ -307,7 +307,6 @@ function appendChatRichText(target: HTMLElement, value: string) {
   target.append(document.createTextNode(value.slice(cursor)));
 }
 let chatComposerRange: Range | null = null;
-let chatComposerHadFocusBeforePickerTap = false;
 
 function saveChatComposerCaret() {
   const selection = window.getSelection();
@@ -362,13 +361,6 @@ function insertChatComposerNode(node: Node) {
     selection.removeAllRanges();
     selection.addRange(range);
   }
-  if (chatComposerHadFocusBeforePickerTap) {
-    chatComposer.focus({ preventScroll: true });
-    if (selection) {
-      selection.removeAllRanges();
-      selection.addRange(chatComposerRange);
-    }
-  }
   chatComposer.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
@@ -420,7 +412,6 @@ function showChatEmojiColor(color: string) {
 $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
   if (event.target instanceof Element && event.target.closest('button')) {
     saveChatComposerCaret();
-    chatComposerHadFocusBeforePickerTap = document.activeElement === chatComposer;
     event.preventDefault();
   }
 });
@@ -433,13 +424,9 @@ function setChatComposerMode(showEmojiPicker: boolean) {
     // Do not blur or focus the composer: keep the native keyboard exactly as-is.
     showChatEmojiColor('purple');
   } else {
-    // Keep focus() inside the toggle's click gesture so mobile browsers can
-    // open the native keyboard after the emoji panel closes.
-    chatComposer.focus({ preventScroll: true });
   }
 }
-// Keep the composer focused when the keyboard is already open; if it is
-// closed, do not focus it. This prevents the toggle from changing keyboard state.
+// The toggle never changes composer focus; only a direct tap on the field may do that.
 chatEmojiToggle.addEventListener('pointerdown', (event) => event.preventDefault());
 chatEmojiToggle.addEventListener('click', () => {
   setChatComposerMode(Boolean(chatEmojiPanel.hidden));
@@ -1332,7 +1319,6 @@ function setChatReplyTarget(message: ChatMessage | null) {
   cancel.setAttribute('aria-label', 'Cancel reply');
   cancel.addEventListener('click', () => setChatReplyTarget(null));
   preview.append(label, cancel);
-  ($('chat-input') as HTMLDivElement).focus();
 }
 
 function renderChatMessages(messages: ChatMessage[]) {
@@ -1513,7 +1499,6 @@ async function sendChatMessage(event: SubmitEvent) {
     chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
-    input.blur();
     return;
   }
   if (!initData) return;
