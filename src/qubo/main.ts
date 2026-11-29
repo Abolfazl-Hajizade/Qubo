@@ -1130,7 +1130,7 @@ function draw() {
     const len = towerLen(t);
     // Keep the tower whole: the advancing camera pulls it diagonally out
     // through the rear edge instead of erasing it vertically from its base.
-    drawTower(t.w, len);
+    drawTower(t.w, len, t.isRound);
     ctx.restore();
   });
 
@@ -1138,7 +1138,7 @@ function draw() {
     ctx.save();
     ctx.translate(f.pivot, H);
     ctx.rotate(rad(f.angle));
-    drawTower(f.w, f.len);
+    drawTower(f.w, f.len, f.isRound);
     ctx.restore();
   }
 
@@ -1629,7 +1629,7 @@ function drawClouds(time: number, color: string) {
 }
 
 /** A lattice tower standing up from the origin: crossed braces in each square bay. */
-function drawTower(w: number, len: number) {
+function drawTower(w: number, len: number, isRound = false) {
   ctx.beginPath();
   ctx.rect(-w / 2, -len, w, len + 40);
   let flip = false;
@@ -1648,6 +1648,24 @@ function drawTower(w: number, len: number) {
     ctx.strokeStyle = '#000000';
   }
   ctx.stroke();
+  if (isRound) {
+    // A polished convex cap makes the unstable landing surface obvious.
+    const r = w * 0.52;
+    const cap = ctx.createLinearGradient(0, -len - r, 0, -len + 5);
+    cap.addColorStop(0, '#f4f7ff');
+    cap.addColorStop(0.42, '#9bb5ca');
+    cap.addColorStop(1, '#526b80');
+    ctx.fillStyle = cap;
+    ctx.strokeStyle = '#e5f2ff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, -len, w * 0.52, r * 0.72, 0, Math.PI, Math.PI * 2);
+    ctx.lineTo(w * 0.52, -len);
+    ctx.lineTo(-w * 0.52, -len);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
 }
 
 // A distinct outline color for each environment, blended with the same visual transition as the backdrop.
