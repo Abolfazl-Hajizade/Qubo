@@ -1,4 +1,5 @@
 import { isBanned, type D1Like } from "../_shared/bans";
+import { queueAdminAlert } from "../_shared/admin-alerts";
 
 type Env = { BOT_TOKEN?: string; DB: D1Like };
 
@@ -67,24 +68,32 @@ function json(data: unknown, status = 200): Response {
   });
 }
 
-export async function onRequestPost({ request, env }: { request: Request; env: Env }): Promise<Response> {
+export async function onRequestPost({ request, env, waitUntil }: { request: Request; env: Env; waitUntil?: (promise: Promise<unknown>) => void }): Promise<Response> {
   let userId: string | null = null;
+  const context = waitUntil ? { waitUntil } : undefined;
   try {
-    if (!env.BOT_TOKEN || !env.DB) return json({ error: "Game statistics are not configured" }, 500);
+    if (!env.BOT_TOKEN || !env.DB) {
+      queueAdminAlert(context, env, request, { category: "configuration", status: 500, message: "BOT_TOKEN یا DB در دسترس نیست." });
+      return json({ error: "Game statistics are not configured" }, 500);
+    }
     let body: { initData?: unknown };
     try { body = await request.json() as { initData?: unknown }; }
     catch {
       console.warn("[game-stats] invalid JSON request");
+      queueAdminAlert(context, env, request, { category: "invalid_json", status: 400, message: "بدنه درخواست JSON معتبر نیست." });
       return json({ error: "Invalid JSON" }, 400);
     }
-    const user = await authenticate(String(body.initData ?? ""), env.BOT_TOKEN);
+    const initData = String(body.initData ?? "");
+    const user = await authenticate(initData, env.BOT_TOKEN);
     if (!user) {
       console.warn("[game-stats] Telegram authentication rejected");
+      queueAdminAlert(context, env, request, { category: "telegram_auth_rejected", status: 401, message: initData ? "initData موجود است اما اعتبارسنجی ناموفق بود (امضا/ساختار/انقضا)." : "initData خالی یا ارسال نشده است." });
       return json({ error: "اعتبار تلگرام تأیید نشد." }, 401);
     }
     userId = user.id;
     if (await isBanned(env.DB, user.id)) {
       console.warn("[game-stats] banned account rejected", { userId });
+      queueAdminAlert(context, env, request, { category: "banned_user", status: 403, message: "حساب مسدودشده درخواست ثبت آمار فرستاد.", userId });
       return json({ banned: true, error: "این حساب از بازی مسدود شده است." }, 403);
     }
     await saveTelegramUser(env, user);
@@ -98,10 +107,9 @@ export async function onRequestPost({ request, env }: { request: Request; env: E
     `).bind(user.id, user.displayName).run();
     return json({ ok: true });
   } catch (error) {
-    console.error("[game-stats] server error", {
-      userId,
-      message: error instanceof Error ? error.message : "Unknown error",
-    });
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("[game-stats] server error", { userId, message });
+    queueAdminAlert(context, env, request, { category: "server_error", status: 500, message, userId });
     return json({ error: "ثبت آمار بازی با خطای سرور مواجه شد." }, 500);
   }
 }
