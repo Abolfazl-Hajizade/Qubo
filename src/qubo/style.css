@@ -1683,3 +1683,54 @@ body.chat-preview .chat-dialog[open] {
 
 
 /* Keep the emoji-pack icon visible in both composer modes. */
+
+
+/* Separate the emoji control from the editable text field while keeping both
+   inside the same composer frame. The field gets its own compact inset surface. */
+.chat-form {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  min-width: 0;
+}
+.chat-emoji-picker {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 34px;
+  width: 34px;
+}
+.chat-emoji-toggle {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.chat-composer-field {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 5px;
+  border: 1px solid rgba(160, 174, 166, .2);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .055);
+}
+.chat-form .chat-composer-field .chat-composer-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  max-height: 88px;
+  padding: 5px 7px;
+  margin: 0;
+}
+.chat-send-btn {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
