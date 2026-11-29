@@ -145,7 +145,7 @@ export function launch(w: World, options: LaunchOptions = {}) {
   // Reserve the in-place balance hop for the actual rear-edge zone, not
   // ordinary landings in the rear half of the platform.
   const quickRearCornerHop = !options.skipRearCornerHop && !w.rescueLandingCooldown && fromScroll &&
-    !w.towers[w.landed].isRound && w.offset <= -w.towers[w.landed].w * 0.4;
+    w.offset <= -w.towers[w.landed].w * 0.4;
   const quickFrontCornerHop = fromScroll &&
     w.landingAge <= 0.35 &&
     w.offset >= w.towers[w.landed].w * 0.2;
@@ -172,7 +172,7 @@ export function launch(w: World, options: LaunchOptions = {}) {
   if (inPlace) { w.vx = THROW * 0.14; w.vy = -THROW * 0.6; }
   // A quick jump from the front corner is explicitly a forward hop, even if
   // residual sliding/tower motion would otherwise weaken or reverse its launch.
-  if (quickFrontCornerHop || (fromScroll && t.isRound)) w.vx = Math.max(w.vx, THROW * 0.55);
+  if (quickFrontCornerHop) w.vx = Math.max(w.vx, THROW * 0.55);
 
   // A stationary balance hop keeps the current platform in place; a forward
   // jump retires the tower being left as usual.
