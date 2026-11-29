@@ -378,7 +378,7 @@ function setChatComposerMode(showEmojiPicker: boolean) {
   }
 }
 chatEmojiToggle.addEventListener('click', () => {
-  setChatComposerMode(chatEmojiPanel.hidden);
+  setChatComposerMode(Boolean(chatEmojiPanel.hidden));
 });
 chatComposer.addEventListener('focus', () => {
   if (!chatEmojiPanel.hidden) {
