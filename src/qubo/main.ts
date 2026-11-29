@@ -155,6 +155,29 @@ function syncChatSendButton() {
   chatForm.classList.toggle('has-message', Boolean(getChatComposerText(chatComposer)));
 }
 chatComposer.addEventListener('input', syncChatSendButton);
+// Tapping a non-editable SVG emoji must still place an editable caret and
+// focus the contenteditable so mobile browsers open the keyboard.
+chatComposer.addEventListener('pointerdown', (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const token = target.closest('.chat-composer-face, .chat-composer-symbol');
+  if (!token || !chatComposer.contains(token)) return;
+  event.preventDefault();
+  let caretNode = token.nextSibling;
+  if (!(caretNode instanceof Text)) {
+    caretNode = document.createTextNode('');
+    token.parentNode?.insertBefore(caretNode, token.nextSibling);
+  }
+  const selection = window.getSelection();
+  if (selection) {
+    const range = document.createRange();
+    range.setStart(caretNode, 0);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  chatComposer.focus({ preventScroll: true });
+});
 syncChatSendButton();
 
 // Text-presentation symbols keep the picker artwork monochrome so each pack
