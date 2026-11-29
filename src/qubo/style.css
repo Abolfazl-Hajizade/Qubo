@@ -1541,6 +1541,9 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after {
   background: rgba(94, 65, 130, .45);
 }
 .chat-emoji-toggle svg { display: block; width: 21px; height: 21px; }
+.chat-emoji-toggle .icon-keyboard { display: none; }
+.chat-emoji-toggle[aria-expanded="true"] .icon-emoji { display: none; }
+.chat-emoji-toggle[aria-expanded="true"] .icon-keyboard { display: block; }
 .chat-emoji-panel {
   position: absolute;
   z-index: 30;
