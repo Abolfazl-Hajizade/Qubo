@@ -139,6 +139,12 @@ async function getUser(request: Request, env: Env): Promise<AuthenticatedUser | 
     : request.headers.get("x-telegram-init-data") ?? "";
   return authenticate(initData, env.BOT_TOKEN);
 }
+function isChatPreviewDeployment(request: Request): boolean {
+  const hostname = new URL(request.url).hostname.toLowerCase();
+  // Cloudflare Pages deployment/branch preview hosts are subdomains; the production host is the bare project domain.
+  return hostname.endsWith('.qubo-c0i.pages.dev') && hostname !== 'qubo-c0i.pages.dev';
+}
+
 async function checkEligibility(user: AuthenticatedUser, env: Env): Promise<{ bestScore: number; eligible: boolean }> {
   const row = await env.DB.prepare(
     "SELECT best_score FROM leaderboard WHERE telegram_user_id = ?"
@@ -172,7 +178,9 @@ export async function onRequestGet({ request, env }: { request: Request; env: En
   }
 
   await saveTelegramUser(env, user);
-  const access = await checkEligibility(user, env);
+  const access = isChatPreviewDeployment(request)
+    ? { bestScore: 0, eligible: true }
+    : await checkEligibility(user, env);
   if (!access.eligible) {
     return json({
       eligible: false,
