@@ -1649,17 +1649,13 @@ function drawTower(w: number, len: number, isRound = false) {
   }
   ctx.stroke();
   if (isRound) {
-    // A polished convex cap makes the unstable landing surface obvious.
-    const r = w * 0.52;
-    ctx.fillStyle = '#000000';
+    // Hollow black dome shell, exactly matching the tower's width.
+    const rx = w / 2;
+    const ry = rx * 0.72;
     ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 7;
     ctx.beginPath();
-    ctx.ellipse(0, -len, w * 0.52, r * 0.72, 0, Math.PI, Math.PI * 2);
-    ctx.lineTo(w * 0.52, -len);
-    ctx.lineTo(-w * 0.52, -len);
-    ctx.closePath();
-    ctx.fill();
+    ctx.ellipse(0, -len, rx, ry, 0, Math.PI, Math.PI * 2);
     ctx.stroke();
   }
 }
