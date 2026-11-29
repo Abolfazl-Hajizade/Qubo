@@ -1407,10 +1407,14 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after {
 body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::before {
   opacity: .78;
   background-image:
-    radial-gradient(2px 2px at 24px 36px, rgba(91, 190, 255, .98) 98%, transparent),
-    radial-gradient(1.5px 1.5px at 104px 126px, rgba(55, 153, 235, .92) 98%, transparent),
-    radial-gradient(2.5px 2.5px at 188px 72px, rgba(125, 211, 255, .95) 98%, transparent),
-    radial-gradient(1px 1px at 270px 174px, rgba(44, 137, 226, .9) 98%, transparent);
+    radial-gradient(3px 3px at 54px 84px, rgba(70, 169, 255, .96) 98%, transparent),
+    radial-gradient(2px 2px at 164px 164px, rgba(255, 112, 170, .96) 98%, transparent),
+    radial-gradient(2.5px 2.5px at 264px 44px, rgba(255, 224, 105, .98) 98%, transparent),
+    radial-gradient(1.5px 1.5px at 344px 220px, rgba(139, 255, 176, .96) 98%, transparent),
+    radial-gradient(2.5px 2.5px at 424px 112px, rgba(194, 145, 255, .98) 98%, transparent),
+    radial-gradient(2px 2px at 504px 34px, rgba(255, 151, 87, .98) 98%, transparent),
+    radial-gradient(3px 3px at 584px 202px, rgba(255, 255, 255, .98) 98%, transparent),
+    radial-gradient(2px 2px at 664px 92px, rgba(74, 238, 220, .98) 98%, transparent);
   background-size: 300px 230px;
   animation: qubo-stage630-snow 17s linear infinite;
 }
