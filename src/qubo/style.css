@@ -1602,7 +1602,7 @@ body.chat-preview .chat-dialog[open] {
 .chat-emoji-tab.purple { color: #B78CFF; }
 .chat-emoji-tab.blue { color: #72BAFF; }
 .chat-emoji-tab.green { color: #78D99A; }
-.chat-emoji-tab.grey { color: #C1C8D0; }
+.chat-emoji-tab.red { color: #FF626B; }
 .chat-emoji-tab.is-active { border-color: currentColor; background: rgba(255, 255, 255, .12); }
 .chat-emoji-grid {
   display: grid;
@@ -1633,7 +1633,7 @@ body.chat-preview .chat-dialog[open] {
 .chat-emoji-choice[data-emoji-color="purple"] { color: #B78CFF; }
 .chat-emoji-choice[data-emoji-color="blue"] { color: #72BAFF; }
 .chat-emoji-choice[data-emoji-color="green"] { color: #78D99A; }
-.chat-emoji-choice[data-emoji-color="grey"] { color: #C1C8D0; }
+.chat-emoji-choice[data-emoji-color="red"] { color: #FF626B; }
 .chat-emoji-choice:hover,
 .chat-emoji-choice:focus-visible { background: rgba(255, 255, 255, .12); outline: none; }
 
