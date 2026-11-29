@@ -1052,14 +1052,17 @@ function renderChatMessages(messages: ChatMessage[]) {
     name.textContent = message.display_name;
     name.style.color = getChatNameColor(message.display_name);
     name.style.textShadow = 'none';
-    // Hide the sender name on the current user's own messages; keep names for everyone else.
-    if (message.is_own) top.classList.add('chat-message-top-own');
+    const hasReply = Boolean(message.reply_to_message && message.reply_to_display_name);
+    // Keep the sender's name above the quote on reply messages, including the current user's replies.
+    if (message.is_own && !hasReply) top.classList.add('chat-message-top-own');
     else top.append(name);
-    if (message.reply_to_message && message.reply_to_display_name) {
+    item.append(top);
+    if (hasReply) {
       const quote = document.createElement('button');
       quote.type = 'button';
       quote.className = 'chat-reply-quote';
-      quote.textContent = `↪ ${message.reply_to_display_name}: ${message.reply_to_message}`;
+      quote.textContent = `↪ ${message.reply_to_message}`;
+      quote.setAttribute('aria-label', `Reply to ${message.reply_to_display_name}: ${message.reply_to_message}`);
       quote.addEventListener('click', () => {
         if (message.reply_to_id === null || message.reply_to_id === undefined) return;
         const original = list.querySelector<HTMLElement>(`[data-message-id="${message.reply_to_id}"]`);
@@ -1069,7 +1072,7 @@ function renderChatMessages(messages: ChatMessage[]) {
     }
     const body = document.createElement('p');
     body.textContent = message.message;
-    item.append(top, body);
+    item.append(body);
     const reply = document.createElement('button');
     reply.type = 'button';
     reply.className = 'chat-reply-btn';
