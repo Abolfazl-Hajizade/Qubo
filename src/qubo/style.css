@@ -1435,3 +1435,30 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after {
   body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::before,
   body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after { animation: none; }
 }
+
+
+/* Dedicated Global Chat preview: hide the game shell and keep chat interactive. */
+body.chat-preview,
+body.chat-preview #app {
+  width: 100%;
+  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #020604;
+}
+body.chat-preview #app > :not(#chat-dialog) {
+  display: none !important;
+}
+body.chat-preview .chat-dialog[open] {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  transform: none;
+}
+body.chat-preview #chat-close-btn {
+  display: none;
+}
