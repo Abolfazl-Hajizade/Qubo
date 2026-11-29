@@ -51,7 +51,12 @@ const screens = new Screens({ leaveGame: stopLoop, renderHome, renderHistory, re
 type TelegramWebApp = { initData: string; viewportHeight?: number; viewportStableHeight?: number; ready?: () => void; expand?: () => void; disableVerticalSwipes?: () => void; enableVerticalSwipes?: () => void; onEvent?: (eventType: 'viewportChanged', handler: (event: { isStateStable?: boolean }) => void) => void; offEvent?: (eventType: 'viewportChanged', handler: (event: { isStateStable?: boolean }) => void) => void };
 const telegramWebApp = (window as Window & { Telegram?: { WebApp?: TelegramWebApp } }).Telegram?.WebApp;
 const hasTelegramIdentity = Boolean(telegramWebApp?.initData);
-let best = hasTelegramIdentity ? loadJSON<number>(BEST_KEY, 0) : 0;
+// A dedicated Pages-only test mode runs the complete game from world 35 without
+// changing a Telegram account's real progress or submitting test scores.
+const previewHost = location.hostname.endsWith('.qubo-c0i.pages.dev')
+  && location.hostname !== 'qubo-c0i.pages.dev';
+const isScorePreview = previewHost && new URLSearchParams(location.search).get('score-preview') === '35';
+let best = isScorePreview ? 35 : hasTelegramIdentity ? loadJSON<number>(BEST_KEY, 0) : 0;
 const savedProgress = hasTelegramIdentity ? loadJSON<unknown>(PROGRESS_KEY, null) : null;
 let checkpoint = typeof savedProgress === 'number' && Number.isFinite(savedProgress)
   ? Math.max(0, Math.floor(savedProgress / CHECKPOINT_STEP) * CHECKPOINT_STEP)
@@ -100,7 +105,7 @@ if (isTelegramWebView && 'serviceWorker' in navigator) {
     .catch(() => { /* service workers may be unavailable in embedded browsers */ });
 }
 resetSaberLocalHistory();
-checkpointInitialization = syncCheckpoint();
+checkpointInitialization = isScorePreview ? Promise.resolve(true) : syncCheckpoint();
 
 function resetSaberLocalHistory() {
   // One-time local cleanup for Saber only; Telegram's signed initData identifies the account.
@@ -298,7 +303,7 @@ function start() {
     return;
   }
   if (endDialog.open) endDialog.close();
-  world = createWorld(Math.random, hasTelegramIdentity ? Math.max(checkpoint, checkpoint < CHECKPOINT_STEP && best >= 15 ? 15 : 0) : 0);
+  world = createWorld(Math.random, isScorePreview ? 35 : hasTelegramIdentity ? Math.max(checkpoint, checkpoint < CHECKPOINT_STEP && best >= 15 ? 15 : 0) : 0);
   paused = false;
   started = false;
   pendingLaunchUntil = 0;
@@ -357,11 +362,11 @@ function stopLoop() { cancelAnimationFrame(raf); raf = 0; gameAudio.stop(); }
 
 function finish() {
   const isBest = world.score > best;
-  if (isBest) { best = world.score; if (hasTelegramIdentity) saveJSON(BEST_KEY, best); }
+  if (isBest) { best = world.score; if (hasTelegramIdentity && !isScorePreview) saveJSON(BEST_KEY, best); }
   const stats = loadJSON<{ runs?: number; best?: number }>(STATS_KEY, {});
   saveJSON(STATS_KEY, { runs: (stats.runs ?? 0) + 1, best });
   history.add({ endedAt: Date.now(), score: world.score, best: isBest && world.score > 0 });
-  if (world.score > 0) void submitScoreAfterCheckpoints(world.score);
+  if (world.score > 0 && !isScorePreview) void submitScoreAfterCheckpoints(world.score);
   $('best').textContent = String(best);
   $('end-summary').textContent = `${numberFormat.format(world.score)} ${world.score === 1 ? 'tower' : 'towers'} crossed`
     + (isBest && world.score > 0 ? '. A new best!' : `. Your best is ${numberFormat.format(best)}.`);
@@ -434,6 +439,7 @@ function showGameStatsNotice(message: string) {
 }
 
 async function recordGameStart() {
+  if (isScorePreview) return;
   const initData = telegramWebApp?.initData;
   if (!initData) {
     if (telegramWebApp) {
