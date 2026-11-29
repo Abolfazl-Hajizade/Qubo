@@ -152,6 +152,11 @@ $('chat-form').addEventListener('submit', sendChatMessage);
 startUnreadChatPolling();
 window.addEventListener('pageshow', () => { void refreshChatUnread(); });
 
+// Open the Global Chat directly on the isolated preview URL.
+if (new URLSearchParams(window.location.search).has('chat-preview')) {
+  window.requestAnimationFrame(openChat);
+}
+
 $('end-again').addEventListener('click', () => { endDialog.close(); start(); });
 $('end-menu').addEventListener('click', () => { endDialog.close(); screens.home(); });
 
