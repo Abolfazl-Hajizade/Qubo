@@ -90,7 +90,7 @@ if (telegramWebApp?.onEvent) {
   window.addEventListener('resize', updateChatViewportHeight);
   window.visualViewport?.addEventListener('resize', updateChatViewportHeight);
 }
-let checkpointSyncReady = !telegramWebApp?.initData;
+let checkpointSyncReady = isScorePreview || !telegramWebApp?.initData;
 let checkpointInitialization: Promise<boolean> = Promise.resolve(true);
 let waitingForCheckpointSync = false;
 let checkpointSyncFailed = false;
