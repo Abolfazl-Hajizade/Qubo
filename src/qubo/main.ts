@@ -355,12 +355,10 @@ function showChatEmojiColor(color: string) {
     tab.classList.toggle('is-active', tab.dataset.emojiColor === color);
   });
 }
-// Keep picker taps (including color tabs) from opening the mobile keyboard.
-// Remember the caret first, then blur the composer before the button receives focus.
+// Prevent picker controls from stealing focus, preserving the keyboard state.
 $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
   if (event.target instanceof Element && event.target.closest('button')) {
     event.preventDefault();
-    if (document.activeElement === chatComposer) chatComposer.blur();
   }
 });
 
@@ -369,14 +367,17 @@ function setChatComposerMode(showEmojiPicker: boolean) {
   chatEmojiToggle.setAttribute('aria-expanded', String(showEmojiPicker));
   chatEmojiToggle.setAttribute('aria-label', showEmojiPicker ? 'Open keyboard' : 'Open emoji pack');
   if (showEmojiPicker) {
+    // Do not blur or focus the composer: keep the native keyboard exactly as-is.
     showChatEmojiColor('purple');
-    chatComposer.blur();
   } else {
     // Keep focus() inside the toggle's click gesture so mobile browsers can
     // open the native keyboard after the emoji panel closes.
     chatComposer.focus({ preventScroll: true });
   }
 }
+// Keep the composer focused when the keyboard is already open; if it is
+// closed, do not focus it. This prevents the toggle from changing keyboard state.
+chatEmojiToggle.addEventListener('pointerdown', (event) => event.preventDefault());
 chatEmojiToggle.addEventListener('click', () => {
   setChatComposerMode(Boolean(chatEmojiPanel.hidden));
 });
