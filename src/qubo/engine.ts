@@ -446,8 +446,10 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         const ry = rx * 0.72;
         const dx = Math.max(-0.999, Math.min(0.999, w.offset / rx));
         const surfaceY = landedTower.top - ry * Math.sqrt(1 - dx * dx);
-        // Keep the cube resting on the curved cap as it slides toward its edge.
-        w.cubeY = surfaceY - half - currentSupport;
+        // Keep the cube's bottom support tangent to the dome. cubeY is
+        // the rendered top edge (same convention as the flat-column path);
+        // subtracting half/currentSupport again lifted it visibly too high.
+        w.cubeY = surfaceY;
       }
 
       // Either end can run out from under the cube, including the rear edge.
