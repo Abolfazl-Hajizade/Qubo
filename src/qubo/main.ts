@@ -326,6 +326,33 @@ chatComposer.addEventListener('mouseup', saveChatComposerCaret);
 chatComposer.addEventListener('input', saveChatComposerCaret);
 chatComposer.addEventListener('focus', saveChatComposerCaret);
 
+// A tap directly on a non-editable emoji token must still activate the editor
+// (and therefore the native keyboard), just like tapping ordinary text/blank space.
+// Put the caret at the editable zero-width boundary immediately after that token.
+chatComposer.addEventListener('pointerdown', (event) => {
+  if (!(event.target instanceof Element)) return;
+  const token = event.target.closest<HTMLElement>('.chat-composer-face, .chat-composer-symbol');
+  if (!token || !chatComposer.contains(token)) return;
+
+  const after = token.nextSibling;
+  if (after?.nodeType === Node.TEXT_NODE) {
+    const range = document.createRange();
+    range.setStart(after, 0);
+    range.collapse(true);
+    chatComposer.focus({ preventScroll: true });
+    const selection = window.getSelection();
+    if (selection) {
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    chatComposerRange = range.cloneRange();
+  } else {
+    // Older content without an editable boundary: focus the composer and let
+    // the browser place the caret at the nearest valid editing position.
+    chatComposer.focus({ preventScroll: true });
+  }
+});
+
 function insertChatComposerNode(node: Node) {
   const selection = window.getSelection();
   let range: Range;
