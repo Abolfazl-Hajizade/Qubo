@@ -388,11 +388,30 @@ $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
   }
 });
 
+function setChatComposerMode(showEmojiPicker: boolean) {
+  chatEmojiPanel.hidden = !showEmojiPicker;
+  chatEmojiToggle.setAttribute('aria-expanded', String(showEmojiPicker));
+  chatEmojiToggle.setAttribute('aria-label', showEmojiPicker ? 'Open keyboard' : 'Open emoji pack');
+  if (showEmojiPicker) {
+    showChatEmojiColor('purple');
+    chatComposer.blur();
+  } else {
+    chatComposer.focus({ preventScroll: true });
+  }
+}
+
 chatEmojiToggle.addEventListener('click', () => {
-  const opening = chatEmojiPanel.hidden;
-  chatEmojiPanel.hidden = !opening;
-  chatEmojiToggle.setAttribute('aria-expanded', String(opening));
-  if (opening) showChatEmojiColor('purple');
+  setChatComposerMode(Boolean(chatEmojiPanel.hidden));
+});
+
+// If the player taps the text field while the picker is open, switch back to
+// the native keyboard just like Telegram.
+chatComposer.addEventListener('focus', () => {
+  if (!chatEmojiPanel.hidden) {
+    chatEmojiPanel.hidden = true;
+    chatEmojiToggle.setAttribute('aria-expanded', 'false');
+    chatEmojiToggle.setAttribute('aria-label', 'Open emoji pack');
+  }
 });
 document.querySelectorAll<HTMLButtonElement>('.chat-emoji-tab').forEach((tab) => {
   tab.addEventListener('click', () => showChatEmojiColor(tab.dataset.emojiColor ?? 'purple'));
@@ -401,6 +420,7 @@ document.addEventListener('click', (event) => {
   if (!(event.target instanceof Node) || $('chat-emoji-picker').contains(event.target)) return;
   chatEmojiPanel.hidden = true;
   chatEmojiToggle.setAttribute('aria-expanded', 'false');
+  chatEmojiToggle.setAttribute('aria-label', 'Open emoji pack');
 });
 
 
@@ -964,6 +984,10 @@ let chatPresenceActive = false;
 let chatPresenceHeartbeatTimer: number | undefined;
 let unreadPollTimer: number | undefined;
 let chatLoading = false;
+// Explicit UI-only test access for this unmerged Cloudflare Pages preview branch.
+// This never grants access to the server API or enables message sending.
+const chatUiPreviewMode = new URLSearchParams(window.location.search).get('chatPreview') === '1'
+  && window.location.hostname.endsWith('.pages.dev');
 function getChatPresenceSessionId(): string {
   const key = 'qubo.global-chat.presence-session';
   try {
@@ -1118,6 +1142,15 @@ function stopChatPolling() {
 async function refreshChat() {
   const dialog = $('chat-dialog') as HTMLDialogElement;
   if (!dialog.open || chatLoading) return;
+  if (chatUiPreviewMode) {
+    $('chat-locked').hidden = true;
+    $('chat-content').hidden = false;
+    const form = $('chat-form') as HTMLFormElement;
+    form.hidden = false;
+    form.style.display = '';
+    $('chat-status').textContent = 'حالت پیش‌نمایش رابط چت فعال است؛ ارسال پیام و اتصال به سرور غیرفعال است.';
+    return;
+  }
   const initData = telegramWebApp?.initData;
   if (!initData) {
     showChatHidden('چت جهانی فعلاً مخفی است؛ پیام‌ها و اطلاعات در دیتابیس ذخیره می‌شوند و بعداً قابل مشاهده خواهند بود.');
@@ -1350,6 +1383,10 @@ function getChatComposerText(input: HTMLElement): string {
 
 async function sendChatMessage(event: SubmitEvent) {
   event.preventDefault();
+  if (chatUiPreviewMode) {
+    $('chat-status').textContent = 'این پیش‌نمایش فقط برای آزمایش ظاهر و عملکرد رابط است؛ ارسال پیام غیرفعال است.';
+    return;
+  }
   const input = $('chat-input') as HTMLDivElement;
   const message = getChatComposerText(input);
   const initData = telegramWebApp?.initData;
