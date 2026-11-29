@@ -357,10 +357,9 @@ function insertChatComposerNode(node: Node) {
   range.collapse(true);
   chatComposerRange = range.cloneRange();
 
-  if (selection) {
-    selection.removeAllRanges();
-    selection.addRange(range);
-  }
+  // Do not programmatically restore or move the document selection here.
+  // The live caret follows DOM edits naturally; a saved (inactive) range is used
+  // only for insertion and must not focus the editor or summon the system keyboard.
   chatComposer.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
