@@ -364,11 +364,28 @@ $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
   }
 });
 
+function setChatComposerMode(showEmojiPicker: boolean) {
+  chatEmojiPanel.hidden = !showEmojiPicker;
+  chatEmojiToggle.setAttribute('aria-expanded', String(showEmojiPicker));
+  chatEmojiToggle.setAttribute('aria-label', showEmojiPicker ? 'Open keyboard' : 'Open emoji pack');
+  if (showEmojiPicker) {
+    showChatEmojiColor('purple');
+    chatComposer.blur();
+  } else {
+    // Keep focus() inside the toggle's click gesture so mobile browsers can
+    // open the native keyboard after the emoji panel closes.
+    chatComposer.focus({ preventScroll: true });
+  }
+}
 chatEmojiToggle.addEventListener('click', () => {
-  const opening = chatEmojiPanel.hidden;
-  chatEmojiPanel.hidden = !opening;
-  chatEmojiToggle.setAttribute('aria-expanded', String(opening));
-  if (opening) showChatEmojiColor('purple');
+  setChatComposerMode(chatEmojiPanel.hidden);
+});
+chatComposer.addEventListener('focus', () => {
+  if (!chatEmojiPanel.hidden) {
+    chatEmojiPanel.hidden = true;
+    chatEmojiToggle.setAttribute('aria-expanded', 'false');
+    chatEmojiToggle.setAttribute('aria-label', 'Open emoji pack');
+  }
 });
 document.querySelectorAll<HTMLButtonElement>('.chat-emoji-tab').forEach((tab) => {
   tab.addEventListener('click', () => showChatEmojiColor(tab.dataset.emojiColor ?? 'purple'));
@@ -377,6 +394,7 @@ document.addEventListener('click', (event) => {
   if (!(event.target instanceof Node) || $('chat-emoji-picker').contains(event.target)) return;
   chatEmojiPanel.hidden = true;
   chatEmojiToggle.setAttribute('aria-expanded', 'false');
+  chatEmojiToggle.setAttribute('aria-label', 'Open emoji pack');
 });
 
 startUnreadChatPolling();
