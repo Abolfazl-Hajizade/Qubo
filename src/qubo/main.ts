@@ -345,8 +345,8 @@ function insertChatComposerNode(node: Node) {
   if (node instanceof HTMLElement && (node.dataset.qface || node.dataset.qsymbol)) {
     // Editable zero-width boundaries on both sides let mobile browsers place
     // the caret before, after, or between adjacent non-editable emoji tokens.
-    const before = document.createTextNode('\\u200B');
-    const after = document.createTextNode('\\u200B');
+    const before = document.createTextNode('\u200B');
+    const after = document.createTextNode('\u200B');
     range.insertNode(node);
     node.parentNode?.insertBefore(before, node);
     node.parentNode?.insertBefore(after, node.nextSibling);
@@ -1478,7 +1478,7 @@ function getChatComposerText(input: HTMLElement): string {
   const serialize = (node: Node): string => {
     if (node instanceof HTMLElement && node.dataset.qface) return `[[qface:${node.dataset.qface}]]`;
     if (node instanceof HTMLElement && node.dataset.qsymbol) return `[[qsymbol:${node.dataset.qsymbol}]]`;
-    if (node.nodeType === Node.TEXT_NODE) return (node.textContent ?? '').replace(/\\u200B/g, '');
+    if (node.nodeType === Node.TEXT_NODE) return (node.textContent ?? '').replace(/\u200B/g, '');
     if (node instanceof HTMLBRElement) return '\n';
     return Array.from(node.childNodes).map(serialize).join('');
   };
