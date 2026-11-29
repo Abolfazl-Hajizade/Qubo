@@ -365,7 +365,7 @@ $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
 function setChatComposerMode(showEmojiPicker: boolean) {
   chatEmojiPanel.hidden = !showEmojiPicker;
   chatEmojiToggle.setAttribute('aria-expanded', String(showEmojiPicker));
-  chatEmojiToggle.setAttribute('aria-label', showEmojiPicker ? 'Open keyboard' : 'Open emoji pack');
+  chatEmojiToggle.setAttribute('aria-label', 'Open emoji pack');
   if (showEmojiPicker) {
     // Do not blur or focus the composer: keep the native keyboard exactly as-is.
     showChatEmojiColor('purple');
