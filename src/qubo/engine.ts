@@ -379,7 +379,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         // Ease into a slow, steady roll toward the side selected by the landing point.
         // This keeps the cube close to the pillar instead of launching it sideways.
         const side = Math.sign(w.offset || Math.sin(rad(w.cubeAngle)) || 1);
-        const targetSlide = side * 34; // px/s
+        const targetSlide = side * 46; // px/s
         w.slide += (targetSlide - w.slide) * (1 - Math.exp(-3.2 * dt));
       }
       if (w.rescueLandingCooldown && w.landingAge > 0.35) w.rescueLandingCooldown = false;
