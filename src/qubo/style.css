@@ -1604,17 +1604,30 @@ body.chat-preview .chat-dialog[open] {
 .chat-emoji-tab.green { color: #78D99A; }
 .chat-emoji-tab.grey { color: #C1C8D0; }
 .chat-emoji-tab.is-active { border-color: currentColor; background: rgba(255, 255, 255, .12); }
-.chat-emoji-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.chat-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  max-height: 224px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(183, 140, 255, .65) rgba(255, 255, 255, .07);
+}
+.chat-emoji-grid::-webkit-scrollbar { width: 5px; }
+.chat-emoji-grid::-webkit-scrollbar-track { background: rgba(255, 255, 255, .07); border-radius: 8px; }
+.chat-emoji-grid::-webkit-scrollbar-thumb { background: rgba(183, 140, 255, .65); border-radius: 8px; }
 .chat-emoji-choice {
   display: grid;
   place-items: center;
   min-width: 0;
-  height: 36px;
+  height: 34px;
   padding: 0;
   border: 0;
   border-radius: 9px;
   background: transparent;
-  font-size: 23px;
+  font-size: 22px;
   cursor: pointer;
 }
 .chat-emoji-choice[data-emoji-color="purple"] { color: #B78CFF; }
