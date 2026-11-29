@@ -20,9 +20,9 @@ const ACC_LEAN = 0.9; // gentler acceleration as the tower leans
 const FALL_AT = 82; // degrees: past this the cube slides off with the tower
 const SHORT_TOWER_LAUNCH_ANGLE = 22; // short platforms must bend this far before a forward jump
 
-export interface Tower { x: number; w: number; top: number; tipStart: number; tipAccel: number; leanAccel: number; rhythm: number; moveOrigin?: number; moveAmplitude?: number; moveSpeed?: number; movePhase?: number; moveTime?: number; moveTopOrigin?: number; isShort?: boolean }
+export interface Tower { x: number; w: number; top: number; isRound?: boolean; tipStart: number; tipAccel: number; leanAccel: number; rhythm: number; moveOrigin?: number; moveAmplitude?: number; moveSpeed?: number; movePhase?: number; moveTime?: number; moveTopOrigin?: number; isShort?: boolean }
 /** A tower left behind: either it is carried out of view during a jump, or it topples after a fall. */
-export interface Fallen { pivot: number; w: number; len: number; angle: number; vel: number; fixed?: boolean }
+export interface Fallen { pivot: number; w: number; len: number; angle: number; vel: number; fixed?: boolean; isRound?: boolean }
 export type Phase = 'wait' | 'air' | 'scroll' | 'rescue' | 'drop' | 'over';
 
 export interface World {
@@ -73,6 +73,8 @@ function nextTower(from: Tower, rng: () => number, score: number): Tower {
   // From score 300, occasionally create a platform about 25% shorter; avoid consecutive short platforms.
   const isShort = score >= 300 && !from.isShort && rng() < (0.12 + (endlessWorld ? 0.05 : 0));
   const top = isShort ? H - (H - generatedTop) * 0.75 : generatedTop;
+  // From stage 630, occasional rounded landing caps demand an immediate jump.
+  const isRound = score >= 630 && !from.isRound && rng() < 0.22;
 
   // Keep spacing varied and account for the height change.
   const heightDelta = from.top - top;
@@ -94,6 +96,7 @@ function nextTower(from: Tower, rng: () => number, score: number): Tower {
   return {
     x, w, top,
     ...(isShort ? { isShort: true } : {}),
+    ...(isRound ? { isRound: true } : {}),
     ...(movesSideways ? { moveOrigin: x, moveAmplitude: between(rng, 10, 16) * intensity, moveSpeed: between(rng, 0.65, 0.9) * intensity, movePhase: between(rng, 0, Math.PI * 2), moveTime: 0 } : {}),
     ...(movesVertically ? { moveTopOrigin: top, moveAmplitude: between(rng, 6, 10) * intensity, moveSpeed: between(rng, 0.65, 0.9) * intensity, movePhase: between(rng, 0, Math.PI * 2), moveTime: 0 } : {}),
     tipStart: between(rng, speedBoost ? 4.2 : 3.2, speedBoost ? 7.1 : 6) * intensity,
@@ -166,7 +169,7 @@ export function launch(w: World, options: LaunchOptions = {}) {
 
   // A stationary balance hop keeps the current platform in place; a forward
   // jump retires the tower being left as usual.
-  if (!inPlace) w.fallen.push({ pivot: pivotX(t), w: t.w, len: towerLen(t), angle: w.angle, vel: 0, fixed: true });
+  if (!inPlace) w.fallen.push({ pivot: pivotX(t), w: t.w, len: towerLen(t), angle: w.angle, vel: 0, fixed: true, isRound: t.isRound });
 
   if (rescue) {
     // Keep the same platform under the cube during a balance-saving hop.
@@ -258,7 +261,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         // Falling from either edge follows the tower's motion and the cube's slide.
         const t = w.towers[0];
         const a = rad(w.angle);
-        w.fallen.push({ pivot: pivotX(t), w: t.w, len: towerLen(t), angle: w.angle, vel: w.vel });
+        w.fallen.push({ pivot: pivotX(t), w: t.w, len: towerLen(t), angle: w.angle, vel: w.vel, isRound: t.isRound });
         w.vx = (towerLen(t) * rad(w.vel) + w.slide) * Math.cos(a);
         w.vy = (towerLen(t) * rad(w.vel) + w.slide) * Math.sin(a);
         w.phase = 'drop';
@@ -356,6 +359,9 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       // while the cube stays supported and remains jumpable during the movement.
       const landedTower = w.towers[w.landed];
       w.landingAge += dt;
+      // Rounded caps have almost no stable footprint: steadily accelerate the cube forward.
+      // The player can still jump immediately; waiting roughly half a second is dangerous.
+      if (landedTower.isRound) w.slide = Math.min(520, w.slide + 980 * dt);
       if (w.rescueLandingCooldown && w.landingAge > 0.35) w.rescueLandingCooldown = false;
       w.vel += (ACC * landedTower.tipAccel + ACC_LEAN * landedTower.leanAccel * w.angle) * landedTower.rhythm * leanSpeedMultiplier(w.score) * dt;
       w.angle += w.vel * dt;
@@ -500,7 +506,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         // On a failed in-place recovery, keep the same tower in the scene;
         // the cube continues falling past the visible platforms until game over.
         if (!w.rescueInPlace) {
-          w.fallen.push({ pivot: pivotX(t), w: t.w, len, angle: w.angle, vel: w.vel });
+          w.fallen.push({ pivot: pivotX(t), w: t.w, len, angle: w.angle, vel: w.vel, isRound: t.isRound });
         }
         w.phase = 'drop';
       }
