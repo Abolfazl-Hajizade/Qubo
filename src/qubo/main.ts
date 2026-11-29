@@ -1053,8 +1053,8 @@ function renderChatMessages(messages: ChatMessage[]) {
     name.style.color = getChatNameColor(message.display_name);
     name.style.textShadow = 'none';
     const hasReply = Boolean(message.reply_to_message && message.reply_to_display_name);
-    // Keep the sender's name above the quote on reply messages, including the current user's replies.
-    if (message.is_own && !hasReply) top.classList.add('chat-message-top-own');
+    // The current user's name stays hidden; show other senders above their reply quote.
+    if (message.is_own) top.classList.add('chat-message-top-own');
     else top.append(name);
     item.append(top);
     if (hasReply) {
