@@ -1216,7 +1216,7 @@ function renderChatMessages(messages: ChatMessage[]) {
       quote.type = 'button';
       quote.className = 'chat-reply-quote';
       quote.append(document.createTextNode('↪ '));
-      appendChatRichText(quote, message.reply_to_message);
+      appendChatRichText(quote, message.reply_to_message ?? '');
       quote.setAttribute('aria-label', `Reply to ${message.reply_to_display_name}: ${message.reply_to_message}`);
       quote.addEventListener('click', () => {
         if (message.reply_to_id === null || message.reply_to_id === undefined) return;
