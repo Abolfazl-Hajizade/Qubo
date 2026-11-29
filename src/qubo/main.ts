@@ -468,7 +468,33 @@ const preserveChatKeyboardOnEmojiButton = (event: Event) => {
 chatEmojiToggle.tabIndex = -1;
 chatEmojiToggle.addEventListener('pointerdown', preserveChatKeyboardOnEmojiButton, { capture: true });
 chatEmojiToggle.addEventListener('mousedown', preserveChatKeyboardOnEmojiButton, { capture: true });
-chatEmojiToggle.addEventListener('click', () => {
+
+// Some mobile WebViews deliver the legacy touch sequence differently from
+// Pointer Events. When the editor owns focus, cancel the native touch default
+// and perform the toggle on touchend so the OS keyboard never loses editor focus.
+let chatEmojiTouchClickSuppressed = false;
+chatEmojiToggle.addEventListener('touchstart', (event: TouchEvent) => {
+  if (event.touches.length !== 1) return;
+  if (document.activeElement === chatComposer) saveChatComposerCaret();
+  chatEmojiTouchClickSuppressed = true;
+  event.preventDefault();
+}, { capture: true, passive: false });
+chatEmojiToggle.addEventListener('touchend', (event: TouchEvent) => {
+  if (!chatEmojiTouchClickSuppressed) return;
+  event.preventDefault();
+  setChatComposerMode(Boolean(chatEmojiPanel.hidden));
+  // Ignore a compatibility click if this WebView emits one after touchend.
+  window.setTimeout(() => { chatEmojiTouchClickSuppressed = false; }, 700);
+}, { capture: true, passive: false });
+chatEmojiToggle.addEventListener('touchcancel', () => {
+  chatEmojiTouchClickSuppressed = false;
+}, { capture: true });
+chatEmojiToggle.addEventListener('click', (event) => {
+  if (chatEmojiTouchClickSuppressed) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
   setChatComposerMode(Boolean(chatEmojiPanel.hidden));
 });
 chatComposer.addEventListener('focus', () => {
