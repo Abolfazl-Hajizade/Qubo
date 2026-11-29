@@ -137,10 +137,16 @@ export interface LaunchOptions { skipRearCornerHop?: boolean }
 
 export function launch(w: World, options: LaunchOptions = {}) {
   const fromScroll = w.phase === 'scroll';
-  // Round platforms lock jumping during the automatic spin, then offer a brief
-  // stationary timing window before the cube starts sliding away.
-  if (fromScroll && w.towers[w.landed].isRound &&
-      (w.landingAge < 1.9 || w.landingAge > 2.5)) return;
+  // On a round cap, pressing jump during the automatic spin restarts
+  // the two-turn spin. Jump becomes available only after the cube stops.
+  if (fromScroll && w.towers[w.landed].isRound) {
+    if (w.landingAge < 1) {
+      w.landingAge = 0;
+      w.slide = 0;
+      return;
+    }
+    if (w.landingAge > 1.6) return;
+  }
   // A forward jump is always available while the cube is on the landing
   // platform, even if it is still rotating or sliding.
   // The in-place rescue is reserved for losing balance off the REAR edge;
@@ -371,18 +377,20 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       // while the cube stays supported and remains jumpable during the movement.
       const landedTower = w.towers[w.landed];
       w.landingAge += dt;
-      // A rounded cap makes the cube perform three automatic turns on landing.
-      // Jump input is locked during the spin; after it stops, a short 0.6s
-      // window lets the player launch before the cube starts sliding away.
-      const roundSpinning = !!landedTower.isRound && w.landingAge < 0.95;
-      const roundReadyWindow = !!landedTower.isRound && w.landingAge >= 1.9 && w.landingAge <= 2.5;
+      // A round cap triggers exactly two full automatic turns (720 degrees).
+      // A jump press during this phase restarts the spin via launch().
+      // Once stopped, the player gets 0.6 seconds to jump before sliding starts.
+      const roundSpinning = !!landedTower.isRound && w.landingAge < 1;
+      const roundReadyWindow = !!landedTower.isRound && w.landingAge >= 1 && w.landingAge <= 1.6;
       if (roundSpinning) {
-        w.cubeAngle += 540 * dt;
-        w.cubeSpin = 540;
+        w.cubeAngle += 720 * dt;
+        w.cubeSpin = 720;
         w.slide = 0;
       } else if (landedTower.isRound) {
         w.cubeSpin = 0;
-        if (!roundReadyWindow) w.slide = Math.min(520, w.slide + 980 * dt);
+        if (!roundReadyWindow && w.landingAge > 1.6) {
+          w.slide = Math.min(520, w.slide + 980 * dt);
+        }
       }
       if (w.rescueLandingCooldown && w.landingAge > 0.35) w.rescueLandingCooldown = false;
       w.vel += (ACC * landedTower.tipAccel + ACC_LEAN * landedTower.leanAccel * w.angle) * landedTower.rhythm * leanSpeedMultiplier(w.score) * dt;
@@ -446,10 +454,9 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         const ry = rx * 0.72;
         const dx = Math.max(-0.999, Math.min(0.999, w.offset / rx));
         const surfaceY = landedTower.top - ry * Math.sqrt(1 - dx * dx);
-        // Keep the cube's bottom support tangent to the dome. cubeY is
-        // the rendered top edge (same convention as the flat-column path);
-        // subtracting half/currentSupport again lifted it visibly too high.
-        w.cubeY = surfaceY;
+        // cubeY is the bottom edge. Keep the rotated square's lowest point
+        // exactly on the dome surface, accounting for its current rotation.
+        w.cubeY = surfaceY - currentSupport + half;
       }
 
       // Either end can run out from under the cube, including the rear edge.
