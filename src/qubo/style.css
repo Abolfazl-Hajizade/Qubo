@@ -1549,3 +1549,73 @@ body.chat-preview .chat-dialog[open] {
 .chat-message.is-own .chat-reply-btn {
   color: #d5dce2;
 }
+
+
+/* Compact emoji pack beside the chat composer, grouped by four accent colors. */
+.chat-form { position: relative; }
+.chat-emoji-picker { position: relative; flex: 0 0 auto; }
+.chat-emoji-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(174, 185, 196, .28);
+  border-radius: 12px;
+  background: #303943;
+  color: #d7dce2;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.chat-emoji-toggle[aria-expanded="true"] {
+  border-color: rgba(183, 140, 255, .72);
+  color: #d6bdff;
+  background: rgba(94, 65, 130, .45);
+}
+.chat-emoji-panel {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: min(250px, calc(100vw - 56px));
+  padding: 10px;
+  border: 1px solid rgba(150, 164, 181, .28);
+  border-radius: 16px;
+  background: rgba(23, 29, 38, .98);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .48);
+}
+.chat-emoji-panel[hidden] { display: none !important; }
+.chat-emoji-tabs { display: flex; gap: 8px; margin-bottom: 9px; }
+.chat-emoji-tab {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 27px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .06);
+  font-size: 17px;
+  cursor: pointer;
+}
+.chat-emoji-tab.purple { color: #c59aff; }
+.chat-emoji-tab.blue { color: #72baff; }
+.chat-emoji-tab.green { color: #78d99a; }
+.chat-emoji-tab.grey { color: #c1c8d0; }
+.chat-emoji-tab.is-active { border-color: currentColor; background: rgba(255, 255, 255, .12); }
+.chat-emoji-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.chat-emoji-choice {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 23px;
+  cursor: pointer;
+}
+.chat-emoji-choice:hover,
+.chat-emoji-choice:focus-visible { background: rgba(255, 255, 255, .12); outline: none; }
