@@ -324,31 +324,45 @@ function showChatEmojiColor(color: string) {
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
       const input = chatComposer;
-      // Append picker items without manipulating a saved Selection/Range. Some
-      // mobile WebViews invalidate detached ranges while switching picker tabs,
-      // which can leave the contenteditable chat unresponsive.
+      let token: Node;
       if (face) {
-        const token = document.createElement('span');
-        token.className = 'chat-composer-face';
-        token.dataset.qface = `${color}:${face.mood}`;
-        token.contentEditable = 'false';
-        token.append(makeChatFaceSvg(face.mood, color));
-        input.append(token);
+        const faceToken = document.createElement('span');
+        faceToken.className = 'chat-composer-face';
+        faceToken.dataset.qface = `${color}:${face.mood}`;
+        faceToken.contentEditable = 'false';
+        faceToken.append(makeChatFaceSvg(face.mood, color));
+        token = faceToken;
       } else {
         const symbolIndex = chatDecorativeItems.indexOf(emoji);
         if (symbolIndex >= 0) {
-          const token = document.createElement('span');
-          token.className = 'chat-composer-symbol';
-          token.dataset.qsymbol = `${color}:${symbolIndex}`;
-          token.contentEditable = 'false';
-          token.append(makeChatDecorativeSvg(symbolIndex, color));
-          input.append(token);
+          const symbolToken = document.createElement('span');
+          symbolToken.className = 'chat-composer-symbol';
+          symbolToken.dataset.qsymbol = `${color}:${symbolIndex}`;
+          symbolToken.contentEditable = 'false';
+          symbolToken.append(makeChatDecorativeSvg(symbolIndex, color));
+          token = symbolToken;
         } else {
-          input.append(document.createTextNode(emoji));
+          token = document.createTextNode(emoji);
         }
       }
+
+      // A live DOM marker preserves the caret while the mobile keyboard closes.
+      // Unlike a saved Range, the marker remains attached while picker tabs change.
+      if (chatComposerCaretMarker?.isConnected) {
+        chatComposerCaretMarker.replaceWith(token);
+        chatComposerCaretMarker = null;
+      } else {
+        input.append(token);
+      }
+      const selection = window.getSelection();
+      if (selection && token.parentNode === input) {
+        const caret = document.createRange();
+        caret.setStartAfter(token);
+        caret.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(caret);
+      }
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.blur();
     });
     chatEmojiGrid.append(button);
   }
@@ -356,14 +370,39 @@ function showChatEmojiColor(color: string) {
     tab.classList.toggle('is-active', tab.dataset.emojiColor === color);
   });
 }
-// Keep picker taps (including color tabs) from opening the mobile keyboard.
-// Remember the caret first, then blur the composer before the button receives focus.
+// Preserve the current insertion point with an attached marker before the
+// composer blurs. This lets the picker open on the first tap without losing the
+// place where the next colored emoji belongs.
+let chatComposerCaretMarker: HTMLSpanElement | null = null;
+function saveChatComposerCaret() {
+  if (chatComposerCaretMarker?.isConnected || document.activeElement !== chatComposer) return;
+  const selection = window.getSelection();
+  if (!selection || !selection.rangeCount) return;
+  const range = selection.getRangeAt(0);
+  if (!chatComposer.contains(range.startContainer)) return;
+  range.deleteContents();
+  const marker = document.createElement('span');
+  marker.dataset.chatCaretMarker = 'true';
+  marker.contentEditable = 'false';
+  marker.setAttribute('aria-hidden', 'true');
+  range.insertNode(marker);
+  chatComposerCaretMarker = marker;
+}
+function clearChatComposerCaretMarker() {
+  if (chatComposerCaretMarker?.isConnected) chatComposerCaretMarker.remove();
+  chatComposerCaretMarker = null;
+}
 $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
-  if (event.target instanceof Element && event.target.closest('button')) {
-    event.preventDefault();
-    if (document.activeElement === chatComposer) chatComposer.blur();
-  }
+  if (!(event.target instanceof Element) || !event.target.closest('button')) return;
+  saveChatComposerCaret();
+  // Do not cancel pointerdown: some mobile WebViews then suppress the click event.
+  if (document.activeElement === chatComposer) chatComposer.blur();
 });
+chatComposer.addEventListener('pointerdown', () => {
+  // A direct user tap chooses a new caret position in the composer.
+  clearChatComposerCaretMarker();
+});
+
 
 chatEmojiToggle.addEventListener('click', () => {
   const opening = chatEmojiPanel.hidden;
@@ -1316,6 +1355,7 @@ function showChatHidden(message: string) {
 
 function getChatComposerText(input: HTMLElement): string {
   const serialize = (node: Node): string => {
+    if (node instanceof HTMLElement && node.dataset.chatCaretMarker) return '';
     if (node instanceof HTMLElement && node.dataset.qface) return `[[qface:${node.dataset.qface}]]`;
     if (node instanceof HTMLElement && node.dataset.qsymbol) return `[[qsymbol:${node.dataset.qsymbol}]]`;
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
