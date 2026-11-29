@@ -73,8 +73,8 @@ function nextTower(from: Tower, rng: () => number, score: number): Tower {
   // From score 300, occasionally create a platform about 25% shorter; avoid consecutive short platforms.
   const isShort = score >= 300 && !from.isShort && rng() < (0.12 + (endlessWorld ? 0.05 : 0));
   const top = isShort ? H - (H - generatedTop) * 0.75 : generatedTop;
-  // From stage 630, occasional rounded landing caps demand an immediate jump.
-  const isRound = score >= 630 && !from.isRound && rng() < 0.22;
+  // From stage 570 onward, occasional rounded landing caps demand an immediate jump.
+  const isRound = score >= 570 && !from.isRound && rng() < 0.22;
 
   // Keep spacing varied and account for the height change.
   const heightDelta = from.top - top;
