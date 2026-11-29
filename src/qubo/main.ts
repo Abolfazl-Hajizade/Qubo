@@ -248,12 +248,35 @@ function showChatEmojiColor(color: string) {
     else button.textContent = emoji;
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
-      const input = $('chat-input') as HTMLInputElement;
-      const start = input.selectionStart ?? input.value.length;
-      const end = input.selectionEnd ?? start;
-      // Keep the composer plain-text: insert the actual emoji character, never an internal render token.
-      input.setRangeText(emoji, start, end, 'end');
+      const input = $('chat-input') as HTMLDivElement;
       input.focus();
+      const selection = window.getSelection();
+      if (!selection || !input.contains(selection.anchorNode)) {
+        const range = document.createRange();
+        range.selectNodeContents(input);
+        range.collapse(false);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      const range = selection?.getRangeAt(0);
+      if (!range) return;
+      range.deleteContents();
+      if (face) {
+        const token = document.createElement('span');
+        token.className = 'chat-composer-face';
+        token.dataset.qface = `${color}:${face.mood}`;
+        token.contentEditable = 'false';
+        token.append(makeChatFaceSvg(face.mood, color));
+        range.insertNode(token);
+        range.setStartAfter(token);
+      } else {
+        const node = document.createTextNode(emoji);
+        range.insertNode(node);
+        range.setStartAfter(node);
+      }
+      range.collapse(true);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     chatEmojiGrid.append(button);
@@ -1290,10 +1313,20 @@ function showChatHidden(message: string) {
   stopChatPresence(true);
 }
 
+function getChatComposerText(input: HTMLElement): string {
+  const serialize = (node: Node): string => {
+    if (node instanceof HTMLElement && node.dataset.qface) return `[[qface:${node.dataset.qface}]]`;
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
+    if (node instanceof HTMLBRElement) return '\n';
+    return Array.from(node.childNodes).map(serialize).join('');
+  };
+  return Array.from(input.childNodes).map(serialize).join('').trim();
+}
+
 async function sendChatMessage(event: SubmitEvent) {
   event.preventDefault();
-  const input = $('chat-input') as HTMLInputElement;
-  const message = input.value.trim();
+  const input = $('chat-input') as HTMLDivElement;
+  const message = getChatComposerText(input);
   const initData = telegramWebApp?.initData;
   const replyTarget = chatReplyTarget;
   if (!message) return;
@@ -1314,7 +1347,7 @@ async function sendChatMessage(event: SubmitEvent) {
       } : {}),
     });
     savePreviewChatMessages(messages);
-    input.value = '';
+    input.replaceChildren();
     setChatReplyTarget(null);
     await refreshChat();
     input.focus();
@@ -1338,7 +1371,7 @@ async function sendChatMessage(event: SubmitEvent) {
       return;
     }
     if (!response.ok) throw new Error(data.error || 'ارسال پیام ناموفق بود.');
-    input.value = '';
+    input.replaceChildren();
     setChatReplyTarget(null);
     await refreshChat();
     input.focus();
