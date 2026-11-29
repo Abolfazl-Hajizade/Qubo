@@ -1643,6 +1643,9 @@ function drawTower(w: number, len: number) {
   if (world.score >= 800) {
     ctx.strokeStyle = '#050505';
     ctx.shadowBlur = 0;
+  } else if (backdropIndex === 21) {
+    // Soft pink tower columns and braces only in stage 630 / World 21.
+    ctx.strokeStyle = '#e8a9c5';
   }
   ctx.stroke();
 }
