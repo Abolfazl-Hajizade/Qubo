@@ -144,7 +144,7 @@ export function launch(w: World, options: LaunchOptions = {}) {
   // Reserve the in-place balance hop for the actual rear-edge zone, not
   // ordinary landings in the rear half of the platform.
   const quickRearCornerHop = !options.skipRearCornerHop && !w.rescueLandingCooldown && fromScroll &&
-    w.offset <= -w.towers[w.landed].w * 0.4;
+    !w.towers[w.landed].isRound && w.offset <= -w.towers[w.landed].w * 0.4;
   const quickFrontCornerHop = fromScroll &&
     w.landingAge <= 0.35 &&
     w.offset >= w.towers[w.landed].w * 0.2;
@@ -159,8 +159,10 @@ export function launch(w: World, options: LaunchOptions = {}) {
   if (fromScroll && !inPlace && t.isShort && w.angle < SHORT_TOWER_LAUNCH_ANGLE) return;
   const a = rad(w.angle);
   const tip = (towerLen(t) + ((fromScroll || rescue) ? w.offset : 0)) * rad(w.vel); // velocity of the cube's support point
-  w.vx = THROW * Math.sin(a) + (tip + w.slide) * Math.cos(a);
-  w.vy = -THROW * Math.cos(a) + (tip + w.slide) * Math.sin(a);
+  // Do not carry sideways rolling momentum into a jump from a rounded pillar.
+  const launchSlide = fromScroll && t.isRound ? 0 : w.slide;
+  w.vx = THROW * Math.sin(a) + (tip + launchSlide) * Math.cos(a);
+  w.vy = -THROW * Math.cos(a) + (tip + launchSlide) * Math.sin(a);
   // A short recovery hop rises just enough to clear the cube, with a small forward drift.
   if (inPlace) { w.vx = THROW * 0.14; w.vy = -THROW * 0.6; }
   // A quick jump from the front corner is explicitly a forward hop, even if
@@ -195,7 +197,7 @@ export function launch(w: World, options: LaunchOptions = {}) {
 
   // Preserve existing rotation while taking off from a rolling landing;
   // on a settled tower, start the familiar launch spin.
-  if (!fromScroll) w.cubeSpin = 900 + Math.min(360, w.vel * 1.2);
+  if (!fromScroll || t.isRound) w.cubeSpin = 900 + Math.min(360, w.vel * 1.2);
   else w.cubeSpin += 180;
   w.phase = 'air';
 }
@@ -351,8 +353,9 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
           w.vel = w.towers[w.landed].tipStart;
           // Preserve horizontal landing momentum without converting cube spin
           // into an artificial force that can push it backward.
-          w.slide = w.vx * 0.24;
-          w.cubeSpin = t.isRound ? 1080 : w.cubeSpin * 0.42;
+          w.slide = t.isRound ? 0 : w.vx * 0.24;
+          // A rounded landing starts without residual spin; rotation begins only after takeoff.
+          w.cubeSpin = t.isRound ? 0 : w.cubeSpin * 0.42;
           w.phase = 'scroll';
           return;
         }
@@ -372,9 +375,11 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       // The side is determined by the landing offset; a centered landing uses
       // the cube's lean, with a deterministic rightward fallback.
       if (landedTower.isRound) {
+        // Ease into a slow, steady roll toward the side selected by the landing point.
+        // This keeps the cube close to the pillar instead of launching it sideways.
         const side = Math.sign(w.offset || Math.sin(rad(w.cubeAngle)) || 1);
-        w.slide += side * 1500 * dt;
-        w.slide = Math.max(-620, Math.min(620, w.slide));
+        const targetSlide = side * 34; // px/s
+        w.slide += (targetSlide - w.slide) * (1 - Math.exp(-3.2 * dt));
       }
       if (w.rescueLandingCooldown && w.landingAge > 0.35) w.rescueLandingCooldown = false;
       w.vel += (ACC * landedTower.tipAccel + ACC_LEAN * landedTower.leanAccel * w.angle) * landedTower.rhythm * leanSpeedMultiplier(w.score) * dt;
@@ -418,10 +423,12 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
           ? Math.min(0.7, frontOverhang / CUBE)
           : 0;
       const drive = slopeDrive + edgeDrive;
-      if (drive) w.slide += SLIDE * drive * 0.22 * dt;
-      else if (Math.abs(w.slide) > 0.1) {
-        w.slide -= Math.sign(w.slide) * Math.min(Math.abs(w.slide), SLIDE * frictionLimit * 0.45 * dt);
-      } else w.slide = 0;
+      if (!landedTower.isRound) {
+        if (drive) w.slide += SLIDE * drive * 0.22 * dt;
+        else if (Math.abs(w.slide) > 0.1) {
+          w.slide -= Math.sign(w.slide) * Math.min(Math.abs(w.slide), SLIDE * frictionLimit * 0.45 * dt);
+        } else w.slide = 0;
+      }
       w.offset += w.slide * dt;
 
       // Keep the cube supported by the actual rotated top, not by a horizontal screen line.
