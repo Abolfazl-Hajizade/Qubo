@@ -51,20 +51,14 @@ const screens = new Screens({ leaveGame: stopLoop, renderHome, renderHistory, re
 type TelegramWebApp = { initData: string; viewportHeight?: number; viewportStableHeight?: number; ready?: () => void; expand?: () => void; disableVerticalSwipes?: () => void; enableVerticalSwipes?: () => void; onEvent?: (eventType: 'viewportChanged', handler: (event: { isStateStable?: boolean }) => void) => void; offEvent?: (eventType: 'viewportChanged', handler: (event: { isStateStable?: boolean }) => void) => void };
 const telegramWebApp = (window as Window & { Telegram?: { WebApp?: TelegramWebApp } }).Telegram?.WebApp;
 const hasTelegramIdentity = Boolean(telegramWebApp?.initData);
-let best = hasTelegramIdentity ? loadJSON<number>(BEST_KEY, 0) : 0;
-const savedProgress = hasTelegramIdentity ? loadJSON<unknown>(PROGRESS_KEY, null) : null;
+// Browser play keeps a local best/progress. Telegram play still synchronizes
+// the signed-in account's authoritative values from the server.
+let best = loadJSON<number>(BEST_KEY, 0);
+const savedProgress = loadJSON<unknown>(PROGRESS_KEY, null);
 let checkpoint = typeof savedProgress === 'number' && Number.isFinite(savedProgress)
   ? Math.max(0, Math.floor(savedProgress / CHECKPOINT_STEP) * CHECKPOINT_STEP)
   : Math.max(0, Math.floor(best / CHECKPOINT_STEP) * CHECKPOINT_STEP);
-if (hasTelegramIdentity && typeof savedProgress !== 'number' && checkpoint > 0) saveJSON(PROGRESS_KEY, checkpoint);
-if (!hasTelegramIdentity) {
-  try {
-    localStorage.removeItem(BEST_KEY);
-    localStorage.removeItem(PROGRESS_KEY);
-  } catch {
-    // A blocked local store must never interrupt the game.
-  }
-}
+if (typeof savedProgress !== 'number' && checkpoint > 0) saveJSON(PROGRESS_KEY, checkpoint);
 telegramWebApp?.ready?.();
 telegramWebApp?.expand?.();
 telegramWebApp?.disableVerticalSwipes?.();
@@ -350,7 +344,12 @@ function stopLoop() { cancelAnimationFrame(raf); raf = 0; gameAudio.stop(); }
 
 function finish() {
   const isBest = world.score > best;
-  if (isBest) { best = world.score; if (hasTelegramIdentity) saveJSON(BEST_KEY, best); }
+  if (isBest) {
+    best = world.score;
+    // Keep anonymous browser records locally; signed-in Telegram records also
+    // continue through the existing server leaderboard/checkpoint flow.
+    saveJSON(BEST_KEY, best);
+  }
   const stats = loadJSON<{ runs?: number; best?: number }>(STATS_KEY, {});
   saveJSON(STATS_KEY, { runs: (stats.runs ?? 0) + 1, best });
   history.add({ endedAt: Date.now(), score: world.score, best: isBest && world.score > 0 });
@@ -395,8 +394,8 @@ function loop(now: number) {
     const reachedCheckpoint = Math.floor(world.score / CHECKPOINT_STEP) * CHECKPOINT_STEP;
     if (reachedCheckpoint > checkpoint) {
       checkpoint = reachedCheckpoint;
-      if (hasTelegramIdentity) saveJSON(PROGRESS_KEY, checkpoint);
-      void saveRemoteCheckpoint(checkpoint);
+      saveJSON(PROGRESS_KEY, checkpoint);
+      if (hasTelegramIdentity) void saveRemoteCheckpoint(checkpoint);
     }
     const nextBackdrop = backdropForScore(world.score);
     if (nextBackdrop !== backdropIndex) {
