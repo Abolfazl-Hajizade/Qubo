@@ -68,27 +68,43 @@ function json(data: unknown, status = 200): Response {
 }
 
 export async function onRequestPost({ request, env }: { request: Request; env: Env }): Promise<Response> {
-  if (!env.BOT_TOKEN || !env.DB) return json({ error: "Game statistics are not configured" }, 500);
-  let body: { initData?: unknown };
-  try { body = await request.json() as { initData?: unknown }; }
-  catch { return json({ error: "Invalid JSON" }, 400); }
-  const user = await authenticate(String(body.initData ?? ""), env.BOT_TOKEN);
-  if (!user) return json({ error: "اعتبار تلگرام تأیید نشد." }, 401);
-  if (await isBanned(env.DB, user.id)) return json({ banned: true, error: "این حساب از بازی مسدود شده است." }, 403);
-  await saveTelegramUser(env, user);
-
-  await env.DB.prepare(`
-    INSERT INTO player_game_stats (telegram_user_id, display_name, game_count, updated_at)
-    VALUES (?, ?, 1, CURRENT_TIMESTAMP)
-    ON CONFLICT(telegram_user_id) DO UPDATE SET
-      display_name = excluded.display_name,
-      game_count = player_game_stats.game_count + 1,
-      updated_at = CURRENT_TIMESTAMP
-  `).bind(user.id, user.displayName).run();
-
-  return json({ ok: true });
+  let userId: string | null = null;
+  try {
+    if (!env.BOT_TOKEN || !env.DB) return json({ error: "Game statistics are not configured" }, 500);
+    let body: { initData?: unknown };
+    try { body = await request.json() as { initData?: unknown }; }
+    catch {
+      console.warn("[game-stats] invalid JSON request");
+      return json({ error: "Invalid JSON" }, 400);
+    }
+    const user = await authenticate(String(body.initData ?? ""), env.BOT_TOKEN);
+    if (!user) {
+      console.warn("[game-stats] Telegram authentication rejected");
+      return json({ error: "اعتبار تلگرام تأیید نشد." }, 401);
+    }
+    userId = user.id;
+    if (await isBanned(env.DB, user.id)) {
+      console.warn("[game-stats] banned account rejected", { userId });
+      return json({ banned: true, error: "این حساب از بازی مسدود شده است." }, 403);
+    }
+    await saveTelegramUser(env, user);
+    await env.DB.prepare(`
+      INSERT INTO player_game_stats (telegram_user_id, display_name, game_count, updated_at)
+      VALUES (?, ?, 1, CURRENT_TIMESTAMP)
+      ON CONFLICT(telegram_user_id) DO UPDATE SET
+        display_name = excluded.display_name,
+        game_count = player_game_stats.game_count + 1,
+        updated_at = CURRENT_TIMESTAMP
+    `).bind(user.id, user.displayName).run();
+    return json({ ok: true });
+  } catch (error) {
+    console.error("[game-stats] server error", {
+      userId,
+      message: error instanceof Error ? error.message : "Unknown error",
+    });
+    return json({ error: "ثبت آمار بازی با خطای سرور مواجه شد." }, 500);
+  }
 }
-
 export async function onRequestGet({ request, env }: { request: Request; env: Env }): Promise<Response> {
   if (!env.BOT_TOKEN || !env.DB) return json({ error: "Game statistics are not configured" }, 500);
   const user = await authenticate(request.headers.get("x-telegram-init-data") ?? "", env.BOT_TOKEN);
