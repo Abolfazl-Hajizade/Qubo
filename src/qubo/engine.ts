@@ -35,7 +35,6 @@ export interface World {
   slide: number; // px/s the cube is sliding along the tower's top
   landed: number; // which tower ahead the cube came down on: 1 is the next, 2 the one beyond
   landingAge: number; // seconds elapsed since the latest landing
-  frontEdgeAge: number; // seconds spent in the front-edge jump window on a rounded pillar
   cubeAngle: number; // degrees the cube is tilted
   cubeSpin: number; // degrees/s: rotation speed while airborne
   cubeX: number; // left edge
@@ -127,7 +126,7 @@ export function createWorld(rng: () => number = Math.random, initialScore = 0): 
   while (towers.length < 6) towers.push(nextTower(towers[towers.length - 1], rng, initialScore));
   const w: World = {
     phase: 'wait', towers, angle: 0, vel: a.tipStart,
-    fallen: [], offset: 0, slide: 0, landed: 1, landingAge: 0, frontEdgeAge: 0, cubeAngle: 0, cubeSpin: 0, cubeX: 0, cubeY: 0, vx: 0, vy: 0, cam: 0, camTarget: 0, score: initialScore, over: false, rescueAvailable: false, rescueInPlace: false, rescueLandingCooldown: false,
+    fallen: [], offset: 0, slide: 0, landed: 1, landingAge: 0, cubeAngle: 0, cubeSpin: 0, cubeX: 0, cubeY: 0, vx: 0, vy: 0, cam: 0, camTarget: 0, score: initialScore, over: false, rescueAvailable: false, rescueInPlace: false, rescueLandingCooldown: false,
   };
   seat(w);
   return w;
@@ -154,10 +153,6 @@ export function launch(w: World, options: LaunchOptions = {}) {
   if (w.phase !== 'wait' && !rescue && !fromScroll) return;
   const activeIndex = (fromScroll || rescue) ? w.landed : 0;
   const t = w.towers[activeIndex];
-  // A rounded pillar allows a forward jump anywhere on its dome. At the front rim,
-  // keep only a short grace window so the player must react before sliding off.
-  const roundFrontEdge = fromScroll && !!t.isRound && w.offset >= t.w / 2 - 2;
-  if (roundFrontEdge && w.frontEdgeAge > 0.35) return;
   // Short platforms require a deliberate wait before a forward jump.
   // A rear-corner in-place hop is a balance recovery, not a forward launch,
   // so the short-platform timing gate must not silently cancel that recovery.
@@ -353,7 +348,6 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
           w.score += i;
           w.landed = i;
           w.landingAge = 0;
-          w.frontEdgeAge = 0;
           w.rescueLandingCooldown = false;
           w.camTarget = w.cam;
           w.angle = 0;
@@ -377,8 +371,6 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       // while the cube stays supported and remains jumpable during the movement.
       const landedTower = w.towers[w.landed];
       w.landingAge += dt;
-      if (landedTower.isRound && w.offset >= landedTower.w / 2 - 2) w.frontEdgeAge += dt;
-      else w.frontEdgeAge = 0;
       // Rounded pillars follow the normal landing/jump rules, but their
       // convex crown cannot hold the cube: it immediately rolls toward one side.
       // The side is determined by the landing offset; a centered landing uses
@@ -539,7 +531,6 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         // A rescue landing must not immediately retrigger the same rear-corner hop.
         // Keep this cooldown separate from landingAge so front-corner behavior is unchanged.
         w.landingAge = 0;
-        w.frontEdgeAge = 0;
         w.rescueLandingCooldown = true;
         w.phase = 'scroll';
         return;
