@@ -137,6 +137,10 @@ export interface LaunchOptions { skipRearCornerHop?: boolean }
 
 export function launch(w: World, options: LaunchOptions = {}) {
   const fromScroll = w.phase === 'scroll';
+  // Round platforms lock jumping during the automatic spin, then offer a brief
+  // stationary timing window before the cube starts sliding away.
+  if (fromScroll && w.towers[w.landed].isRound &&
+      (w.landingAge < 0.95 || w.landingAge > 1.55)) return;
   // A forward jump is always available while the cube is on the landing
   // platform, even if it is still rotating or sliding.
   // The in-place rescue is reserved for losing balance off the REAR edge;
@@ -352,7 +356,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
           // Preserve horizontal landing momentum without converting cube spin
           // into an artificial force that can push it backward.
           w.slide = w.vx * 0.24;
-          w.cubeSpin *= 0.42;
+          w.cubeSpin = t.isRound ? 1080 : w.cubeSpin * 0.42;
           w.phase = 'scroll';
           return;
         }
@@ -367,9 +371,19 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       // while the cube stays supported and remains jumpable during the movement.
       const landedTower = w.towers[w.landed];
       w.landingAge += dt;
-      // Rounded caps have almost no stable footprint: steadily accelerate the cube forward.
-      // The player can still jump immediately; waiting roughly half a second is dangerous.
-      if (landedTower.isRound) w.slide = Math.min(520, w.slide + 980 * dt);
+      // A rounded cap makes the cube perform three automatic turns on landing.
+      // Jump input is locked during the spin; after it stops, a short 0.6s
+      // window lets the player launch before the cube starts sliding away.
+      const roundSpinning = !!landedTower.isRound && w.landingAge < 0.95;
+      const roundReadyWindow = !!landedTower.isRound && w.landingAge >= 0.95 && w.landingAge <= 1.55;
+      if (roundSpinning) {
+        w.cubeAngle += 1080 * dt;
+        w.cubeSpin = 1080;
+        w.slide = 0;
+      } else if (landedTower.isRound) {
+        w.cubeSpin = 0;
+        if (!roundReadyWindow) w.slide = Math.min(520, w.slide + 980 * dt);
+      }
       if (w.rescueLandingCooldown && w.landingAge > 0.35) w.rescueLandingCooldown = false;
       w.vel += (ACC * landedTower.tipAccel + ACC_LEAN * landedTower.leanAccel * w.angle) * landedTower.rhythm * leanSpeedMultiplier(w.score) * dt;
       w.angle += w.vel * dt;
@@ -381,12 +395,14 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       const relative = w.cubeAngle - w.angle;
       const flatRelative = Math.round(relative / 90) * 90;
       const angleError = relative - flatRelative;
-      // Gravity supplies the restoring torque around the cube's current support
-      // corner/edge. It rotates continuously; no target angle is assigned.
-      const gravityTorque = -(GRAVITY / (CUBE * 0.72)) * Math.sin(rad(angleError)) * (180 / Math.PI) * 0.28;
-      // Softer gravity response and stronger damping prevent endless in-place spinning.
-      w.cubeSpin += (gravityTorque - (w.cubeSpin - w.vel) * 4.2) * dt;
-      w.cubeAngle += w.cubeSpin * dt;
+      if (!landedTower.isRound) {
+        // Gravity supplies the restoring torque around the cube's current support
+        // corner/edge. It rotates continuously; no target angle is assigned.
+        const gravityTorque = -(GRAVITY / (CUBE * 0.72)) * Math.sin(rad(angleError)) * (180 / Math.PI) * 0.28;
+        // Softer gravity response and stronger damping prevent endless in-place spinning.
+        w.cubeSpin += (gravityTorque - (w.cubeSpin - w.vel) * 4.2) * dt;
+        w.cubeAngle += w.cubeSpin * dt;
+      }
 
       // Gravity can move the cube either way along the sloping top. Friction opposes motion.
       const slope = Math.sin(a);
