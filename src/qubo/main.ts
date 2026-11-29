@@ -401,7 +401,7 @@ function setChatComposerMode(showEmojiPicker: boolean) {
 }
 
 chatEmojiToggle.addEventListener('click', () => {
-  setChatComposerMode(chatEmojiPanel.hidden);
+  setChatComposerMode(Boolean(chatEmojiPanel.hidden));
 });
 
 // If the player taps the text field while the picker is open, switch back to
