@@ -1643,3 +1643,17 @@ body.chat-preview .chat-dialog[open] {
 .chat-emoji-choice .chat-colored-face { width: 27px; height: 27px; display: block; }
 .chat-inline-face { display: inline-flex; width: 1.35em; height: 1.35em; vertical-align: -0.28em; margin: 0 .04em; }
 .chat-inline-face .chat-colored-face { width: 100%; height: 100%; display: block; }
+
+
+/* Hearts and flowers retain the selected accent in both the composer and sent messages. */
+.chat-composer-symbol,
+.chat-inline-symbol {
+  display: inline;
+  color: inherit;
+  font-size: 1.25em;
+  line-height: 1;
+  vertical-align: -0.08em;
+}
+.chat-composer-symbol {
+  white-space: nowrap;
+}
