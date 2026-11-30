@@ -355,60 +355,71 @@ chatComposer.addEventListener('pointerdown', (event) => {
   chatComposerRange = range.cloneRange();
 }, { capture: true });
 
-// Handle deletion at either editable boundary around a non-editable emoji.
-// Mobile browsers can report the caret on either side of the ZWSP, so do not
-// depend on one exact text offset.
-chatComposer.addEventListener('keydown', (event) => {
-  if (event.key !== 'Backspace' && event.key !== 'Delete') return;
+// Treat every custom SVG emoji as one atomic character for deletion.
+// beforeinput covers mobile virtual keyboards more reliably than keydown.
+chatComposer.addEventListener('beforeinput', (event: InputEvent) => {
+  const backward = event.inputType === 'deleteContentBackward';
+  const forward = event.inputType === 'deleteContentForward';
+  if (!backward && !forward) return;
+
   const selection = window.getSelection();
   if (!selection || !selection.isCollapsed || selection.rangeCount === 0) return;
   const range = selection.getRangeAt(0);
-  if (range.startContainer.nodeType !== Node.TEXT_NODE) return;
-
-  const text = range.startContainer as Text;
+  const container = range.startContainer;
   const offset = range.startOffset;
-  const isBackspace = event.key === 'Backspace';
   const zwsp = '\u200B';
-  let token: HTMLElement | null = null;
-  let leftBoundary: Text | null = null;
-  let rightBoundary: Text | null = null;
-  let caretText: Text = text;
-  let caretOffset = offset;
-
   const isEmojiToken = (node: Node | null): node is HTMLElement =>
     node instanceof HTMLElement && Boolean(node.dataset.qface || node.dataset.qsymbol);
 
-  if (isBackspace) {
-    // Caret immediately after the emoji (some WebViews report offset 0 or 1).
-    if (isEmojiToken(text.previousSibling) && text.textContent?.startsWith(zwsp) && offset <= 1) {
-      token = text.previousSibling;
-      rightBoundary = text;
-      leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
-      caretText = text;
-      caretOffset = 0;
-    // Caret immediately before the emoji, after its leading ZWSP.
-    } else if (isEmojiToken(text.nextSibling) && text.textContent?.endsWith(zwsp) && offset >= text.length - 1) {
-      token = text.nextSibling;
-      leftBoundary = text;
-      rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
-      caretText = text;
-      caretOffset = Math.max(0, text.length - 1);
+  let token: HTMLElement | null = null;
+  let leftBoundary: Text | null = null;
+  let rightBoundary: Text | null = null;
+  let caretNode: Node = container;
+  let caretOffset = offset;
+
+  if (container.nodeType === Node.TEXT_NODE) {
+    const text = container as Text;
+    const previous = text.previousSibling;
+    const next = text.nextSibling;
+
+    if (backward) {
+      // Caret immediately after an emoji, with its trailing ZWSP boundary.
+      if (isEmojiToken(previous) && text.data.startsWith(zwsp) && offset <= 1) {
+        token = previous;
+        rightBoundary = text;
+        leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
+        caretNode = text;
+        caretOffset = 0;
+      } else if (text.data.startsWith(zwsp) && offset === 0
+        && isEmojiToken(previous)) {
+        token = previous;
+        rightBoundary = text;
+        leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
+        caretNode = text;
+        caretOffset = 0;
+      }
+    } else {
+      // Caret immediately before an emoji, with its leading ZWSP boundary.
+      if (isEmojiToken(next) && text.data.endsWith(zwsp) && offset >= text.length - 1) {
+        token = next;
+        leftBoundary = text;
+        rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
+        caretNode = text;
+        caretOffset = Math.max(0, text.length - 1);
+      }
     }
-  } else {
-    // Delete from immediately before an emoji.
-    if (isEmojiToken(text.nextSibling) && text.textContent?.endsWith(zwsp) && offset >= text.length - 1) {
-      token = text.nextSibling;
-      leftBoundary = text;
-      rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
-      caretText = text;
-      caretOffset = Math.max(0, text.length - 1);
-    // Delete from immediately after an emoji.
-    } else if (isEmojiToken(text.previousSibling) && text.textContent?.startsWith(zwsp) && offset <= 1) {
-      token = text.previousSibling;
-      rightBoundary = text;
+  } else if (container === chatComposer) {
+    // Some WebViews expose the caret as an element child offset instead of a text offset.
+    const before = container.childNodes[offset - 1] ?? null;
+    const after = container.childNodes[offset] ?? null;
+    if (backward && isEmojiToken(before)) {
+      token = before;
       leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
-      caretText = text;
-      caretOffset = 0;
+      rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
+    } else if (forward && isEmojiToken(after)) {
+      token = after;
+      leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
+      rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
     }
   }
 
@@ -417,16 +428,21 @@ chatComposer.addEventListener('keydown', (event) => {
   const parent = token.parentNode;
   token.remove();
 
-  // Remove only the invisible boundary characters; preserve all typed text.
-  if (leftBoundary?.parentNode === parent && leftBoundary.textContent?.endsWith(zwsp)) {
+  // Remove only the invisible boundary markers, never neighboring typed text.
+  if (leftBoundary?.parentNode === parent && leftBoundary.data.endsWith(zwsp)) {
     leftBoundary.deleteData(leftBoundary.length - 1, 1);
   }
-  if (rightBoundary?.parentNode === parent && rightBoundary.textContent?.startsWith(zwsp)) {
+  if (rightBoundary?.parentNode === parent && rightBoundary.data.startsWith(zwsp)) {
     rightBoundary.deleteData(0, 1);
   }
 
   const caret = document.createRange();
-  caret.setStart(caretText, Math.min(caretOffset, caretText.length));
+  if (caretNode.isConnected && chatComposer.contains(caretNode)) {
+    caret.setStart(caretNode, Math.min(caretOffset, caretNode.textContent?.length ?? 0));
+  } else {
+    caret.selectNodeContents(chatComposer);
+    caret.collapse(false);
+  }
   caret.collapse(true);
   selection.removeAllRanges();
   selection.addRange(caret);
