@@ -285,39 +285,40 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
-  // Convert legacy markers to Unicode first, then render the known symbols
-  // as Qubo artwork only in sent-message/reply presentation (never in the editor).
-  const legacy = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
-  const faceByMood: Record<string, string> = Object.fromEntries(chatFaceItems.map((item) => [item.mood, item.emoji]));
-  const plain = value.replace(legacy, (_match, _faceColor, mood, _symbolColor, symbolIndex) =>
-    mood ? (faceByMood[mood] ?? '') : (chatDecorativeItems[Number(symbolIndex)] ?? ''));
-  const symbols = [
-    ...chatFaceItems.map((item) => ({ value: item.emoji })),
-    ...chatDecorativeItems.map((value) => ({ value })),
-  ].sort((a, b) => b.value.length - a.value.length);
-  const matcher = new RegExp(symbols.map((item) => item.value).join('|'), 'gu');
+  // Legacy color markers retain the selected emoji-pack color after sending.
+  const legacy = /\\[\\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\\d+))\\]\\]/g;
+  const symbols = [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems]
+    .sort((a, b) => b.length - a.length);
+  const matcher = new RegExp(`\\[\\[(?:qface:(?:purple|blue|green|red):[a-z]+|qsymbol:(?:purple|blue|green|red):\\d+)\\]\\]|${symbols.map((item) => item.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')).join('|')}`, 'gu');
   let cursor = 0;
-  for (const match of plain.matchAll(matcher)) {
+  for (const match of value.matchAll(matcher)) {
     const index = match.index ?? 0;
-    if (index > cursor) target.append(document.createTextNode(plain.slice(cursor, index)));
+    if (index > cursor) target.append(document.createTextNode(value.slice(cursor, index)));
     const token = match[0];
-    const face = chatFaceItems.find((item) => item.emoji === token);
-    const symbolIndex = chatDecorativeItems.indexOf(token);
-    const artwork = face
-      ? makeChatFaceSvg(face.mood, 'purple')
-      : symbolIndex >= 0 ? makeChatDecorativeSvg(symbolIndex, 'purple') : null;
+    const old = legacy.exec(token);
+    legacy.lastIndex = 0;
+    let emoji = token;
+    let color = 'purple';
+    if (old) {
+      color = old[1] ?? old[3] ?? 'purple';
+      emoji = old[2]
+        ? (chatFaceItems.find((item) => item.mood === old[2])?.emoji ?? '')
+        : (chatDecorativeItems[Number(old[4])] ?? '');
+    }
+    const face = chatFaceItems.find((item) => item.emoji === emoji);
+    const symbolIndex = chatDecorativeItems.indexOf(emoji);
+    const artwork = face ? makeChatFaceSvg(face.mood, color)
+      : symbolIndex >= 0 ? makeChatDecorativeSvg(symbolIndex, color) : null;
     if (artwork) {
       artwork.classList.add('chat-message-emoji');
       artwork.setAttribute('role', 'img');
-      artwork.setAttribute('aria-label', token);
+      artwork.setAttribute('aria-label', emoji);
       artwork.style.cssText = 'display:inline-block;width:1.25em;height:1.25em;vertical-align:-0.28em;margin:0 .04em;';
       target.append(artwork);
-    } else {
-      target.append(document.createTextNode(token));
-    }
+    } else target.append(document.createTextNode(emoji));
     cursor = index + token.length;
   }
-  if (cursor < plain.length) target.append(document.createTextNode(plain.slice(cursor)));
+  if (cursor < value.length) target.append(document.createTextNode(value.slice(cursor)));
 }
 
 let chatComposerRange: Range | null = null;
@@ -385,8 +386,11 @@ function showChatEmojiColor(color: string) {
     }
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
-      // Insert a genuine Unicode character, not an SVG/PUA wrapper.
-      insertChatComposerNode(document.createTextNode(emoji));
+      // Keep Unicode visible in the editor and retain the selected pack color for sending.
+      const colored = document.createElement('span');
+      colored.dataset.chatEmojiColor = color;
+      colored.textContent = emoji;
+      insertChatComposerNode(colored);
     });;
     chatEmojiGrid.append(button);
   }
@@ -1496,7 +1500,20 @@ function showChatHidden(message: string) {
 }
 
 function getChatComposerText(input: HTMLElement): string {
-  return (input.innerText || input.textContent || '').replace(/\u200B/g, '').replace(/\r/g, '').trim();
+  const serialize = (node: Node): string => {
+    if (node instanceof HTMLElement && node.dataset.chatEmojiColor) {
+      const color = node.dataset.chatEmojiColor;
+      const token = node.textContent ?? '';
+      const face = chatFaceItems.find((item) => item.emoji === token);
+      const symbolIndex = chatDecorativeItems.indexOf(token);
+      if (face) return `[[qface:${color}:${face.mood}]]`;
+      if (symbolIndex >= 0) return `[[qsymbol:${color}:${symbolIndex}]]`;
+    }
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
+    if (node instanceof HTMLElement && node.tagName === 'BR') return '\\n';
+    return Array.from(node.childNodes).map(serialize).join('');
+  };
+  return serialize(input).replace(/\\u200B/g, '').replace(/\\r/g, '').trim();
 }
 
 function scrollChatToLatestMessage() {
