@@ -1395,50 +1395,6 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
 }
 
 
-/* Stage 630 / World 21: blue snowfall enters above the playfield and falls past its lower edge. */
-body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::before,
-body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after {
-  content: "";
-  position: fixed;
-  inset: -100vh 0 0;
-  z-index: 20;
-  pointer-events: none;
-  background-repeat: repeat;
-  will-change: transform;
-}
-body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::before {
-  opacity: .78;
-  background-image:
-    radial-gradient(3px 3px at 54px 84px, rgba(70, 169, 255, .96) 98%, transparent),
-    radial-gradient(2px 2px at 164px 164px, rgba(255, 112, 170, .96) 98%, transparent),
-    radial-gradient(2.5px 2.5px at 264px 44px, rgba(255, 224, 105, .98) 98%, transparent),
-    radial-gradient(1.5px 1.5px at 344px 220px, rgba(139, 255, 176, .96) 98%, transparent),
-    radial-gradient(2.5px 2.5px at 424px 112px, rgba(194, 145, 255, .98) 98%, transparent),
-    radial-gradient(2px 2px at 504px 34px, rgba(255, 151, 87, .98) 98%, transparent),
-    radial-gradient(3px 3px at 584px 202px, rgba(255, 255, 255, .98) 98%, transparent),
-    radial-gradient(2px 2px at 664px 92px, rgba(74, 238, 220, .98) 98%, transparent);
-  background-size: 300px 230px;
-  animation: qubo-stage630-snow 17s linear infinite;
-}
-body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after {
-  opacity: .58;
-  background-image:
-    radial-gradient(3px 3px at 54px 84px, rgba(70, 169, 255, .96) 98%, transparent),
-    radial-gradient(2px 2px at 164px 164px, rgba(126, 211, 255, .9) 98%, transparent),
-    radial-gradient(2.5px 2.5px at 264px 44px, rgba(43, 139, 232, .94) 98%, transparent);
-  background-size: 360px 290px;
-  animation: qubo-stage630-snow 25s linear infinite;
-}
-@keyframes qubo-stage630-snow {
-  from { transform: translate3d(0, -12vh, 0); }
-  to { transform: translate3d(22px, 100vh, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::before,
-  body:has(#game:not([hidden]))[data-qubo-backdrop="21"]::after { animation: none; }
-}
-
-
 /* Chat UI enhancements: grey own bubbles and purple reply quotes. */
 .chat-message.is-own {
   background: linear-gradient(145deg, rgba(72, 78, 84, .96), rgba(48, 54, 60, .96));
