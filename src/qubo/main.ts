@@ -334,12 +334,18 @@ chatComposer.addEventListener('pointerdown', (event) => {
   const token = event.target.closest<HTMLElement>('.chat-composer-face, .chat-composer-symbol');
   if (!token || !chatComposer.contains(token)) return;
 
+  // A native press on a non-editable emoji can make mobile WebViews collapse
+  // the contenteditable selection (and hide the keyboard). Own this gesture:
+  // cancel its default focus/selection behavior, then place the caret at the
+  // editable zero-width boundary after the token.
+  event.preventDefault();
+  chatComposer.focus({ preventScroll: true });
+
   const after = token.nextSibling;
   if (after?.nodeType === Node.TEXT_NODE) {
     const range = document.createRange();
     range.setStart(after, 0);
     range.collapse(true);
-    chatComposer.focus({ preventScroll: true });
     const selection = window.getSelection();
     if (selection) {
       selection.removeAllRanges();
@@ -347,9 +353,9 @@ chatComposer.addEventListener('pointerdown', (event) => {
     }
     chatComposerRange = range.cloneRange();
   } else {
-    // Older content without an editable boundary: focus the composer and let
-    // the browser place the caret at the nearest valid editing position.
-    chatComposer.focus({ preventScroll: true });
+    // Older content without an editable boundary: retain focus and use the
+    // nearest browser editing position.
+    saveChatComposerCaret();
   }
 });
 
