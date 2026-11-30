@@ -288,37 +288,45 @@ function appendChatRichText(target: HTMLElement, value: string) {
   const legacy = /\\[\\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\\d+))\\]\\]/g;
   const symbols = [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems]
     .sort((a, b) => b.length - a.length);
-  const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
-  const matcher = new RegExp(legacy.source + '|' + symbols.map(escapeRegex).join('|'), 'gu');
-  let cursor = 0;
-  for (const match of value.matchAll(matcher)) {
-    const index = match.index ?? 0;
-    if (index > cursor) target.append(document.createTextNode(value.slice(cursor, index)));
-    const token = match[0];
-    const tagged = legacy.exec(token);
-    legacy.lastIndex = 0;
-    let emoji = token;
-    let color = 'purple';
-    if (tagged) {
-      color = tagged[1] ?? tagged[3] ?? 'purple';
-      emoji = tagged[2]
-        ? (chatFaceItems.find((item) => item.mood === tagged[2])?.emoji ?? '')
-        : (chatDecorativeItems[Number(tagged[4])] ?? '');
-    }
+  const appendEmoji = (emoji: string, color: string) => {
     const face = chatFaceItems.find((item) => item.emoji === emoji);
     const symbolIndex = chatDecorativeItems.indexOf(emoji);
     const artwork = face ? makeChatFaceSvg(face.mood, color)
       : symbolIndex >= 0 ? makeChatDecorativeSvg(symbolIndex, color) : null;
-    if (artwork) {
-      artwork.classList.add('chat-message-emoji');
-      artwork.setAttribute('role', 'img');
-      artwork.setAttribute('aria-label', emoji);
-      artwork.style.cssText = 'display:inline-block;width:1.25em;height:1.25em;vertical-align:-0.28em;margin:0 .04em;';
-      target.append(artwork);
-    } else target.append(document.createTextNode(emoji));
-    cursor = index + token.length;
+    if (!artwork) { target.append(document.createTextNode(emoji)); return; }
+    artwork.classList.add('chat-message-emoji');
+    artwork.setAttribute('role', 'img');
+    artwork.setAttribute('aria-label', emoji);
+    artwork.style.cssText = 'display:inline-block;width:1.25em;height:1.25em;vertical-align:-0.28em;margin:0 .04em;';
+    target.append(artwork);
+  };
+  let cursor = 0;
+  let plain = '';
+  const flush = () => { if (plain) { target.append(document.createTextNode(plain)); plain = ''; } };
+  while (cursor < value.length) {
+    legacy.lastIndex = cursor;
+    const tagged = legacy.exec(value);
+    if (tagged && tagged.index === cursor) {
+      flush();
+      const color = tagged[1] ?? tagged[3] ?? 'purple';
+      const emoji = tagged[2]
+        ? (chatFaceItems.find((item) => item.mood === tagged[2])?.emoji ?? '')
+        : (chatDecorativeItems[Number(tagged[4])] ?? '');
+      if (emoji) appendEmoji(emoji, color);
+      cursor += tagged[0].length;
+      continue;
+    }
+    const emoji = symbols.find((item) => value.startsWith(item, cursor));
+    if (emoji) {
+      flush();
+      appendEmoji(emoji, 'purple');
+      cursor += emoji.length;
+    } else {
+      plain += value[cursor];
+      cursor++;
+    }
   }
-  if (cursor < value.length) target.append(document.createTextNode(value.slice(cursor)));
+  flush();
 }
 
 let chatComposerRange: Range | null = null;
