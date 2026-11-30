@@ -333,14 +333,12 @@ chatComposer.addEventListener('pointerdown', (event) => {
   if (!(event.target instanceof Element)) return;
   const token = event.target.closest<HTMLElement>('.chat-composer-face, .chat-composer-symbol');
   if (!token || !chatComposer.contains(token)) return;
-  const character = token.firstChild;
-  if (character?.nodeType !== Node.TEXT_NODE) return;
-
   event.preventDefault();
   const rect = token.getBoundingClientRect();
-  const offset = event.clientX >= rect.left + rect.width / 2 ? 1 : 0;
+  const after = event.clientX >= rect.left + rect.width / 2;
   const range = document.createRange();
-  range.setStart(character, offset);
+  range.setStartBefore(token);
+  if (after) range.setStartAfter(token);
   range.collapse(true);
   chatComposer.focus({ preventScroll: true });
   const selection = window.getSelection();
@@ -460,7 +458,7 @@ function showChatEmojiColor(color: string) {
         const token = document.createElement('span');
         token.className = 'chat-composer-face';
         token.dataset.qface = `${color}:${face.mood}`;
-        token.contentEditable = 'true';
+        token.contentEditable = 'false';
         token.append(document.createTextNode(String.fromCodePoint(0xE000 + chatFaceItems.indexOf(face))), makeChatFaceSvg(face.mood, color));
         insertChatComposerNode(token);
       } else {
