@@ -355,45 +355,78 @@ chatComposer.addEventListener('pointerdown', (event) => {
   chatComposerRange = range.cloneRange();
 }, { capture: true });
 
-// ZWSP boundaries make emoji positions editable, but native Backspace can
-// otherwise consume the invisible separator first. Remove the adjacent token
-// and its separator together so one press visibly deletes the emoji.
+// Handle deletion at either editable boundary around a non-editable emoji.
+// Mobile browsers can report the caret on either side of the ZWSP, so do not
+// depend on one exact text offset.
 chatComposer.addEventListener('keydown', (event) => {
   if (event.key !== 'Backspace' && event.key !== 'Delete') return;
   const selection = window.getSelection();
   if (!selection || !selection.isCollapsed || selection.rangeCount === 0) return;
   const range = selection.getRangeAt(0);
   if (range.startContainer.nodeType !== Node.TEXT_NODE) return;
+
   const text = range.startContainer as Text;
   const offset = range.startOffset;
   const isBackspace = event.key === 'Backspace';
-
+  const zwsp = '\u200B';
   let token: HTMLElement | null = null;
-  let separatorNode: Text | null = null;
-  if (isBackspace && offset === 0 && text.previousSibling instanceof HTMLElement
-    && (text.previousSibling.dataset.qface || text.previousSibling.dataset.qsymbol)) {
-    token = text.previousSibling;
-    if (token.previousSibling?.nodeType === Node.TEXT_NODE) separatorNode = token.previousSibling as Text;
-  } else if (!isBackspace && offset === text.length && text.nextSibling instanceof HTMLElement
-    && (text.nextSibling.dataset.qface || text.nextSibling.dataset.qsymbol)) {
-    token = text.nextSibling;
-    if (token.nextSibling?.nodeType === Node.TEXT_NODE) separatorNode = token.nextSibling as Text;
-  }
-  if (!token) return;
+  let leftBoundary: Text | null = null;
+  let rightBoundary: Text | null = null;
+  let caretText: Text = text;
+  let caretOffset = offset;
 
-  // Only intercept when the caret is at the ZWSP boundary next to the token.
-  if (isBackspace && (!text.textContent?.startsWith('\\u200B') || !separatorNode?.textContent?.endsWith('\\u200B'))) return;
-  if (!isBackspace && (!text.textContent?.endsWith('\\u200B') || !separatorNode?.textContent?.startsWith('\\u200B'))) return;
+  const isEmojiToken = (node: Node | null): node is HTMLElement =>
+    node instanceof HTMLElement && Boolean(node.dataset.qface || node.dataset.qsymbol);
+
+  if (isBackspace) {
+    // Caret immediately after the emoji (some WebViews report offset 0 or 1).
+    if (isEmojiToken(text.previousSibling) && text.textContent?.startsWith(zwsp) && offset <= 1) {
+      token = text.previousSibling;
+      rightBoundary = text;
+      leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
+      caretText = text;
+      caretOffset = 0;
+    // Caret immediately before the emoji, after its leading ZWSP.
+    } else if (isEmojiToken(text.nextSibling) && text.textContent?.endsWith(zwsp) && offset >= text.length - 1) {
+      token = text.nextSibling;
+      leftBoundary = text;
+      rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
+      caretText = text;
+      caretOffset = Math.max(0, text.length - 1);
+    }
+  } else {
+    // Delete from immediately before an emoji.
+    if (isEmojiToken(text.nextSibling) && text.textContent?.endsWith(zwsp) && offset >= text.length - 1) {
+      token = text.nextSibling;
+      leftBoundary = text;
+      rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
+      caretText = text;
+      caretOffset = Math.max(0, text.length - 1);
+    // Delete from immediately after an emoji.
+    } else if (isEmojiToken(text.previousSibling) && text.textContent?.startsWith(zwsp) && offset <= 1) {
+      token = text.previousSibling;
+      rightBoundary = text;
+      leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
+      caretText = text;
+      caretOffset = 0;
+    }
+  }
+
+  if (!token || !token.parentNode) return;
   event.preventDefault();
   const parent = token.parentNode;
-  if (!parent) return;
   token.remove();
-  if (separatorNode?.parentNode === parent) {
-    if (isBackspace) separatorNode.deleteData(separatorNode.length - 1, 1);
-    else separatorNode.deleteData(0, 1);
+
+  // Remove only the invisible boundary characters; preserve all typed text.
+  if (leftBoundary?.parentNode === parent && leftBoundary.textContent?.endsWith(zwsp)) {
+    leftBoundary.deleteData(leftBoundary.length - 1, 1);
   }
+  if (rightBoundary?.parentNode === parent && rightBoundary.textContent?.startsWith(zwsp)) {
+    rightBoundary.deleteData(0, 1);
+  }
+
   const caret = document.createRange();
-  caret.setStart(text, Math.min(offset, text.length));
+  caret.setStart(caretText, Math.min(caretOffset, caretText.length));
   caret.collapse(true);
   selection.removeAllRanges();
   selection.addRange(caret);
