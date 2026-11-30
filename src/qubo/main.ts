@@ -382,8 +382,8 @@ chatComposer.addEventListener('keydown', (event) => {
   if (!token) return;
 
   // Only intercept when the caret is at the ZWSP boundary next to the token.
-  if (isBackspace && (text.length !== 0 || !separatorNode?.textContent?.endsWith('\\u200B'))) return;
-  if (!isBackspace && (text.length !== 0 || !separatorNode?.textContent?.startsWith('\\u200B'))) return;
+  if (isBackspace && (!text.textContent?.startsWith('\\u200B') || !separatorNode?.textContent?.endsWith('\\u200B'))) return;
+  if (!isBackspace && (!text.textContent?.endsWith('\\u200B') || !separatorNode?.textContent?.startsWith('\\u200B'))) return;
   event.preventDefault();
   const parent = token.parentNode;
   if (!parent) return;
