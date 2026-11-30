@@ -326,37 +326,79 @@ chatComposer.addEventListener('mouseup', saveChatComposerCaret);
 chatComposer.addEventListener('input', saveChatComposerCaret);
 chatComposer.addEventListener('focus', saveChatComposerCaret);
 
-// A tap directly on a non-editable emoji token must still activate the editor
-// (and therefore the native keyboard), just like tapping ordinary text/blank space.
-// Put the caret at the editable zero-width boundary immediately after that token.
+// Tapping a non-editable emoji should place the caret on the side actually
+// touched, rather than always jumping after the token.
 chatComposer.addEventListener('pointerdown', (event) => {
   if (!(event.target instanceof Element)) return;
   const token = event.target.closest<HTMLElement>('.chat-composer-face, .chat-composer-symbol');
   if (!token || !chatComposer.contains(token)) return;
 
-  // A native press on a non-editable emoji can make mobile WebViews collapse
-  // the contenteditable selection (and hide the keyboard). Own this gesture:
-  // cancel its default focus/selection behavior, then place the caret at the
-  // editable zero-width boundary after the token.
   event.preventDefault();
-  chatComposer.focus({ preventScroll: true });
-
-  const after = token.nextSibling;
-  if (after?.nodeType === Node.TEXT_NODE) {
-    const range = document.createRange();
-    range.setStart(after, 0);
-    range.collapse(true);
-    const selection = window.getSelection();
-    if (selection) {
-      selection.removeAllRanges();
-      selection.addRange(range);
-    }
-    chatComposerRange = range.cloneRange();
-  } else {
-    // Older content without an editable boundary: retain focus and use the
-    // nearest browser editing position.
-    saveChatComposerCaret();
+  const rect = token.getBoundingClientRect();
+  const placeAfter = event.clientX >= rect.left + rect.width / 2;
+  const boundary = placeAfter ? token.nextSibling : token.previousSibling;
+  if (boundary?.nodeType !== Node.TEXT_NODE) {
+    chatComposer.focus({ preventScroll: true });
+    return;
   }
+
+  const text = boundary as Text;
+  const range = document.createRange();
+  range.setStart(text, placeAfter ? 0 : text.length);
+  range.collapse(true);
+  chatComposer.focus({ preventScroll: true });
+  const selection = window.getSelection();
+  if (selection) {
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  chatComposerRange = range.cloneRange();
+}, { capture: true });
+
+// ZWSP boundaries make emoji positions editable, but native Backspace can
+// otherwise consume the invisible separator first. Remove the adjacent token
+// and its separator together so one press visibly deletes the emoji.
+chatComposer.addEventListener('keydown', (event) => {
+  if (event.key !== 'Backspace' && event.key !== 'Delete') return;
+  const selection = window.getSelection();
+  if (!selection || !selection.isCollapsed || selection.rangeCount === 0) return;
+  const range = selection.getRangeAt(0);
+  if (range.startContainer.nodeType !== Node.TEXT_NODE) return;
+  const text = range.startContainer as Text;
+  const offset = range.startOffset;
+  const isBackspace = event.key === 'Backspace';
+
+  let token: HTMLElement | null = null;
+  let separatorNode: Text | null = null;
+  if (isBackspace && offset === 0 && text.previousSibling instanceof HTMLElement
+    && (text.previousSibling.dataset.qface || text.previousSibling.dataset.qsymbol)) {
+    token = text.previousSibling;
+    if (token.previousSibling?.nodeType === Node.TEXT_NODE) separatorNode = token.previousSibling as Text;
+  } else if (!isBackspace && offset === text.length && text.nextSibling instanceof HTMLElement
+    && (text.nextSibling.dataset.qface || text.nextSibling.dataset.qsymbol)) {
+    token = text.nextSibling;
+    if (token.nextSibling?.nodeType === Node.TEXT_NODE) separatorNode = token.nextSibling as Text;
+  }
+  if (!token) return;
+
+  // Only intercept when the caret is at the ZWSP boundary next to the token.
+  if (isBackspace && (text.length !== 0 || !separatorNode?.textContent?.endsWith('\\u200B'))) return;
+  if (!isBackspace && (text.length !== 0 || !separatorNode?.textContent?.startsWith('\\u200B'))) return;
+  event.preventDefault();
+  const parent = token.parentNode;
+  if (!parent) return;
+  token.remove();
+  if (separatorNode?.parentNode === parent) {
+    if (isBackspace) separatorNode.deleteData(separatorNode.length - 1, 1);
+    else separatorNode.deleteData(0, 1);
+  }
+  const caret = document.createRange();
+  caret.setStart(text, Math.min(offset, text.length));
+  caret.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(caret);
+  chatComposerRange = caret.cloneRange();
+  chatComposer.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
 function insertChatComposerNode(node: Node) {
