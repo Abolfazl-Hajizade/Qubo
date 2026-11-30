@@ -1345,7 +1345,8 @@ function setChatReplyTarget(message: ChatMessage | null) {
   if (!message) return;
   const label = document.createElement('span');
   label.className = 'chat-reply-preview-text';
-  label.textContent = `Replying to ${message.display_name}: ${message.message}`;
+  label.append(document.createTextNode(`Replying to ${message.display_name}: `));
+  appendChatRichText(label, message.message);
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.className = 'chat-reply-cancel';
