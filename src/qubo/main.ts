@@ -386,7 +386,7 @@ function showChatEmojiColor(color: string) {
   });
 }
 // Keep picker taps (including color tabs) from opening the mobile keyboard.
-// Remember the caret first, then blur the composer before the button receives focus.
+// Blur the composer before the button receives focus to keep the mobile keyboard closed.
 $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
   if (event.target instanceof Element && event.target.closest('button')) {
     event.preventDefault();
@@ -1214,7 +1214,7 @@ function setChatReplyTarget(message: ChatMessage | null) {
     selection.removeAllRanges();
     selection.addRange(range);
   }
-  chatComposerRange = range.cloneRange();
+  // Selection is applied directly; no detached range is retained.
 }
 
 function renderChatMessages(messages: ChatMessage[]) {
