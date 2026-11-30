@@ -384,14 +384,18 @@ chatComposer.addEventListener('beforeinput', (event: InputEvent) => {
       caretParent = token.parentNode;
       caretIndex = caretParent ? Array.prototype.indexOf.call(caretParent.childNodes, token) : 0;
     }
-  } else if (range.startContainer === chatComposer) {
+  } else if (range.startContainer.nodeType === Node.ELEMENT_NODE) {
+    // The browser may place the caret in a generated inner block (for example
+    // after a line break), so inspect the actual caret container, not only the
+    // composer root.
+    const parent = range.startContainer;
     const adjacent = backward
-      ? chatComposer.childNodes[range.startOffset - 1]
-      : chatComposer.childNodes[range.startOffset];
+      ? parent.childNodes[range.startOffset - 1]
+      : parent.childNodes[range.startOffset];
     if (isEmojiToken(adjacent)) {
       token = adjacent;
-      caretParent = chatComposer;
-      caretIndex = Array.prototype.indexOf.call(chatComposer.childNodes, token);
+      caretParent = parent;
+      caretIndex = range.startOffset - (backward ? 1 : 0);
     }
   }
 
@@ -467,7 +471,7 @@ function showChatEmojiColor(color: string) {
           const token = document.createElement('span');
           token.className = 'chat-composer-symbol';
           token.dataset.qsymbol = `${color}:${symbolIndex}`;
-          token.contentEditable = 'true';
+          token.contentEditable = 'false';
           token.append(document.createTextNode(String.fromCodePoint(0xE100 + symbolIndex)), makeChatDecorativeSvg(symbolIndex, color));
           insertChatComposerNode(token);
         } else {
