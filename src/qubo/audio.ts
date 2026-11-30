@@ -31,7 +31,11 @@ function bindAudioControls() {
     return;
   }
   const syncToggle = () => {
-    toggle.textContent = enabled ? 'Cube spin sound on' : 'Cube spin sound off';
+    toggle.innerHTML = enabled
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a9 9 0 0 1 0 11"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="m17 9 5 6m0-6-5 6"/></svg>';
+    toggle.setAttribute('aria-label', enabled ? 'Turn cube spin sound off' : 'Turn cube spin sound on');
+    toggle.setAttribute('title', enabled ? 'Cube spin sound on' : 'Cube spin sound off');
     toggle.setAttribute('aria-pressed', String(enabled));
   };
   try { enabled = localStorage.getItem('qubo.sound.enabled') === '1'; } catch { enabled = false; }
