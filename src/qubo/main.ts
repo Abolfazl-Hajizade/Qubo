@@ -326,25 +326,21 @@ chatComposer.addEventListener('mouseup', saveChatComposerCaret);
 chatComposer.addEventListener('input', saveChatComposerCaret);
 chatComposer.addEventListener('focus', saveChatComposerCaret);
 
-// Tapping a non-editable emoji should place the caret on the side actually
-// touched, rather than always jumping after the token.
+// Each custom emoji contains one real text character (U+FFFC) inside its
+// styled span. Place the caret before or after that character when the user
+// taps either side of the artwork.
 chatComposer.addEventListener('pointerdown', (event) => {
   if (!(event.target instanceof Element)) return;
   const token = event.target.closest<HTMLElement>('.chat-composer-face, .chat-composer-symbol');
   if (!token || !chatComposer.contains(token)) return;
+  const character = token.firstChild;
+  if (character?.nodeType !== Node.TEXT_NODE) return;
 
   event.preventDefault();
   const rect = token.getBoundingClientRect();
-  const placeAfter = event.clientX >= rect.left + rect.width / 2;
-  const boundary = placeAfter ? token.nextSibling : token.previousSibling;
-  if (boundary?.nodeType !== Node.TEXT_NODE) {
-    chatComposer.focus({ preventScroll: true });
-    return;
-  }
-
-  const text = boundary as Text;
+  const offset = event.clientX >= rect.left + rect.width / 2 ? 1 : 0;
   const range = document.createRange();
-  range.setStart(text, placeAfter ? 0 : text.length);
+  range.setStart(character, offset);
   range.collapse(true);
   chatComposer.focus({ preventScroll: true });
   const selection = window.getSelection();
@@ -355,8 +351,8 @@ chatComposer.addEventListener('pointerdown', (event) => {
   chatComposerRange = range.cloneRange();
 }, { capture: true });
 
-// Treat every custom SVG emoji as one atomic character for deletion.
-// beforeinput covers mobile virtual keyboards more reliably than keydown.
+// Delete the one-character text token and its SVG wrapper as a single unit.
+// This uses the actual text offset, not fragile zero-width sibling markers.
 chatComposer.addEventListener('beforeinput', (event: InputEvent) => {
   const backward = event.inputType === 'deleteContentBackward';
   const forward = event.inputType === 'deleteContentForward';
@@ -365,84 +361,48 @@ chatComposer.addEventListener('beforeinput', (event: InputEvent) => {
   const selection = window.getSelection();
   if (!selection || !selection.isCollapsed || selection.rangeCount === 0) return;
   const range = selection.getRangeAt(0);
-  const container = range.startContainer;
-  const offset = range.startOffset;
-  const zwsp = '\u200B';
   const isEmojiToken = (node: Node | null): node is HTMLElement =>
     node instanceof HTMLElement && Boolean(node.dataset.qface || node.dataset.qsymbol);
 
   let token: HTMLElement | null = null;
-  let leftBoundary: Text | null = null;
-  let rightBoundary: Text | null = null;
-  let caretNode: Node = container;
-  let caretOffset = offset;
+  let caretParent: Node | null = null;
+  let caretIndex = 0;
 
-  if (container.nodeType === Node.TEXT_NODE) {
-    const text = container as Text;
-    const previous = text.previousSibling;
-    const next = text.nextSibling;
-
-    if (backward) {
-      // Caret immediately after an emoji, with its trailing ZWSP boundary.
-      if (isEmojiToken(previous) && text.data.startsWith(zwsp) && offset <= 1) {
-        token = previous;
-        rightBoundary = text;
-        leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
-        caretNode = text;
-        caretOffset = 0;
-      } else if (text.data.startsWith(zwsp) && offset === 0
-        && isEmojiToken(previous)) {
-        token = previous;
-        rightBoundary = text;
-        leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
-        caretNode = text;
-        caretOffset = 0;
+  if (range.startContainer.nodeType === Node.TEXT_NODE) {
+    const text = range.startContainer as Text;
+    const owner = text.parentElement;
+    if (isEmojiToken(owner) && text.data === '\uFFFC') {
+      if ((backward && range.startOffset === 1) || (forward && range.startOffset === 0)) {
+        token = owner;
+        caretParent = token.parentNode;
+        caretIndex = caretParent ? Array.prototype.indexOf.call(caretParent.childNodes, token) : 0;
       }
-    } else {
-      // Caret immediately before an emoji, with its leading ZWSP boundary.
-      if (isEmojiToken(next) && text.data.endsWith(zwsp) && offset >= text.length - 1) {
-        token = next;
-        leftBoundary = text;
-        rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
-        caretNode = text;
-        caretOffset = Math.max(0, text.length - 1);
-      }
+    } else if (backward && range.startOffset === 0 && isEmojiToken(text.previousSibling)) {
+      token = text.previousSibling;
+      caretParent = token.parentNode;
+      caretIndex = caretParent ? Array.prototype.indexOf.call(caretParent.childNodes, token) : 0;
+    } else if (forward && range.startOffset === text.length && isEmojiToken(text.nextSibling)) {
+      token = text.nextSibling;
+      caretParent = token.parentNode;
+      caretIndex = caretParent ? Array.prototype.indexOf.call(caretParent.childNodes, token) : 0;
     }
-  } else if (container === chatComposer) {
-    // Some WebViews expose the caret as an element child offset instead of a text offset.
-    const before = container.childNodes[offset - 1] ?? null;
-    const after = container.childNodes[offset] ?? null;
-    if (backward && isEmojiToken(before)) {
-      token = before;
-      leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
-      rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
-    } else if (forward && isEmojiToken(after)) {
-      token = after;
-      leftBoundary = token.previousSibling?.nodeType === Node.TEXT_NODE ? token.previousSibling as Text : null;
-      rightBoundary = token.nextSibling?.nodeType === Node.TEXT_NODE ? token.nextSibling as Text : null;
+  } else if (range.startContainer === chatComposer) {
+    const adjacent = backward
+      ? chatComposer.childNodes[range.startOffset - 1]
+      : chatComposer.childNodes[range.startOffset];
+    if (isEmojiToken(adjacent)) {
+      token = adjacent;
+      caretParent = chatComposer;
+      caretIndex = Array.prototype.indexOf.call(chatComposer.childNodes, token);
     }
   }
 
-  if (!token || !token.parentNode) return;
+  if (!token || !caretParent || !token.parentNode) return;
   event.preventDefault();
-  const parent = token.parentNode;
   token.remove();
 
-  // Remove only the invisible boundary markers, never neighboring typed text.
-  if (leftBoundary?.parentNode === parent && leftBoundary.data.endsWith(zwsp)) {
-    leftBoundary.deleteData(leftBoundary.length - 1, 1);
-  }
-  if (rightBoundary?.parentNode === parent && rightBoundary.data.startsWith(zwsp)) {
-    rightBoundary.deleteData(0, 1);
-  }
-
   const caret = document.createRange();
-  if (caretNode.isConnected && chatComposer.contains(caretNode)) {
-    caret.setStart(caretNode, Math.min(caretOffset, caretNode.textContent?.length ?? 0));
-  } else {
-    caret.selectNodeContents(chatComposer);
-    caret.collapse(false);
-  }
+  caret.setStart(caretParent, Math.min(caretIndex, caretParent.childNodes.length));
   caret.collapse(true);
   selection.removeAllRanges();
   selection.addRange(caret);
@@ -468,19 +428,8 @@ function insertChatComposerNode(node: Node) {
   }
 
   range.deleteContents();
-  if (node instanceof HTMLElement && (node.dataset.qface || node.dataset.qsymbol)) {
-    // Editable zero-width boundaries on both sides let mobile browsers place
-    // the caret before, after, or between adjacent non-editable emoji tokens.
-    const before = document.createTextNode('\u200B');
-    const after = document.createTextNode('\u200B');
-    range.insertNode(node);
-    node.parentNode?.insertBefore(before, node);
-    node.parentNode?.insertBefore(after, node.nextSibling);
-    range.setStart(after, 0);
-  } else {
-    range.insertNode(node);
-    range.setStartAfter(node);
-  }
+  range.insertNode(node);
+  range.setStartAfter(node);
   range.collapse(true);
   chatComposerRange = range.cloneRange();
 
@@ -511,8 +460,8 @@ function showChatEmojiColor(color: string) {
         const token = document.createElement('span');
         token.className = 'chat-composer-face';
         token.dataset.qface = `${color}:${face.mood}`;
-        token.contentEditable = 'false';
-        token.append(makeChatFaceSvg(face.mood, color));
+        token.contentEditable = 'true';
+        token.append(document.createTextNode('\uFFFC'), makeChatFaceSvg(face.mood, color));
         insertChatComposerNode(token);
       } else {
         const symbolIndex = chatDecorativeItems.indexOf(emoji);
@@ -520,8 +469,8 @@ function showChatEmojiColor(color: string) {
           const token = document.createElement('span');
           token.className = 'chat-composer-symbol';
           token.dataset.qsymbol = `${color}:${symbolIndex}`;
-          token.contentEditable = 'false';
-          token.append(makeChatDecorativeSvg(symbolIndex, color));
+          token.contentEditable = 'true';
+          token.append(document.createTextNode('\uFFFC'), makeChatDecorativeSvg(symbolIndex, color));
           insertChatComposerNode(token);
         } else {
           insertChatComposerNode(document.createTextNode(emoji));
