@@ -330,18 +330,60 @@ function appendChatRichText(target: HTMLElement, value: string) {
   flush();
 }
 
-// The composer inserts picker tokens directly, avoiding stale mobile WebView ranges.
-// Keep selection state local to each reply action.
+let chatComposerRange: Range | null = null;
+
+function saveChatComposerCaret() {
+  // Ignore selection changes caused by tapping the external emoji controls.
+  // Only refresh the saved caret while the editable field itself owns focus.
+  if (document.activeElement !== chatComposer) return;
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return;
+  const range = selection.getRangeAt(0);
+  if (chatComposer.contains(range.startContainer) && chatComposer.contains(range.endContainer)) {
+    chatComposerRange = range.cloneRange();
+  }
+}
+
+document.addEventListener('selectionchange', saveChatComposerCaret);
+chatComposer.addEventListener('keyup', saveChatComposerCaret);
+chatComposer.addEventListener('mouseup', saveChatComposerCaret);
+chatComposer.addEventListener('input', saveChatComposerCaret);
+chatComposer.addEventListener('focus', saveChatComposerCaret);
 
 // Custom emoji use stable one-character Unicode Private Use Area tokens.
 // Their SVG is presentation-only; the editable content itself is text.
 // Faces occupy U+E000 onward and decorative symbols U+E100 onward.
+
+function insertChatComposerNode(node: Node) {
+  const selection = window.getSelection();
+  let range: Range;
+  if (selection && selection.rangeCount > 0
+    && chatComposer.contains(selection.getRangeAt(0).startContainer)
+    && chatComposer.contains(selection.getRangeAt(0).endContainer)) {
+    range = selection.getRangeAt(0);
+  } else if (chatComposerRange
+    && chatComposer.contains(chatComposerRange.startContainer)
+    && chatComposer.contains(chatComposerRange.endContainer)) {
+    range = chatComposerRange;
+  } else {
+    range = document.createRange();
+    range.selectNodeContents(chatComposer);
+    range.collapse(false);
+  }
+  range.deleteContents();
+  range.insertNode(node);
+  range.setStartAfter(node);
+  range.collapse(true);
+  chatComposerRange = range.cloneRange();
+  chatComposer.dispatchEvent(new Event('input', { bubbles: true }));
+}
 
 function showChatEmojiColor(color: string) {
   chatEmojiGrid.replaceChildren();
   for (const emoji of chatEmojiSets[color] ?? []) {
     const button = document.createElement('button');
     button.type = 'button';
+    button.tabIndex = -1;
     button.className = 'chat-emoji-choice';
     button.dataset.emojiColor = color;
     const face = chatFaceItems.find((item) => item.emoji === emoji);
@@ -353,53 +395,83 @@ function showChatEmojiColor(color: string) {
     }
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
-      const input = chatComposer;
-      // Append picker items without manipulating a saved Selection/Range. Some
-      // mobile WebViews invalidate detached ranges while switching picker tabs,
-      // which can leave the contenteditable chat unresponsive.
-      if (face) {
-        const token = document.createElement('span');
-        token.className = 'chat-composer-face';
-        token.dataset.qface = `${color}:${face.mood}`;
-        token.contentEditable = 'false';
-        token.append(makeChatFaceSvg(face.mood, color));
-        input.append(token);
-      } else {
-        const symbolIndex = chatDecorativeItems.indexOf(emoji);
-        if (symbolIndex >= 0) {
-          const token = document.createElement('span');
-          token.className = 'chat-composer-symbol';
-          token.dataset.qsymbol = `${color}:${symbolIndex}`;
-          token.contentEditable = 'false';
-          token.append(makeChatDecorativeSvg(symbolIndex, color));
-          input.append(token);
-        } else {
-          input.append(document.createTextNode(emoji));
-        }
-      }
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.blur();
-    });
+      // Keep Unicode visible in the editor and retain the selected pack color for sending.
+      const colored = document.createElement('span');
+      colored.dataset.chatEmojiColor = color;
+      colored.textContent = emoji;
+      insertChatComposerNode(colored);
+    });;
     chatEmojiGrid.append(button);
   }
   document.querySelectorAll<HTMLButtonElement>('.chat-emoji-tab').forEach((tab) => {
     tab.classList.toggle('is-active', tab.dataset.emojiColor === color);
   });
 }
-// Keep picker taps (including color tabs) from opening the mobile keyboard.
-// Blur the composer before the button receives focus to keep the mobile keyboard closed.
-$('chat-emoji-picker').addEventListener('pointerdown', (event) => {
-  if (event.target instanceof Element && event.target.closest('button')) {
-    event.preventDefault();
-    if (document.activeElement === chatComposer) chatComposer.blur();
-  }
-});
+// Emoji controls are deliberately removed from the native focus order.
+// Cancel their pointer/mouse default focus behavior before it reaches a button;
+// this must not call focus() or blur() on the editable field.
+const chatEmojiPicker = $('chat-emoji-picker');
+const keepChatKeyboardState = (event: Event) => {
+  if (!(event.target instanceof Element) || !event.target.closest('button')) return;
+  if (document.activeElement === chatComposer) saveChatComposerCaret();
+  event.preventDefault();
+};
+chatEmojiPicker.addEventListener('pointerdown', keepChatKeyboardState, { capture: true });
+chatEmojiPicker.addEventListener('mousedown', keepChatKeyboardState, { capture: true });
 
-chatEmojiToggle.addEventListener('click', () => {
-  const opening = chatEmojiPanel.hidden;
-  chatEmojiPanel.hidden = !opening;
-  chatEmojiToggle.setAttribute('aria-expanded', String(opening));
-  if (opening) showChatEmojiColor('purple');
+function setChatComposerMode(showEmojiPicker: boolean) {
+  chatEmojiPanel.hidden = !showEmojiPicker;
+  chatEmojiToggle.setAttribute('aria-expanded', String(showEmojiPicker));
+  chatEmojiToggle.setAttribute('aria-label', 'Open emoji pack');
+  if (showEmojiPicker) {
+    // Do not blur or focus the composer: keep the native keyboard exactly as-is.
+    showChatEmojiColor('purple');
+  } else {
+  }
+}
+// Prevent the native button press from stealing focus from the composer.
+// Capture early so mobile WebViews cannot blur the editor before the click handler runs.
+const preserveChatKeyboardOnEmojiButton = (event: Event) => {
+  event.preventDefault();
+};
+chatEmojiToggle.tabIndex = -1;
+chatEmojiToggle.addEventListener('pointerdown', preserveChatKeyboardOnEmojiButton, { capture: true });
+chatEmojiToggle.addEventListener('mousedown', preserveChatKeyboardOnEmojiButton, { capture: true });
+
+// Some mobile WebViews deliver the legacy touch sequence differently from
+// Pointer Events. When the editor owns focus, cancel the native touch default
+// and perform the toggle on touchend so the OS keyboard never loses editor focus.
+let chatEmojiTouchClickSuppressed = false;
+chatEmojiToggle.addEventListener('touchstart', (event: TouchEvent) => {
+  if (event.touches.length !== 1) return;
+  if (document.activeElement === chatComposer) saveChatComposerCaret();
+  chatEmojiTouchClickSuppressed = true;
+  event.preventDefault();
+}, { capture: true, passive: false });
+chatEmojiToggle.addEventListener('touchend', (event: TouchEvent) => {
+  if (!chatEmojiTouchClickSuppressed) return;
+  event.preventDefault();
+  setChatComposerMode(Boolean(chatEmojiPanel.hidden));
+  // Ignore a compatibility click if this WebView emits one after touchend.
+  window.setTimeout(() => { chatEmojiTouchClickSuppressed = false; }, 700);
+}, { capture: true, passive: false });
+chatEmojiToggle.addEventListener('touchcancel', () => {
+  chatEmojiTouchClickSuppressed = false;
+}, { capture: true });
+chatEmojiToggle.addEventListener('click', (event) => {
+  if (chatEmojiTouchClickSuppressed) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+  setChatComposerMode(Boolean(chatEmojiPanel.hidden));
+});
+chatComposer.addEventListener('focus', () => {
+  if (!chatEmojiPanel.hidden) {
+    chatEmojiPanel.hidden = true;
+    chatEmojiToggle.setAttribute('aria-expanded', 'false');
+    chatEmojiToggle.setAttribute('aria-label', 'Open emoji pack');
+  }
 });
 document.querySelectorAll<HTMLButtonElement>('.chat-emoji-tab').forEach((tab) => {
   tab.addEventListener('click', () => showChatEmojiColor(tab.dataset.emojiColor ?? 'purple'));
@@ -408,8 +480,8 @@ document.addEventListener('click', (event) => {
   if (!(event.target instanceof Node) || $('chat-emoji-picker').contains(event.target)) return;
   chatEmojiPanel.hidden = true;
   chatEmojiToggle.setAttribute('aria-expanded', 'false');
+  chatEmojiToggle.setAttribute('aria-label', 'Open emoji pack');
 });
-
 
 startUnreadChatPolling();
 window.addEventListener('pageshow', () => { void refreshChatUnread(); });
@@ -1215,7 +1287,7 @@ function setChatReplyTarget(message: ChatMessage | null) {
     selection.removeAllRanges();
     selection.addRange(range);
   }
-  // Selection is applied directly; no detached range is retained.
+  chatComposerRange = range.cloneRange();
 }
 
 function renderChatMessages(messages: ChatMessage[]) {
