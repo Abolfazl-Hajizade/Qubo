@@ -31,7 +31,7 @@ function bindAudioControls() {
     return;
   }
   const syncToggle = () => {
-    toggle.textContent = enabled ? '♫ Spin sound on' : '♫ Spin sound off';
+    toggle.textContent = enabled ? 'Cube spin sound on' : 'Cube spin sound off';
     toggle.setAttribute('aria-pressed', String(enabled));
   };
   try { enabled = localStorage.getItem('qubo.sound.enabled') === '1'; } catch { enabled = false; }
