@@ -326,9 +326,9 @@ chatComposer.addEventListener('mouseup', saveChatComposerCaret);
 chatComposer.addEventListener('input', saveChatComposerCaret);
 chatComposer.addEventListener('focus', saveChatComposerCaret);
 
-// Each custom emoji contains one real text character (U+FFFC) inside its
-// styled span. Place the caret before or after that character when the user
-// taps either side of the artwork.
+// Custom emoji use stable one-character Unicode Private Use Area tokens.
+// Their SVG is presentation-only; the editable content itself is text.
+// Faces occupy U+E000 onward and decorative symbols U+E100 onward.
 chatComposer.addEventListener('pointerdown', (event) => {
   if (!(event.target instanceof Element)) return;
   const token = event.target.closest<HTMLElement>('.chat-composer-face, .chat-composer-symbol');
@@ -371,7 +371,7 @@ chatComposer.addEventListener('beforeinput', (event: InputEvent) => {
   if (range.startContainer.nodeType === Node.TEXT_NODE) {
     const text = range.startContainer as Text;
     const owner = text.parentElement;
-    if (isEmojiToken(owner) && text.data === '\uFFFC') {
+    if (isEmojiToken(owner) && text.data.length === 1 && /^[\uE000-\uE10A]$/.test(text.data)) {
       if ((backward && range.startOffset === 1) || (forward && range.startOffset === 0)) {
         token = owner;
         caretParent = token.parentNode;
@@ -461,7 +461,7 @@ function showChatEmojiColor(color: string) {
         token.className = 'chat-composer-face';
         token.dataset.qface = `${color}:${face.mood}`;
         token.contentEditable = 'true';
-        token.append(document.createTextNode('\uFFFC'), makeChatFaceSvg(face.mood, color));
+        token.append(document.createTextNode(String.fromCodePoint(0xE000 + chatFaceItems.indexOf(face))), makeChatFaceSvg(face.mood, color));
         insertChatComposerNode(token);
       } else {
         const symbolIndex = chatDecorativeItems.indexOf(emoji);
@@ -470,7 +470,7 @@ function showChatEmojiColor(color: string) {
           token.className = 'chat-composer-symbol';
           token.dataset.qsymbol = `${color}:${symbolIndex}`;
           token.contentEditable = 'true';
-          token.append(document.createTextNode('\uFFFC'), makeChatDecorativeSvg(symbolIndex, color));
+          token.append(document.createTextNode(String.fromCodePoint(0xE100 + symbolIndex)), makeChatDecorativeSvg(symbolIndex, color));
           insertChatComposerNode(token);
         } else {
           insertChatComposerNode(document.createTextNode(emoji));
