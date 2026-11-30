@@ -285,7 +285,7 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
-  const legacy = /\\[\\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\\d+))\\]\\]/g;
+  const legacy = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
   const symbols = [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems]
     .sort((a, b) => b.length - a.length);
   const appendEmoji = (emoji: string, color: string) => {
