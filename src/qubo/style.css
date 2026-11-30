@@ -1402,13 +1402,15 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="29"] #game .board-frame {
   stroke-linejoin: round;
 }
 
-/* Stage 630 / World 21: purple, green and grey outer backdrop and game frame. */
+/* Stage 630 / World 21: mirror the purple-green-grey blend at the bottom edge too. */
 body:has(#game:not([hidden]))[data-qubo-backdrop="21"] {
   background-color: #62656f !important;
   background-image:
     radial-gradient(ellipse at 18% 14%, rgba(139, 91, 178, .72) 0%, transparent 46%),
     radial-gradient(ellipse at 82% 42%, rgba(73, 139, 104, .66) 0%, transparent 48%),
-    linear-gradient(180deg, #493b65 0%, #456b58 52%, #73777d 100%) !important;
+    radial-gradient(ellipse at 18% 88%, rgba(139, 91, 178, .72) 0%, transparent 46%),
+    radial-gradient(ellipse at 82% 76%, rgba(73, 139, 104, .66) 0%, transparent 48%),
+    linear-gradient(180deg, #493b65 0%, #456b58 34%, #73777d 50%, #456b58 66%, #493b65 100%) !important;
   background-attachment: fixed;
 }
 body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
