@@ -1621,7 +1621,7 @@ function drawBackdrop(index: number, time: number) {
     ['#080d2b', '#383b83', '#d2a8f2'], // cosmology
     ['#333052', '#777ba7', '#d8d9f4'], // dreams
     ['#111b38', '#45466e', '#d7b77e'], // time
-    ['#9b587f', '#e9a0c1', '#f8d4e4'], // pink sky behind red-orange canyon
+    ['#493b65', '#456b58', '#73777d'], // purple, green and grey sky matching the outer game frame
     ['#101e40', '#3e6598', '#b5d9f4'], // consciousness
     ['#25334a', '#778ba0', '#e9c994'], // freedom
     ['#193b58', '#746a83', '#d8c6a1'], // balance
