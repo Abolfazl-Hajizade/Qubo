@@ -286,27 +286,57 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
-  const pattern = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
-  let cursor = 0; let match: RegExpExecArray | null;
-  while ((match = pattern.exec(value))) {
-    target.append(document.createTextNode(value.slice(cursor, match.index)));
-    if (match[1] && match[2]) {
-      const holder = document.createElement('span'); holder.className = 'chat-inline-face';
-      holder.append(makeChatFaceSvg(match[2], match[1])); target.append(holder);
-    } else if (match[3] && match[4]) {
-      const symbol = chatDecorativeItems[Number(match[4])];
-      if (symbol) {
-        const holder = document.createElement('span');
-        holder.className = 'chat-inline-symbol';
-        holder.style.color = chatFaceColors[match[3]] ?? chatFaceColors.purple;
-        holder.append(makeChatDecorativeSvg(Number(match[4]), match[3]));
-        target.append(holder);
-      }
+  const legacy = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
+  const symbols = [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems]
+    .sort((a, b) => b.length - a.length);
+  const appendEmoji = (emoji: string, color: string) => {
+    const face = chatFaceItems.find((item) => item.emoji === emoji);
+    const symbolIndex = chatDecorativeItems.indexOf(emoji);
+    const artwork = face ? makeChatFaceSvg(face.mood, color)
+      : symbolIndex >= 0 ? makeChatDecorativeSvg(symbolIndex, color) : null;
+    if (!artwork) { target.append(document.createTextNode(emoji)); return; }
+    artwork.classList.add('chat-message-emoji');
+    artwork.setAttribute('role', 'img');
+    artwork.setAttribute('aria-label', emoji);
+    artwork.style.cssText = 'display:inline-block;width:1.25em;height:1.25em;vertical-align:-0.28em;margin:0 .04em;';
+    target.append(artwork);
+  };
+  let cursor = 0;
+  let plain = '';
+  const flush = () => { if (plain) { target.append(document.createTextNode(plain)); plain = ''; } };
+  while (cursor < value.length) {
+    legacy.lastIndex = cursor;
+    const tagged = legacy.exec(value);
+    if (tagged && tagged.index === cursor) {
+      flush();
+      const color = tagged[1] ?? tagged[3] ?? 'purple';
+      const emoji = tagged[2]
+        ? (chatFaceItems.find((item) => item.mood === tagged[2])?.emoji ?? '')
+        : (chatDecorativeItems[Number(tagged[4])] ?? '');
+      if (emoji) appendEmoji(emoji, color);
+      cursor += tagged[0].length;
+      continue;
     }
-    cursor = pattern.lastIndex;
+    const emoji = symbols.find((item) => value.startsWith(item, cursor));
+    if (emoji) {
+      flush();
+      appendEmoji(emoji, 'purple');
+      cursor += emoji.length;
+    } else {
+      plain += value[cursor];
+      cursor++;
+    }
   }
-  target.append(document.createTextNode(value.slice(cursor)));
+  flush();
 }
+
+// The composer inserts picker tokens directly, avoiding stale mobile WebView ranges.
+// Keep selection state local to each reply action.
+
+// Custom emoji use stable one-character Unicode Private Use Area tokens.
+// Their SVG is presentation-only; the editable content itself is text.
+// Faces occupy U+E000 onward and decorative symbols U+E100 onward.
+
 function showChatEmojiColor(color: string) {
   chatEmojiGrid.replaceChildren();
   for (const emoji of chatEmojiSets[color] ?? []) {
@@ -357,7 +387,7 @@ function showChatEmojiColor(color: string) {
   });
 }
 // Keep picker taps (including color tabs) from opening the mobile keyboard.
-// Remember the caret first, then blur the composer before the button receives focus.
+// Blur the composer before the button receives focus to keep the mobile keyboard closed.
 $('chat-emoji-picker').addEventListener('pointerdown', (event) => {
   if (event.target instanceof Element && event.target.closest('button')) {
     event.preventDefault();
@@ -1164,7 +1194,8 @@ function setChatReplyTarget(message: ChatMessage | null) {
   if (!message) return;
   const label = document.createElement('span');
   label.className = 'chat-reply-preview-text';
-  label.textContent = `Replying to ${message.display_name}: ${message.message}`;
+  label.append(document.createTextNode(`Replying to ${message.display_name}: `));
+  appendChatRichText(label, message.message);
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.className = 'chat-reply-cancel';
@@ -1172,7 +1203,19 @@ function setChatReplyTarget(message: ChatMessage | null) {
   cancel.setAttribute('aria-label', 'Cancel reply');
   cancel.addEventListener('click', () => setChatReplyTarget(null));
   preview.append(label, cancel);
-  ($('chat-input') as HTMLDivElement).focus();
+
+  // Reply is an explicit request to start composing, so focus the editor and
+  // place the caret at the end to open the native mobile keyboard.
+  const range = document.createRange();
+  range.selectNodeContents(chatComposer);
+  range.collapse(false);
+  chatComposer.focus();
+  const selection = window.getSelection();
+  if (selection) {
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  // Selection is applied directly; no detached range is retained.
 }
 
 function renderChatMessages(messages: ChatMessage[]) {
@@ -1316,13 +1359,29 @@ function showChatHidden(message: string) {
 
 function getChatComposerText(input: HTMLElement): string {
   const serialize = (node: Node): string => {
-    if (node instanceof HTMLElement && node.dataset.qface) return `[[qface:${node.dataset.qface}]]`;
-    if (node instanceof HTMLElement && node.dataset.qsymbol) return `[[qsymbol:${node.dataset.qsymbol}]]`;
+    if (node instanceof HTMLElement && node.dataset.chatEmojiColor) {
+      const color = node.dataset.chatEmojiColor;
+      const token = node.textContent ?? '';
+      const face = chatFaceItems.find((item) => item.emoji === token);
+      const symbolIndex = chatDecorativeItems.indexOf(token);
+      if (face) return `[[qface:${color}:${face.mood}]]`;
+      if (symbolIndex >= 0) return `[[qsymbol:${color}:${symbolIndex}]]`;
+    }
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
-    if (node instanceof HTMLBRElement) return '\n';
+    if (node instanceof HTMLElement && node.tagName === 'BR') return '\\n';
     return Array.from(node.childNodes).map(serialize).join('');
   };
-  return Array.from(input.childNodes).map(serialize).join('').trim();
+  return serialize(input).replace(/\u200B/g, '').replace(/\r/g, '').trim();
+}
+
+function scrollChatToLatestMessage() {
+  const list = $('chat-messages');
+  // Wait for the refreshed message list and its layout before scrolling.
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      list.scrollTop = list.scrollHeight;
+    });
+  });
 }
 
 async function sendChatMessage(event: SubmitEvent) {
@@ -1353,6 +1412,7 @@ async function sendChatMessage(event: SubmitEvent) {
     chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
+    scrollChatToLatestMessage();
     input.blur();
   } catch (error) {
     $('chat-status').textContent = error instanceof Error ? error.message : 'ارسال پیام ناموفق بود.';
