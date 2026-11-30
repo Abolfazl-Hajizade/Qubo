@@ -285,26 +285,26 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
-  const legacy = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
-  const faceByMood: Record<string, string> = Object.fromEntries(chatFaceItems.map((item) => [item.mood, item.emoji]));
-  const tagged = new Map<string, string>();
-  let markerIndex = 0;
-  const plain = value.replace(legacy, (_match, faceColor, mood, symbolColor, symbolIndex) => {
-    const token = mood ? (faceByMood[mood] ?? '') : (chatDecorativeItems[Number(symbolIndex)] ?? '');
-    const key = String.fromCharCode(0xE800 + markerIndex++);
-    tagged.set(key, faceColor ?? symbolColor ?? 'purple');
-    return key + token;
-  });
-  const symbols = [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems].sort((a, b) => b.length - a.length);
-  const matcher = new RegExp('[\\uE800-\\uEFFF]|' + symbols.join('|'), 'gu');
+  const legacy = /\\[\\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\\d+))\\]\\]/g;
+  const symbols = [...chatFaceItems.map((item) => item.emoji), ...chatDecorativeItems]
+    .sort((a, b) => b.length - a.length);
+  const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
+  const matcher = new RegExp(legacy.source + '|' + symbols.map(escapeRegex).join('|'), 'gu');
   let cursor = 0;
-  for (const match of plain.matchAll(matcher)) {
+  for (const match of value.matchAll(matcher)) {
     const index = match.index ?? 0;
-    if (index > cursor) target.append(document.createTextNode(plain.slice(cursor, index)));
+    if (index > cursor) target.append(document.createTextNode(value.slice(cursor, index)));
     const token = match[0];
-    const isTagged = tagged.has(token);
-    const emoji = isTagged ? (plain.slice(index + 1).match(new RegExp('^(?:' + symbols.join('|') + ')','u'))?.[0] ?? '') : token;
-    const color = isTagged ? tagged.get(token)! : 'purple';
+    const tagged = legacy.exec(token);
+    legacy.lastIndex = 0;
+    let emoji = token;
+    let color = 'purple';
+    if (tagged) {
+      color = tagged[1] ?? tagged[3] ?? 'purple';
+      emoji = tagged[2]
+        ? (chatFaceItems.find((item) => item.mood === tagged[2])?.emoji ?? '')
+        : (chatDecorativeItems[Number(tagged[4])] ?? '');
+    }
     const face = chatFaceItems.find((item) => item.emoji === emoji);
     const symbolIndex = chatDecorativeItems.indexOf(emoji);
     const artwork = face ? makeChatFaceSvg(face.mood, color)
@@ -315,10 +315,10 @@ function appendChatRichText(target: HTMLElement, value: string) {
       artwork.setAttribute('aria-label', emoji);
       artwork.style.cssText = 'display:inline-block;width:1.25em;height:1.25em;vertical-align:-0.28em;margin:0 .04em;';
       target.append(artwork);
-    } else target.append(document.createTextNode(token));
-    cursor = index + token.length + (isTagged ? emoji.length : 0);
+    } else target.append(document.createTextNode(emoji));
+    cursor = index + token.length;
   }
-  if (cursor < plain.length) target.append(document.createTextNode(plain.slice(cursor)));
+  if (cursor < value.length) target.append(document.createTextNode(value.slice(cursor)));
 }
 
 let chatComposerRange: Range | null = null;
