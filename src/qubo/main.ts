@@ -285,12 +285,39 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
-  // Render legacy custom-emoji markers as real Unicode characters.
-  const legacy = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
+  // Convert legacy markers to Unicode first, then render the known symbols
+  // as Qubo artwork only in sent-message/reply presentation (never in the editor).
+  const legacy = /\\[\\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\\d+))\\]\\]/g;
   const faceByMood: Record<string, string> = Object.fromEntries(chatFaceItems.map((item) => [item.mood, item.emoji]));
   const plain = value.replace(legacy, (_match, _faceColor, mood, _symbolColor, symbolIndex) =>
     mood ? (faceByMood[mood] ?? '') : (chatDecorativeItems[Number(symbolIndex)] ?? ''));
-  target.append(document.createTextNode(plain));
+  const symbols = [
+    ...chatFaceItems.map((item) => ({ value: item.emoji, mood: item.mood })),
+    ...chatDecorativeItems.map((value, index) => ({ value, index })),
+  ].sort((a, b) => b.value.length - a.value.length);
+  const matcher = new RegExp(symbols.map((item) => item.value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')).join('|'), 'gu');
+  let cursor = 0;
+  for (const match of plain.matchAll(matcher)) {
+    const index = match.index ?? 0;
+    if (index > cursor) target.append(document.createTextNode(plain.slice(cursor, index)));
+    const token = match[0];
+    const face = chatFaceItems.find((item) => item.emoji === token);
+    const symbolIndex = chatDecorativeItems.indexOf(token);
+    const artwork = face
+      ? makeChatFaceSvg(face.mood, 'purple')
+      : symbolIndex >= 0 ? makeChatDecorativeSvg(symbolIndex, 'purple') : null;
+    if (artwork) {
+      artwork.classList.add('chat-message-emoji');
+      artwork.setAttribute('role', 'img');
+      artwork.setAttribute('aria-label', token);
+      artwork.style.cssText = 'display:inline-block;width:1.25em;height:1.25em;vertical-align:-0.28em;margin:0 .04em;';
+      target.append(artwork);
+    } else {
+      target.append(document.createTextNode(token));
+    }
+    cursor = index + token.length;
+  }
+  if (cursor < plain.length) target.append(document.createTextNode(plain.slice(cursor)));
 }
 
 let chatComposerRange: Range | null = null;
