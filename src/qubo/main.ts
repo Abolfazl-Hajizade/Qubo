@@ -354,30 +354,6 @@ chatComposer.addEventListener('focus', saveChatComposerCaret);
 // Their SVG is presentation-only; the editable content itself is text.
 // Faces occupy U+E000 onward and decorative symbols U+E100 onward.
 
-function insertChatComposerNode(node: Node) {
-  const selection = window.getSelection();
-  let range: Range;
-  if (selection && selection.rangeCount > 0
-    && chatComposer.contains(selection.getRangeAt(0).startContainer)
-    && chatComposer.contains(selection.getRangeAt(0).endContainer)) {
-    range = selection.getRangeAt(0);
-  } else if (chatComposerRange
-    && chatComposer.contains(chatComposerRange.startContainer)
-    && chatComposer.contains(chatComposerRange.endContainer)) {
-    range = chatComposerRange;
-  } else {
-    range = document.createRange();
-    range.selectNodeContents(chatComposer);
-    range.collapse(false);
-  }
-  range.deleteContents();
-  range.insertNode(node);
-  range.setStartAfter(node);
-  range.collapse(true);
-  chatComposerRange = range.cloneRange();
-  chatComposer.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
 function showChatEmojiColor(color: string) {
   chatEmojiGrid.replaceChildren();
   for (const emoji of chatEmojiSets[color] ?? []) {
@@ -1453,6 +1429,7 @@ async function sendChatMessage(event: SubmitEvent) {
     chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
+    scrollChatToLatestMessage();
     input.blur();
   } catch (error) {
     $('chat-status').textContent = error instanceof Error ? error.message : 'ارسال پیام ناموفق بود.';
