@@ -1329,6 +1329,10 @@ function renderChatMessages(messages: ChatMessage[]) {
       quote.type = 'button';
       quote.className = 'chat-reply-quote';
       quote.append(document.createTextNode('↪ '));
+      const replyAuthor = document.createElement('strong');
+      replyAuthor.className = 'chat-reply-quote-author';
+      replyAuthor.textContent = `${message.reply_to_display_name}: `;
+      quote.append(replyAuthor);
       appendChatRichText(quote, message.reply_to_message ?? '');
       quote.setAttribute('aria-label', `Reply to ${message.reply_to_display_name}: ${message.reply_to_message}`);
       quote.addEventListener('click', () => {
