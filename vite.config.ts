@@ -63,22 +63,6 @@ function gameFilesModule(): Plugin {
 }
 
 
-function quboMusicFilesModule(): Plugin {
-  const id = 'virtual:qubo-music-files';
-  return {
-    name: 'qubo-music-files-module',
-    resolveId: (source) => (source === id ? `\\0${id}` : undefined),
-    load(source) {
-      if (source !== `\\0${id}`) return undefined;
-      // Discover MP3 tracks at build time, so newly added tracks join the random playlist automatically.
-      const tracks = readdirSync('public/qubo/audio')
-        .filter((file) => file.toLowerCase().endsWith('.mp3'))
-        .sort((a, b) => a.localeCompare(b))
-        .map((file) => `/qubo/audio/${file}`);
-      return `export default ${JSON.stringify(tracks)};`;
-    },
-  };
-}
 
 export default defineConfig({
   // The installed version, which the Android app compares against the latest GitHub release.
@@ -91,7 +75,6 @@ export default defineConfig({
   },
   plugins: [
     collectGameFiles(),
-    quboMusicFilesModule(),
     VitePWA({
       registerType: 'autoUpdate',
       strategies: 'injectManifest',
