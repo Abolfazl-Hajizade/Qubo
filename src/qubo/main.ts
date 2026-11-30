@@ -330,25 +330,7 @@ function appendChatRichText(target: HTMLElement, value: string) {
   flush();
 }
 
-let chatComposerRange: Range | null = null;
-
-function saveChatComposerCaret() {
-  // Ignore selection changes caused by tapping the external emoji controls.
-  // Only refresh the saved caret while the editable field itself owns focus.
-  if (document.activeElement !== chatComposer) return;
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return;
-  const range = selection.getRangeAt(0);
-  if (chatComposer.contains(range.startContainer) && chatComposer.contains(range.endContainer)) {
-    chatComposerRange = range.cloneRange();
-  }
-}
-
-document.addEventListener('selectionchange', saveChatComposerCaret);
-chatComposer.addEventListener('keyup', saveChatComposerCaret);
-chatComposer.addEventListener('mouseup', saveChatComposerCaret);
-chatComposer.addEventListener('input', saveChatComposerCaret);
-chatComposer.addEventListener('focus', saveChatComposerCaret);
+// The composer inserts picker tokens directly, avoiding stale mobile WebView ranges.
 
 // Custom emoji use stable one-character Unicode Private Use Area tokens.
 // Their SVG is presentation-only; the editable content itself is text.
