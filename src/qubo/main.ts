@@ -1433,6 +1433,19 @@ function setChatReplyTarget(message: ChatMessage | null) {
   cancel.setAttribute('aria-label', 'Cancel reply');
   cancel.addEventListener('click', () => setChatReplyTarget(null));
   preview.append(label, cancel);
+
+  // Reply is an explicit request to start composing, so focus the editor and
+  // place the caret at the end to open the native mobile keyboard.
+  const range = document.createRange();
+  range.selectNodeContents(chatComposer);
+  range.collapse(false);
+  chatComposer.focus();
+  const selection = window.getSelection();
+  if (selection) {
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  chatComposerRange = range.cloneRange();
 }
 
 function renderChatMessages(messages: ChatMessage[]) {
@@ -1585,6 +1598,16 @@ function getChatComposerText(input: HTMLElement): string {
   return Array.from(input.childNodes).map(serialize).join('').trim();
 }
 
+function scrollChatToLatestMessage() {
+  const list = $('chat-messages');
+  // Wait for the refreshed message list and its layout before scrolling.
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      list.scrollTop = list.scrollHeight;
+    });
+  });
+}
+
 async function sendChatMessage(event: SubmitEvent) {
   event.preventDefault();
   const input = $('chat-input') as HTMLDivElement;
@@ -1613,6 +1636,7 @@ async function sendChatMessage(event: SubmitEvent) {
     chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
+    scrollChatToLatestMessage();
     return;
   }
   if (!initData) return;
@@ -1637,6 +1661,7 @@ async function sendChatMessage(event: SubmitEvent) {
     chatForm.classList.remove('has-message');
     setChatReplyTarget(null);
     await refreshChat();
+    scrollChatToLatestMessage();
   } catch (error) {
     $('chat-status').textContent = error instanceof Error ? error.message : 'ارسال پیام ناموفق بود.';
   } finally {
