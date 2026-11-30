@@ -285,27 +285,14 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
   return svg;
 }
 function appendChatRichText(target: HTMLElement, value: string) {
-  const pattern = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
-  let cursor = 0; let match: RegExpExecArray | null;
-  while ((match = pattern.exec(value))) {
-    target.append(document.createTextNode(value.slice(cursor, match.index)));
-    if (match[1] && match[2]) {
-      const holder = document.createElement('span'); holder.className = 'chat-inline-face';
-      holder.append(makeChatFaceSvg(match[2], match[1])); target.append(holder);
-    } else if (match[3] && match[4]) {
-      const symbol = chatDecorativeItems[Number(match[4])];
-      if (symbol) {
-        const holder = document.createElement('span');
-        holder.className = 'chat-inline-symbol';
-        holder.style.color = chatFaceColors[match[3]] ?? chatFaceColors.purple;
-        holder.append(makeChatDecorativeSvg(Number(match[4]), match[3]));
-        target.append(holder);
-      }
-    }
-    cursor = pattern.lastIndex;
-  }
-  target.append(document.createTextNode(value.slice(cursor)));
+  // Render legacy custom-emoji markers as real Unicode characters.
+  const legacy = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
+  const faceByMood: Record<string, string> = Object.fromEntries(chatFaceItems.map((item) => [item.mood, item.emoji]));
+  const plain = value.replace(legacy, (_match, _faceColor, mood, _symbolColor, symbolIndex) =>
+    mood ? (faceByMood[mood] ?? '') : (chatDecorativeItems[Number(symbolIndex)] ?? ''));
+  target.append(document.createTextNode(plain));
 }
+
 let chatComposerRange: Range | null = null;
 
 function saveChatComposerCaret() {
@@ -329,88 +316,6 @@ chatComposer.addEventListener('focus', saveChatComposerCaret);
 // Custom emoji use stable one-character Unicode Private Use Area tokens.
 // Their SVG is presentation-only; the editable content itself is text.
 // Faces occupy U+E000 onward and decorative symbols U+E100 onward.
-chatComposer.addEventListener('pointerdown', (event) => {
-  if (!(event.target instanceof Element)) return;
-  const token = event.target.closest<HTMLElement>('.chat-composer-face, .chat-composer-symbol');
-  if (!token || !chatComposer.contains(token)) return;
-  event.preventDefault();
-  const rect = token.getBoundingClientRect();
-  const after = event.clientX >= rect.left + rect.width / 2;
-  const range = document.createRange();
-  range.setStartBefore(token);
-  if (after) range.setStartAfter(token);
-  range.collapse(true);
-  chatComposer.focus({ preventScroll: true });
-  const selection = window.getSelection();
-  if (selection) {
-    selection.removeAllRanges();
-    selection.addRange(range);
-  }
-  chatComposerRange = range.cloneRange();
-}, { capture: true });
-
-// Delete the one-character text token and its SVG wrapper as a single unit.
-// This uses the actual text offset, not fragile zero-width sibling markers.
-chatComposer.addEventListener('beforeinput', (event: InputEvent) => {
-  const backward = event.inputType === 'deleteContentBackward';
-  const forward = event.inputType === 'deleteContentForward';
-  if (!backward && !forward) return;
-
-  const selection = window.getSelection();
-  if (!selection || !selection.isCollapsed || selection.rangeCount === 0) return;
-  const range = selection.getRangeAt(0);
-  const isEmojiToken = (node: Node | null): node is HTMLElement =>
-    node instanceof HTMLElement && Boolean(node.dataset.qface || node.dataset.qsymbol);
-
-  let token: HTMLElement | null = null;
-  let caretParent: Node | null = null;
-  let caretIndex = 0;
-
-  if (range.startContainer.nodeType === Node.TEXT_NODE) {
-    const text = range.startContainer as Text;
-    const owner = text.parentElement;
-    if (isEmojiToken(owner) && text.data.length === 1 && /^[\uE000-\uE10A]$/.test(text.data)) {
-      if ((backward && range.startOffset === 1) || (forward && range.startOffset === 0)) {
-        token = owner;
-        caretParent = token.parentNode;
-        caretIndex = caretParent ? Array.prototype.indexOf.call(caretParent.childNodes, token) : 0;
-      }
-    } else if (backward && range.startOffset === 0 && isEmojiToken(text.previousSibling)) {
-      token = text.previousSibling;
-      caretParent = token.parentNode;
-      caretIndex = caretParent ? Array.prototype.indexOf.call(caretParent.childNodes, token) : 0;
-    } else if (forward && range.startOffset === text.length && isEmojiToken(text.nextSibling)) {
-      token = text.nextSibling;
-      caretParent = token.parentNode;
-      caretIndex = caretParent ? Array.prototype.indexOf.call(caretParent.childNodes, token) : 0;
-    }
-  } else if (range.startContainer.nodeType === Node.ELEMENT_NODE) {
-    // The browser may place the caret in a generated inner block (for example
-    // after a line break), so inspect the actual caret container, not only the
-    // composer root.
-    const parent = range.startContainer;
-    const adjacent = backward
-      ? parent.childNodes[range.startOffset - 1]
-      : parent.childNodes[range.startOffset];
-    if (isEmojiToken(adjacent)) {
-      token = adjacent;
-      caretParent = parent;
-      caretIndex = range.startOffset - (backward ? 1 : 0);
-    }
-  }
-
-  if (!token || !caretParent || !token.parentNode) return;
-  event.preventDefault();
-  token.remove();
-
-  const caret = document.createRange();
-  caret.setStart(caretParent, Math.min(caretIndex, caretParent.childNodes.length));
-  caret.collapse(true);
-  selection.removeAllRanges();
-  selection.addRange(caret);
-  chatComposerRange = caret.cloneRange();
-  chatComposer.dispatchEvent(new Event('input', { bubbles: true }));
-});
 
 function insertChatComposerNode(node: Node) {
   const selection = window.getSelection();
@@ -428,16 +333,11 @@ function insertChatComposerNode(node: Node) {
     range.selectNodeContents(chatComposer);
     range.collapse(false);
   }
-
   range.deleteContents();
   range.insertNode(node);
   range.setStartAfter(node);
   range.collapse(true);
   chatComposerRange = range.cloneRange();
-
-  // Do not programmatically restore or move the document selection here.
-  // The live caret follows DOM edits naturally; a saved (inactive) range is used
-  // only for insertion and must not focus the editor or summon the system keyboard.
   chatComposer.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
@@ -458,28 +358,9 @@ function showChatEmojiColor(color: string) {
     }
     button.setAttribute('aria-label', emoji);
     button.addEventListener('click', () => {
-      if (face) {
-        const token = document.createElement('span');
-        token.className = 'chat-composer-face';
-        token.dataset.qface = `${color}:${face.mood}`;
-        token.contentEditable = 'false';
-        token.append(document.createTextNode(String.fromCodePoint(0xE000 + chatFaceItems.indexOf(face))), makeChatFaceSvg(face.mood, color));
-        insertChatComposerNode(token);
-      } else {
-        const symbolIndex = chatDecorativeItems.indexOf(emoji);
-        if (symbolIndex >= 0) {
-          const token = document.createElement('span');
-          token.className = 'chat-composer-symbol';
-          token.dataset.qsymbol = `${color}:${symbolIndex}`;
-          token.contentEditable = 'false';
-          token.append(document.createTextNode(String.fromCodePoint(0xE100 + symbolIndex)), makeChatDecorativeSvg(symbolIndex, color));
-          insertChatComposerNode(token);
-        } else {
-          insertChatComposerNode(document.createTextNode(emoji));
-        }
-      }
-      // Restore the caret after the inserted item without forcing the keyboard open.
-    });
+      // Insert a genuine Unicode character, not an SVG/PUA wrapper.
+      insertChatComposerNode(document.createTextNode(emoji));
+    });;
     chatEmojiGrid.append(button);
   }
   document.querySelectorAll<HTMLButtonElement>('.chat-emoji-tab').forEach((tab) => {
@@ -1588,14 +1469,7 @@ function showChatHidden(message: string) {
 }
 
 function getChatComposerText(input: HTMLElement): string {
-  const serialize = (node: Node): string => {
-    if (node instanceof HTMLElement && node.dataset.qface) return `[[qface:${node.dataset.qface}]]`;
-    if (node instanceof HTMLElement && node.dataset.qsymbol) return `[[qsymbol:${node.dataset.qsymbol}]]`;
-    if (node.nodeType === Node.TEXT_NODE) return (node.textContent ?? '').replace(/\u200B/g, '');
-    if (node instanceof HTMLBRElement) return '\n';
-    return Array.from(node.childNodes).map(serialize).join('');
-  };
-  return Array.from(input.childNodes).map(serialize).join('').trim();
+  return (input.innerText || input.textContent || '').replace(/\u200B/g, '').replace(/\r/g, '').trim();
 }
 
 function scrollChatToLatestMessage() {
