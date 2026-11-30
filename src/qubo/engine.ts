@@ -145,7 +145,9 @@ export function launch(w: World, options: LaunchOptions = {}) {
   // ordinary landings in the rear half of the platform.
   const quickRearCornerHop = !options.skipRearCornerHop && !w.rescueLandingCooldown && fromScroll &&
     w.offset <= -w.towers[w.landed].w * 0.4;
-  const quickFrontCornerHop = fromScroll &&
+  // The 0.35s front-corner quick hop applies only to regular towers.
+  // Rounded towers keep their own rolling/launch behavior without this shortcut.
+  const quickFrontCornerHop = fromScroll && !w.towers[w.landed].isRound &&
     w.landingAge <= 0.35 &&
     w.offset >= w.towers[w.landed].w * 0.2;
   const inPlace = (w.phase === 'drop' && w.rescueAvailable) || quickRearCornerHop;
