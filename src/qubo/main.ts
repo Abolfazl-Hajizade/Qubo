@@ -735,7 +735,7 @@ function loop(now: number) {
     if (nextBackdrop !== backdropIndex) {
       previousBackdropIndex = backdropIndex;
       backdropIndex = nextBackdrop;
-          backdropTransitionAge = 0;
+      backdropTransitionAge = 0;
     }
     if (backdropTransitionAge < 1) backdropTransitionAge = Math.min(1, backdropTransitionAge + simulatedDelta / 1.1);
     if (world.over && !was) finish();
