@@ -287,15 +287,15 @@ function makeChatFaceSvg(mood: string, color: string): SVGSVGElement {
 function appendChatRichText(target: HTMLElement, value: string) {
   // Convert legacy markers to Unicode first, then render the known symbols
   // as Qubo artwork only in sent-message/reply presentation (never in the editor).
-  const legacy = /\\[\\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\\d+))\\]\\]/g;
+  const legacy = /\[\[(?:qface:(purple|blue|green|red):([a-z]+)|qsymbol:(purple|blue|green|red):(\d+))\]\]/g;
   const faceByMood: Record<string, string> = Object.fromEntries(chatFaceItems.map((item) => [item.mood, item.emoji]));
   const plain = value.replace(legacy, (_match, _faceColor, mood, _symbolColor, symbolIndex) =>
     mood ? (faceByMood[mood] ?? '') : (chatDecorativeItems[Number(symbolIndex)] ?? ''));
   const symbols = [
-    ...chatFaceItems.map((item) => ({ value: item.emoji, mood: item.mood })),
-    ...chatDecorativeItems.map((value, index) => ({ value, index })),
+    ...chatFaceItems.map((item) => ({ value: item.emoji })),
+    ...chatDecorativeItems.map((value) => ({ value })),
   ].sort((a, b) => b.value.length - a.value.length);
-  const matcher = new RegExp(symbols.map((item) => item.value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')).join('|'), 'gu');
+  const matcher = new RegExp(symbols.map((item) => item.value).join('|'), 'gu');
   let cursor = 0;
   for (const match of plain.matchAll(matcher)) {
     const index = match.index ?? 0;
