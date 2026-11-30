@@ -331,6 +331,7 @@ function appendChatRichText(target: HTMLElement, value: string) {
 }
 
 // The composer inserts picker tokens directly, avoiding stale mobile WebView ranges.
+// Keep selection state local to each reply action.
 
 // Custom emoji use stable one-character Unicode Private Use Area tokens.
 // Their SVG is presentation-only; the editable content itself is text.
