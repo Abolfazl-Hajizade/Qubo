@@ -79,6 +79,19 @@ const backdropChoices = [
   ['Neon', ['#080d2b', '#34316f', '#e04d9c']],
   ['Rose', ['#542c45', '#ad587d', '#f1b3c8']],
   ['Ice', ['#142e50', '#6fa9d1', '#e0f5ff']],
+  ['Aurora', ['#082d3b', '#147b78', '#b0f0d0']],
+  ['Cherry', ['#3d1428', '#a52e55', '#ffb0a8']],
+  ['Golden', ['#493018', '#b77b32', '#ffe0a0']],
+  ['Midnight', ['#080d20', '#202d55', '#687bb5']],
+  ['Mint', ['#16443d', '#65ad91', '#d5f3c7']],
+  ['Candy', ['#642d70', '#d66cae', '#ffc5d9']],
+  ['Arctic', ['#1b3d5a', '#8cc8e8', '#f1ffff']],
+  ['Volcano', ['#29151b', '#a33c2c', '#ffad52']],
+  ['Sakura', ['#633b58', '#d88ca7', '#ffe0e4']],
+  ['Desert', ['#68452c', '#c69a62', '#f5dfb2']],
+  ['Emerald', ['#092d28', '#16805b', '#a5e6a1']],
+  ['Galaxy', ['#17113d', '#5542a0', '#dc8de8']],
+  ['Silver', ['#343d4a', '#8997a8', '#e1e7ed']],
 ] as const;
 let selectedBackdrop = 0;
 try {
@@ -129,6 +142,17 @@ function renderSkinGallery() {
     skinGalleryGrid.append(card);
   });
 }
+function syncOuterBackdrop() {
+  if (selectedBackdrop === 0) {
+    document.body.classList.remove('qubo-custom-backdrop-active');
+    return;
+  }
+  const colors = backdropChoices[selectedBackdrop][1];
+  document.body.style.setProperty('--qubo-outer-gradient', `linear-gradient(180deg, ${colors[0]} 0%, ${colors[1]} 62%, ${colors[2]} 100%)`);
+  document.body.style.setProperty('--qubo-frame-glow', `0 0 0 1px ${colors[1]}99, 0 0 24px ${colors[1]}88, 0 0 36px ${colors[2]}55`);
+  document.body.classList.add('qubo-custom-backdrop-active');
+}
+
 function renderBackgroundGallery() {
   skinGalleryBackgroundGrid.replaceChildren();
   backdropChoices.forEach(([name, colors], id) => {
@@ -149,6 +173,7 @@ function renderBackgroundGallery() {
     card.addEventListener('click', () => {
       selectedBackdrop = id;
       try { localStorage.setItem('qubo.custom-backdrop', String(id)); } catch { /* optional preference */ }
+      syncOuterBackdrop();
       renderBackgroundGallery();
       draw();
     });
@@ -1727,6 +1752,7 @@ function draw() {
 /** Twenty-six animated worlds, changing every thirty points with a soft crossfade. */
 function drawWeatherBackground() {
   const time = performance.now() / 1000;
+  syncOuterBackdrop();
   // Keep the page area behind the score/header in sync with the active canvas world.
   document.body.dataset.quboBackdrop = String(backdropIndex);
   if (backdropTransitionAge >= 1) {
