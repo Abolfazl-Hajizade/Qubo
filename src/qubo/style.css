@@ -1934,11 +1934,11 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
   place-items: center;
   width: 58px;
   height: 58px;
-  border: 2px solid rgba(255,255,255,.7);
-  border-radius: 15px;
-  background: linear-gradient(145deg, hsl(var(--skin-hue) 82% 76%), hsl(calc(var(--skin-hue) + 35) 74% 40%) 58%, hsl(calc(var(--skin-hue) + 55) 65% 24%));
-  box-shadow: inset 0 2px 7px rgba(255,255,255,.28), 0 4px 10px rgba(0,0,0,.18);
-  font-size: 29px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 14px;
+  background: #05090e;
+  box-shadow: inset 0 2px 8px rgba(255,255,255,.06), 0 4px 10px rgba(0,0,0,.18);
+  font-size: 32px;
   line-height: 1;
 }
 .skin-card-name {
