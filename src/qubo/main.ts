@@ -2355,34 +2355,51 @@ function drawTower(w: number, len: number, isRound = false) {
     ctx.moveTo(-w / 2, e); ctx.lineTo(w / 2, e);
     flip = !flip;
   }
-  ctx.lineWidth = 8;
   const customThemeTower = best >= 700 && (selectedWorldTheme === 3 || selectedWorldTheme === 7);
   if (customThemeTower) {
-    // Black tower structure with a vivid pink halo for strong contrast in both custom themes.
-    ctx.strokeStyle = '#050308';
+    // Draw a solid pink under-stroke first so the halo is always visible, then the black tower lines.
+    ctx.save();
+    ctx.strokeStyle = '#ff168f';
+    ctx.lineWidth = 16;
     ctx.shadowColor = '#ff168f';
-    ctx.shadowBlur = 22;
-  } else if (world.score >= 800) {
-    ctx.strokeStyle = '#050505';
     ctx.shadowBlur = 0;
-  } else if (backdropIndex === 21) {
-    // Black tower columns and braces only in stage 630 / World 21.
-    ctx.strokeStyle = '#000000';
+    ctx.stroke();
+    ctx.strokeStyle = '#050308';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.restore();
+  } else {
+    ctx.lineWidth = 7;
+    if (world.score >= 800) {
+      ctx.strokeStyle = '#050505';
+      ctx.shadowBlur = 0;
+    } else if (backdropIndex === 21) {
+      // Black tower columns and braces only in stage 630 / World 21.
+      ctx.strokeStyle = '#000000';
+    }
+    ctx.stroke();
   }
-  ctx.stroke();
   if (isRound) {
-    // Round caps use the same black finish and vivid pink halo.
     const rx = w / 2;
     const ry = rx * 0.72;
-    ctx.strokeStyle = customThemeTower ? '#050308' : '#000000';
-    if (customThemeTower) {
-      ctx.shadowColor = '#ff168f';
-      ctx.shadowBlur = 22;
-    }
-    ctx.lineWidth = customThemeTower ? 8 : 7;
     ctx.beginPath();
     ctx.ellipse(0, -len, rx, ry, 0, Math.PI, Math.PI * 2);
-    ctx.stroke();
+    if (customThemeTower) {
+      // Apply the same visible pink under-stroke to rounded tower caps.
+      ctx.save();
+      ctx.strokeStyle = '#ff168f';
+      ctx.lineWidth = 16;
+      ctx.shadowBlur = 0;
+      ctx.stroke();
+      ctx.strokeStyle = '#050308';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+    }
   }
 }
 
