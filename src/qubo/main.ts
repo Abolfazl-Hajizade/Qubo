@@ -2547,6 +2547,42 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     ctx.rect(-CUBE / 2, -CUBE / 2, CUBE, CUBE);
   }
   ctx.fill();
+  if (isColorCubeSkin) {
+    // Give the special cubes a deep, wet oil-slick finish with iridescent reflections.
+    ctx.save();
+    ctx.clip();
+    const sheenTime = performance.now() / 1000;
+    const half = CUBE / 2;
+    const oilSheen = ctx.createLinearGradient(
+      -half + Math.sin(sheenTime * 0.7) * 8,
+      -half,
+      half + Math.cos(sheenTime * 0.55) * 8,
+      half,
+    );
+    oilSheen.addColorStop(0, 'rgba(5,8,18,.38)');
+    oilSheen.addColorStop(.22, 'rgba(95,35,150,.30)');
+    oilSheen.addColorStop(.42, 'rgba(0,220,220,.25)');
+    oilSheen.addColorStop(.60, 'rgba(255,55,145,.24)');
+    oilSheen.addColorStop(.78, 'rgba(255,205,70,.22)');
+    oilSheen.addColorStop(1, 'rgba(4,8,16,.34)');
+    ctx.fillStyle = oilSheen;
+    ctx.fillRect(-half, -half, CUBE, CUBE);
+
+    const wetHighlight = ctx.createLinearGradient(-half, -half, half * .55, half * .15);
+    wetHighlight.addColorStop(0, 'rgba(255,255,255,.48)');
+    wetHighlight.addColorStop(.24, 'rgba(255,255,255,.12)');
+    wetHighlight.addColorStop(.58, 'rgba(255,255,255,0)');
+    ctx.fillStyle = wetHighlight;
+    ctx.fillRect(-half, -half, CUBE, CUBE);
+
+    const glossySpot = ctx.createRadialGradient(-half * .38, -half * .42, 1, -half * .25, -half * .2, CUBE * .72);
+    glossySpot.addColorStop(0, 'rgba(255,255,255,.30)');
+    glossySpot.addColorStop(.35, 'rgba(255,255,255,.07)');
+    glossySpot.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glossySpot;
+    ctx.fillRect(-half, -half, CUBE, CUBE);
+    ctx.restore();
+  }
   if (rainbowEra) {
     const rainbowOutline = ctx.createLinearGradient(-CUBE / 2, -CUBE / 2, CUBE / 2, CUBE / 2);
     const colors = ['#ff3158', '#ff9c35', '#ffe45c', '#54e879', '#36d9ff', '#5478ff', '#c66bff'];
