@@ -246,14 +246,14 @@ function renderSkinGallery() {
   });
 }
 function syncOuterBackdrop() {
-  if (selectedWorldTheme > 0 && worldThemeModule) {
+  if (best >= 840 && selectedWorldTheme > 0 && worldThemeModule) {
     const colors = worldThemeModule.WORLD_THEMES[selectedWorldTheme - 1].colors;
     document.body.style.setProperty('--qubo-outer-gradient', `linear-gradient(180deg, ${colors[0]} 0%, ${colors[1]} 62%, ${colors[2]} 100%)`);
     document.body.style.setProperty('--qubo-frame-glow', `0 0 0 1px ${colors[1]}99, 0 0 24px ${colors[1]}88, 0 0 36px ${colors[2]}55`);
     document.body.classList.add('qubo-custom-backdrop-active');
     return;
   }
-  if (selectedBackdrop === 0) {
+  if (best < 369 || selectedBackdrop === 0) {
     document.body.classList.remove('qubo-custom-backdrop-active');
     return;
   }
@@ -1952,7 +1952,7 @@ function drawBackdrop(index: number, time: number) {
       : index === 28 ? ['#090b28', '#211747', '#092c3c']
         : index === 29 ? ['#68727b', '#929ba2', '#c1c6c9']
           : palettes[index];
-  const colors = selectedBackdrop > 0 ? backdropChoices[selectedBackdrop][1] : worldColors;
+  const colors = best >= 369 && selectedBackdrop > 0 ? backdropChoices[selectedBackdrop][1] : worldColors;
   gradient.addColorStop(0, colors[0]);
   gradient.addColorStop(0.62, colors[1]);
   gradient.addColorStop(1, colors[2]);
