@@ -1881,7 +1881,27 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
 
 
 /* Qubo's unlocked 100-skin collection. */
-.skin-gallery-home-btn { margin-top: 8px; }
+.skin-gallery-home-btn {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 19px;
+  border: 1px solid #777d85;
+  border-radius: 999px;
+  background: #777d85;
+  color: #fff;
+  font: 800 .92rem/1 var(--pen-font, sans-serif);
+  letter-spacing: .01em;
+  box-shadow: 0 4px 14px rgba(0,0,0,.24);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.skin-gallery-home-btn:active { transform: scale(.96); }
 .skin-gallery-screen { min-height: 100%; }
 .skin-gallery-inner { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
 .skin-gallery-heading { text-align: center; margin: 8px 0 18px; }
