@@ -2073,49 +2073,62 @@ body.qubo-custom-backdrop-active:has(#game:not([hidden])) #game .board-frame {
 }
 
 
-/* Locked customization options stay visible but cannot be selected before 840. */
+/* Locked options remain recognizable: muted color, gentle softening, and a modern lock badge. */
 .skin-card.is-locked {
   position: relative;
   overflow: hidden;
   cursor: not-allowed;
-  border-color: rgba(145,155,170,.28);
-  box-shadow: none;
+  border-color: rgba(170,185,205,.38);
+  background: linear-gradient(155deg, rgba(47,57,73,.78), rgba(22,29,41,.92));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 5px 15px rgba(0,0,0,.18);
 }
 .skin-card.is-locked .backdrop-card-preview,
 .skin-card.is-locked .world-theme-preview {
-  filter: blur(3px) grayscale(.82) brightness(.58);
-  opacity: .68;
+  filter: blur(1.15px) saturate(.78) brightness(.78);
+  opacity: .92;
 }
-.skin-card.is-locked .skin-card-name,
+.skin-card.is-locked .skin-card-name {
+  color: #d4dce8;
+  opacity: .92;
+}
 .skin-card.is-locked .skin-card-state {
-  color: var(--muted, #8994a5);
-  opacity: .78;
+  color: #aebbd0;
+  opacity: .9;
 }
-.skin-card.is-locked::after {
-  content: '🔒';
+.customization-lock-badge {
   position: absolute;
-  z-index: 2;
-  top: 31%;
+  z-index: 4;
+  top: 39px;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, 0);
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid rgba(255,255,255,.32);
-  border-radius: 50%;
-  background: rgba(10,14,22,.78);
-  box-shadow: 0 3px 14px rgba(0,0,0,.4);
-  font-size: 22px;
-  filter: none;
-  opacity: 1;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(222,232,248,.58);
+  border-radius: 11px;
+  background: linear-gradient(145deg, rgba(49,62,82,.96), rgba(17,25,39,.98));
+  color: #f0f5ff;
+  box-shadow: 0 4px 13px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.22), 0 0 12px rgba(143,174,220,.22);
   pointer-events: none;
 }
+.customization-lock-badge svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+.backdrop-card .customization-lock-badge {
+  top: 28px;
+}
+.world-theme-card .customization-lock-badge {
+  top: 40px;
+}
 .skin-gallery-tab.is-locked {
-  color: var(--muted, #8994a5);
-  border-style: dashed;
-  opacity: .72;
+  color: #bdc9dc;
+  border-color: rgba(170,185,205,.34);
+  background: linear-gradient(145deg, rgba(55,67,86,.65), rgba(24,32,46,.78));
+  opacity: .9;
 }
 .locked-world-preview {
-  background: linear-gradient(145deg, #303846, #151b26 60%, #414b5a);
+  background: linear-gradient(145deg, #26364a, #375b70 60%, #9a8bba);
 }
