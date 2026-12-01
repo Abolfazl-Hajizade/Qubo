@@ -46,8 +46,9 @@ const ctx = canvas.getContext('2d')!;
 const frame = canvas.parentElement!;
 const endDialog = $<HTMLDialogElement>('end-dialog');
 
-// Three experimental, original character skins. Selection is cosmetic and saved locally.
-const cubeSkinNames = ['Qubo', 'Lionel Messi', 'Cristiano Ronaldo', 'Kylian Mbappé', 'Taylor Swift', 'Michael Jackson', 'Eminem'];
+// 100 hand-picked cube skins: the original character, six portraits, and 93 themed emoji designs.
+const cubeSkinCatalog = [["Qubo","⬛"],["Lionel Messi","⚽"],["Cristiano Ronaldo","⚽"],["Kylian Mbappé","⚽"],["Taylor Swift","🎤"],["Michael Jackson","🎩"],["Eminem","🎧"],["Fire","🔥"],["Ice","🧊"],["Lightning","⚡"],["Rainbow","🌈"],["Moon","🌙"],["Sun","☀️"],["Star","⭐"],["Galaxy","🌌"],["Planet","🪐"],["Meteor","☄️"],["Earth","🌍"],["Ocean","🌊"],["Wave","💧"],["Snowflake","❄️"],["Cloud","☁️"],["Tornado","🌪️"],["Volcano","🌋"],["Mountain","🏔️"],["Desert","🏜️"],["Forest","🌲"],["Cactus","🌵"],["Flower","🌸"],["Rose","🌹"],["Sunflower","🌻"],["Four Leaf Clover","🍀"],["Mushroom","🍄"],["Leaf","🍃"],["Cherry","🍒"],["Strawberry","🍓"],["Watermelon","🍉"],["Pineapple","🍍"],["Peach","🍑"],["Avocado","🥑"],["Pizza","🍕"],["Burger","🍔"],["Fries","🍟"],["Donut","🍩"],["Cupcake","🧁"],["Ice Cream","🍦"],["Candy","🍬"],["Chocolate","🍫"],["Cookie","🍪"],["Coffee","☕"],["Bubble Tea","🧋"],["Sushi","🍣"],["Taco","🌮"],["Cheese","🧀"],["Popcorn","🍿"],["Football","⚽"],["Basketball","🏀"],["Soccer Ball","⚽"],["Tennis","🎾"],["Baseball","⚾"],["Volleyball","🏐"],["Trophy","🏆"],["Medal","🥇"],["Crown","👑"],["Diamond","💎"],["Ruby","♦️"],["Emerald","🟢"],["Robot","🤖"],["Alien","👽"],["Ghost","👻"],["Skull","💀"],["Pumpkin","🎃"],["Ninja","🥷"],["Wizard","🧙"],["King","🤴"],["Queen","👸"],["Unicorn","🦄"],["Dragon","🐉"],["Dinosaur","🦖"],["Cat","🐱"],["Dog","🐶"],["Fox","🦊"],["Panda","🐼"],["Koala","🐨"],["Tiger","🐯"],["Lion","🦁"],["Frog","🐸"],["Penguin","🐧"],["Owl","🦉"],["Butterfly","🦋"],["Bee","🐝"],["Octopus","🐙"],["Shark","🦈"],["Whale","🐳"],["Turtle","🐢"],["Rocket","🚀"],["UFO","🛸"],["Car","🏎️"],["Motorcycle","🏍️"],["Airplane","✈️"]];
+const cubeSkinNames = cubeSkinCatalog.map(([name]) => name);
 let selectedCubeSkin = 0;
 try {
   const savedSkin = Number(localStorage.getItem('qubo.cube-skin'));
@@ -56,19 +57,70 @@ try {
 const skinPicker = document.createElement('button');
 skinPicker.type = 'button';
 skinPicker.className = 'qubo-skin-picker';
-skinPicker.setAttribute('aria-label', 'Change cube character skin');
+skinPicker.setAttribute('aria-label', 'Open cube skin gallery');
 const updateSkinPicker = () => {
   skinPicker.textContent = `Skin: ${cubeSkinNames[selectedCubeSkin]} · Change`;
 };
 updateSkinPicker();
 skinPicker.addEventListener('click', (event) => {
   event.stopPropagation();
-  selectedCubeSkin = (selectedCubeSkin + 1) % cubeSkinNames.length;
-  try { localStorage.setItem('qubo.cube-skin', String(selectedCubeSkin)); } catch { /* optional preference */ }
-  updateSkinPicker();
-  draw();
+  openSkinGallery();
 });
 frame.parentElement?.insertBefore(skinPicker, frame);
+
+const skinGalleryButton = document.createElement('button');
+skinGalleryButton.type = 'button';
+skinGalleryButton.id = 'skin-gallery-btn';
+skinGalleryButton.className = 'btn history-link skin-gallery-home-btn';
+skinGalleryButton.textContent = '🎨 Cube skins · 100 designs';
+skinGalleryButton.hidden = true;
+$('play-btn').parentElement?.append(skinGalleryButton);
+
+const skinGallery = $('skin-gallery');
+const skinGalleryGrid = $('skin-gallery-grid');
+const skinGalleryBack = $('skin-gallery-back');
+function saveSelectedSkin(id: number) {
+  selectedCubeSkin = id;
+  try { localStorage.setItem('qubo.cube-skin', String(id)); } catch { /* optional preference */ }
+  updateSkinPicker();
+  renderSkinGallery();
+  draw();
+}
+function renderSkinGallery() {
+  skinGalleryGrid.replaceChildren();
+  cubeSkinCatalog.forEach(([name, emoji], id) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'skin-card' + (selectedCubeSkin === id ? ' is-selected' : '');
+    card.setAttribute('aria-pressed', String(selectedCubeSkin === id));
+    const preview = document.createElement('span');
+    preview.className = 'skin-card-cube';
+    preview.textContent = id === 0 ? '👀' : emoji;
+    preview.style.setProperty('--skin-hue', String((id * 47 + 205) % 360));
+    const label = document.createElement('span');
+    label.className = 'skin-card-name';
+    label.textContent = name;
+    const state = document.createElement('span');
+    state.className = 'skin-card-state';
+    state.textContent = selectedCubeSkin === id ? 'Selected ✓' : 'Select';
+    card.append(preview, label, state);
+    card.addEventListener('click', () => saveSelectedSkin(id));
+    skinGalleryGrid.append(card);
+  });
+}
+function openSkinGallery() {
+  if (best < 700) return;
+  renderSkinGallery();
+  $('home').hidden = true;
+  skinGallery.hidden = false;
+  window.scrollTo(0, 0);
+}
+function closeSkinGallery() {
+  skinGallery.hidden = true;
+  screens.home();
+}
+skinGalleryButton.addEventListener('click', openSkinGallery);
+skinGalleryBack.addEventListener('click', closeSkinGallery);
 
 const screens = new Screens({ leaveGame: stopLoop, renderHome, renderHistory, renderRecords: loadLeaderboard });
 
@@ -574,6 +626,7 @@ function showStageOneCheckpointNotice() {
 
 function renderHome() {
   $('home-best').textContent = best ? `Best ${numberFormat.format(best)}` : '';
+  skinGalleryButton.hidden = best < 700;
 }
 
 function repairTemporaryTestHistory() {
@@ -2205,6 +2258,13 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     const hoodie = ctx.createLinearGradient(-21, -21, 21, 21);
     hoodie.addColorStop(0, '#d7d9df'); hoodie.addColorStop(0.55, '#777d89'); hoodie.addColorStop(1, '#30343d');
     ctx.fillStyle = hoodie;
+  } else if (activeCubeSkin >= 7) {
+    const hue = (activeCubeSkin * 47 + 205) % 360;
+    const themed = ctx.createLinearGradient(-21, -21, 21, 21);
+    themed.addColorStop(0, `hsl(${hue} 78% 72%)`);
+    themed.addColorStop(0.55, `hsl(${(hue + 24) % 360} 72% 48%)`);
+    themed.addColorStop(1, `hsl(${(hue + 48) % 360} 70% 27%)`);
+    ctx.fillStyle = themed;
   } else if (rainbowEra) {
     ctx.fillStyle = '#05090e';
   } else if (endlessWorld) {
@@ -2262,6 +2322,18 @@ function drawCharacterCubeDetails(time: number) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const skin = best >= 700 ? selectedCubeSkin : 0;
+  if (skin >= 7) {
+    const emoji = cubeSkinCatalog[skin]?.[1] ?? '✨';
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '25px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.shadowColor = 'rgba(0,0,0,.32)';
+    ctx.shadowBlur = 2;
+    ctx.fillText(emoji, 0, 1, CUBE - 3);
+    ctx.restore();
+    return;
+  }
   const blink = Math.sin(time * 2.4) > 0.985;
   const face = (tone: string, shape: 'oval'|'square'|'jaw' = 'oval') => {
     ctx.fillStyle = tone; ctx.beginPath();
