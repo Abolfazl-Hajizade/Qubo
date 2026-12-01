@@ -46,7 +46,7 @@ const ctx = canvas.getContext('2d')!;
 const frame = canvas.parentElement!;
 const endDialog = $<HTMLDialogElement>('end-dialog');
 
-// 100 face-only skins: the original Qubo face plus 99 emoji expressions.
+// 21 face-only skins: the original Qubo face plus 20 emoji expressions.
 const cubeSkinCatalog = [["Qubo","👀"],["Happy","😊"],["Laughing","😂"],["Tears of Joy","🤣"],["Big Grin","😁"],["Love","😍"],["Winking","😉"],["Playful","😜"],["Mischievous","😈"],["Silly","🤪"],["Sad","😢"],["Crying","😭"],["Angry","😡"],["Furious","🤬"],["Surprised","😲"],["Shocked","😱"],["Confused","😕"],["Thinking","🤔"],["Sleepy","😴"],["Cool","😎"],["Poker Face","😐"]];
 const cubeSkinNames = cubeSkinCatalog.map(([name]) => name);
 let selectedCubeSkin = 0;
@@ -58,13 +58,34 @@ const skinGalleryButton = document.createElement('button');
 skinGalleryButton.type = 'button';
 skinGalleryButton.id = 'skin-gallery-btn';
 skinGalleryButton.className = 'btn history-link skin-gallery-home-btn';
-skinGalleryButton.textContent = '+  add skin';
+skinGalleryButton.textContent = '+  add option';
 skinGalleryButton.hidden = true;
 $('play-btn').parentElement?.after(skinGalleryButton);
 
 const skinGallery = $('skin-gallery');
 const skinGalleryGrid = $('skin-gallery-grid');
 const skinGalleryBack = $('skin-gallery-back');
+const skinGallerySkinsSection = $('skin-gallery-skins-section');
+const skinGalleryBackgroundSection = $('skin-gallery-background-section');
+const skinGallerySkinsTab = $('skin-gallery-skins-tab') as HTMLButtonElement;
+const skinGalleryBackgroundTab = $('skin-gallery-background-tab') as HTMLButtonElement;
+const skinGalleryBackgroundGrid = $('skin-gallery-background-grid');
+const backdropChoices = [
+  ['Original', ['#101923', '#27333d', '#46515a']],
+  ['Ocean', ['#063b59', '#087da8', '#8bd8e8']],
+  ['Sunset', ['#5b315f', '#d56d66', '#ffc078']],
+  ['Forest', ['#102f28', '#34785b', '#a8c987']],
+  ['Lavender', ['#30264e', '#7967a8', '#d6c6f0']],
+  ['Neon', ['#080d2b', '#34316f', '#e04d9c']],
+  ['Rose', ['#542c45', '#ad587d', '#f1b3c8']],
+  ['Ice', ['#142e50', '#6fa9d1', '#e0f5ff']],
+] as const;
+let selectedBackdrop = 0;
+try {
+  const savedBackdrop = Number(localStorage.getItem('qubo.custom-backdrop'));
+  if (Number.isInteger(savedBackdrop) && savedBackdrop >= 0 && savedBackdrop < backdropChoices.length) selectedBackdrop = savedBackdrop;
+} catch { /* local storage can be unavailable in embedded browsers */ }
+
 function saveSelectedSkin(id: number) {
   selectedCubeSkin = id;
   try { localStorage.setItem('qubo.cube-skin', String(id)); } catch { /* optional preference */ }
@@ -108,9 +129,47 @@ function renderSkinGallery() {
     skinGalleryGrid.append(card);
   });
 }
+function renderBackgroundGallery() {
+  skinGalleryBackgroundGrid.replaceChildren();
+  backdropChoices.forEach(([name, colors], id) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'skin-card backdrop-card' + (selectedBackdrop === id ? ' is-selected' : '');
+    card.setAttribute('aria-pressed', String(selectedBackdrop === id));
+    const preview = document.createElement('span');
+    preview.className = 'backdrop-card-preview';
+    preview.style.background = `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})`;
+    const label = document.createElement('span');
+    label.className = 'skin-card-name';
+    label.textContent = name;
+    const state = document.createElement('span');
+    state.className = 'skin-card-state';
+    state.textContent = selectedBackdrop === id ? 'Selected ✓' : 'Select';
+    card.append(preview, label, state);
+    card.addEventListener('click', () => {
+      selectedBackdrop = id;
+      try { localStorage.setItem('qubo.custom-backdrop', String(id)); } catch { /* optional preference */ }
+      renderBackgroundGallery();
+      draw();
+    });
+    skinGalleryBackgroundGrid.append(card);
+  });
+}
+function showGallerySection(section: 'skins' | 'backgrounds') {
+  const showSkins = section === 'skins';
+  skinGallerySkinsSection.hidden = !showSkins;
+  skinGalleryBackgroundSection.hidden = showSkins;
+  skinGallerySkinsTab.classList.toggle('is-active', showSkins);
+  skinGalleryBackgroundTab.classList.toggle('is-active', !showSkins);
+  skinGallerySkinsTab.setAttribute('aria-pressed', String(showSkins));
+  skinGalleryBackgroundTab.setAttribute('aria-pressed', String(!showSkins));
+  if (!showSkins) renderBackgroundGallery();
+}
 function openSkinGallery() {
   if (best < 700) return;
   renderSkinGallery();
+  renderBackgroundGallery();
+  showGallerySection('skins');
   $('home').hidden = true;
   skinGallery.hidden = false;
   window.scrollTo(0, 0);
@@ -120,6 +179,8 @@ function closeSkinGallery() {
   screens.home();
 }
 skinGalleryButton.addEventListener('click', openSkinGallery);
+skinGallerySkinsTab.addEventListener('click', () => showGallerySection('skins'));
+skinGalleryBackgroundTab.addEventListener('click', () => showGallerySection('backgrounds'));
 skinGalleryBack.addEventListener('click', closeSkinGallery);
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !skinGallery.hidden) {
@@ -1710,11 +1771,12 @@ function drawBackdrop(index: number, time: number) {
     ['#193b58', '#746a83', '#d8c6a1'], // balance
     ['#211b46', '#67539a', '#f0c78d'], // inner power
   ];
-  const colors = index === 26 ? ['#071426', '#101f3c', '#263b59']
+  const worldColors = index === 26 ? ['#071426', '#101f3c', '#263b59']
     : index === 27 ? ['#26395f', '#f0a77d', '#f8d9a0']
       : index === 28 ? ['#090b28', '#211747', '#092c3c']
         : index === 29 ? ['#68727b', '#929ba2', '#c1c6c9']
           : palettes[index];
+  const colors = selectedBackdrop > 0 ? backdropChoices[selectedBackdrop][1] : worldColors;
   gradient.addColorStop(0, colors[0]);
   gradient.addColorStop(0.62, colors[1]);
   gradient.addColorStop(1, colors[2]);
