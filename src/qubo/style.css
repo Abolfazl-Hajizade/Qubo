@@ -1889,19 +1889,52 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 0 19px;
-  border: 1px solid #777d85;
+  min-height: 48px;
+  padding: 0 21px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(255,255,255,.48);
   border-radius: 999px;
-  background: #777d85;
+  background: linear-gradient(110deg, #646d78, #929ba6, #687482, #929ba6);
+  background-size: 260% 100%;
   color: #fff;
-  font: 800 .92rem/1 var(--pen-font, sans-serif);
-  letter-spacing: .01em;
-  box-shadow: 0 4px 14px rgba(0,0,0,.24);
+  font: 900 .94rem/1 var(--pen-font, sans-serif);
+  letter-spacing: .035em;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 5px 16px rgba(0,0,0,.3), 0 0 18px rgba(190,205,225,.42);
   cursor: pointer;
   touch-action: manipulation;
+  animation: skinButtonGlow 2.8s ease-in-out infinite, skinButtonShimmer 5s linear infinite;
+}
+.skin-gallery-home-btn::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -35%;
+  bottom: -35%;
+  left: -42%;
+  width: 30%;
+  transform: skewX(-22deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.62), transparent);
+  animation: skinButtonShine 3.2s ease-in-out infinite;
+  pointer-events: none;
 }
 .skin-gallery-home-btn:active { transform: scale(.96); }
+@keyframes skinButtonGlow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 5px 16px rgba(0,0,0,.3), 0 0 12px rgba(190,205,225,.28); }
+  50% { box-shadow: 0 0 0 2px rgba(255,255,255,.2), 0 6px 20px rgba(0,0,0,.32), 0 0 25px rgba(210,225,245,.72); }
+}
+@keyframes skinButtonShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes skinButtonShine {
+  0%, 12% { left: -42%; opacity: 0; }
+  22% { opacity: 1; }
+  48%, 100% { left: 125%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skin-gallery-home-btn, .skin-gallery-home-btn::before { animation: none; }
+}
 .skin-gallery-screen { min-height: 100%; }
 .skin-gallery-inner { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
 .skin-gallery-heading { text-align: center; margin: 8px 0 18px; }
