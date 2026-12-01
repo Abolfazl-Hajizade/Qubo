@@ -47,7 +47,7 @@ const frame = canvas.parentElement!;
 const endDialog = $<HTMLDialogElement>('end-dialog');
 
 // 21 face-only skins: the original Qubo face plus 20 emoji expressions.
-const cubeSkinCatalog = [["Qubo","👀"],["Happy","😊"],["Laughing","😂"],["Tears of Joy","🤣"],["Big Grin","😁"],["Love","😍"],["Winking","😉"],["Playful","😜"],["Mischievous","😈"],["Silly","🤪"],["Sad","😢"],["Crying","😭"],["Angry","😡"],["Furious","🤬"],["Surprised","😲"],["Shocked","😱"],["Confused","😕"],["Thinking","🤔"],["Sleepy","😴"],["Cool","😎"],["Poker Face","😐"],["Gray Cube",""]];
+const cubeSkinCatalog = [["Qubo","👀"],["Happy","😊"],["Laughing","😂"],["Tears of Joy","🤣"],["Big Grin","😁"],["Love","😍"],["Winking","😉"],["Playful","😜"],["Mischievous","😈"],["Silly","🤪"],["Sad","😢"],["Crying","😭"],["Angry","😡"],["Furious","🤬"],["Surprised","😲"],["Shocked","😱"],["Confused","😕"],["Thinking","🤔"],["Sleepy","😴"],["Cool","😎"],["Poker Face","😐"],["Gray Cube",""],["Ruby Red Cube",""],["Ocean Blue Cube",""],["Emerald Green Cube",""],["Golden Cube",""],["Violet Cube",""]];
 const cubeSkinNames = cubeSkinCatalog.map(([name]) => name);
 let selectedCubeSkin = 0;
 try {
@@ -199,6 +199,11 @@ function saveSelectedSkin(id: number) {
 }
 function skinMoodColor(name: string): string {
   if (/gray cube/i.test(name)) return '#858b91';
+  if (/ruby red cube/i.test(name)) return '#b83b4b';
+  if (/ocean blue cube/i.test(name)) return '#2876b8';
+  if (/emerald green cube/i.test(name)) return '#25845d';
+  if (/golden cube/i.test(name)) return '#b58a32';
+  if (/violet cube/i.test(name)) return '#7650a8';
   if (/heart|love|kiss|angel|pleading|hugging|blush|flushed/i.test(name)) return '#8d456e';
   if (/angry|rage|swearing|triumph|hot/i.test(name)) return '#8e3f42';
   if (/sad|cry|sob|disappoint|downcast|frown|worried|anxious|fear|scream|cold|sweat/i.test(name)) return '#365d83';
@@ -223,7 +228,7 @@ function renderSkinGallery() {
     card.setAttribute('aria-pressed', String(selectedCubeSkin === id));
     const preview = document.createElement('span');
     preview.className = 'skin-card-cube';
-    preview.textContent = emoji;
+    preview.textContent = emoji || '👀';
     const moodColor = skinMoodColor(name);
     preview.style.setProperty('--skin-card-bg', `linear-gradient(145deg, ${moodColor}, #171b25)`);
     preview.style.borderColor = `${moodColor}cc`;
@@ -2505,9 +2510,10 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   ctx.scale(scaleX, scaleY);
   const endlessWorld = world.score >= 800;
   const rainbowEra = world.score >= 840;
-  const isGrayCubeSkin = activeCubeSkin === cubeSkinCatalog.length - 1;
-  if (isGrayCubeSkin) {
-    ctx.fillStyle = '#858b91';
+  const activeSkinName = cubeSkinCatalog[activeCubeSkin]?.[0] ?? '';
+  const isColorCubeSkin = /(?:Gray|Ruby Red|Ocean Blue|Emerald Green|Golden|Violet) Cube/.test(activeSkinName);
+  if (isColorCubeSkin) {
+    ctx.fillStyle = skinMoodColor(activeSkinName);
   } else if (activeCubeSkin > 0) {
     // Match the in-game cube body to the selected emoji expression.
     const skinName = cubeSkinCatalog[activeCubeSkin]?.[0] ?? '';
@@ -2551,7 +2557,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   }
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  if (activeCubeSkin === 0 || isGrayCubeSkin) {
+  if (activeCubeSkin === 0 || isColorCubeSkin) {
     // Original Qubo face: pupils glance around and the eyes blink in every world.
     const eyeTime = performance.now() / 1000;
     const blinkPhase = eyeTime % 4.6;
@@ -2572,7 +2578,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
         ctx.fill();
       }
     }
-  } else if (!isGrayCubeSkin) {
+  } else if (!isColorCubeSkin) {
     drawCharacterCubeDetails(performance.now() / 1000);
   }
   ctx.restore();
