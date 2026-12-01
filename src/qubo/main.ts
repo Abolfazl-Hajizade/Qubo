@@ -198,6 +198,7 @@ function renderWorldThemeGallery() {
 }
 
 function saveSelectedSkin(id: number) {
+  if (best < 369 && id > 0) return;
   selectedCubeSkin = id;
   try { localStorage.setItem('qubo.cube-skin', String(id)); } catch { /* optional preference */ }
   renderSkinGallery();
@@ -219,9 +220,12 @@ function skinMoodColor(name: string): string {
 function renderSkinGallery() {
   skinGalleryGrid.replaceChildren();
   cubeSkinCatalog.forEach(([name, emoji], id) => {
+    const locked = best < 369 && id > 0;
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'skin-card' + (selectedCubeSkin === id ? ' is-selected' : '');
+    card.disabled = locked;
+    card.className = 'skin-card' + (selectedCubeSkin === id ? ' is-selected' : '') + (locked ? ' is-locked' : '');
+    if (locked) card.setAttribute('aria-label', `${name}, locked until best score 369`);
     card.setAttribute('aria-pressed', String(selectedCubeSkin === id));
     const preview = document.createElement('span');
     preview.className = 'skin-card-cube';
@@ -234,9 +238,10 @@ function renderSkinGallery() {
     label.textContent = name;
     const state = document.createElement('span');
     state.className = 'skin-card-state';
-    state.textContent = selectedCubeSkin === id ? 'Selected ✓' : 'Select';
+    state.textContent = locked ? '🔒 Unlock at 369' : selectedCubeSkin === id ? 'Selected ✓' : 'Select';
+    if (locked) card.append(createLockBadge());
     card.append(preview, label, state);
-    card.addEventListener('click', () => saveSelectedSkin(id));
+    card.addEventListener('click', () => { if (!locked) saveSelectedSkin(id); });
     skinGalleryGrid.append(card);
   });
 }
@@ -261,13 +266,13 @@ function syncOuterBackdrop() {
 function renderBackgroundGallery() {
   skinGalleryBackgroundGrid.replaceChildren();
   backdropChoices.forEach(([name, colors], id) => {
-    const locked = best < 840 && id >= 4;
+    const locked = best < (id < 4 ? 369 : 840);
     const card = document.createElement('button');
     card.type = 'button';
     card.disabled = locked;
     card.className = 'skin-card backdrop-card' + (selectedBackdrop === id ? ' is-selected' : '') + (locked ? ' is-locked' : '');
     card.setAttribute('aria-pressed', String(selectedBackdrop === id));
-    if (locked) card.setAttribute('aria-label', `${name}, locked until best score 840`);
+    if (locked) card.setAttribute('aria-label', `${name}, locked until best score ${id < 4 ? 369 : 840}`);
     const preview = document.createElement('span');
     preview.className = 'backdrop-card-preview';
     preview.style.background = `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})`;
@@ -276,7 +281,7 @@ function renderBackgroundGallery() {
     label.textContent = name;
     const state = document.createElement('span');
     state.className = 'skin-card-state';
-    state.textContent = locked ? '🔒 Unlock at 840' : selectedBackdrop === id ? 'Selected ✓' : 'Select';
+    state.textContent = locked ? `🔒 Unlock at ${id < 4 ? 369 : 840}` : selectedBackdrop === id ? 'Selected ✓' : 'Select';
     if (locked) card.append(createLockBadge());
     card.append(preview, label, state);
     card.addEventListener('click', () => {
@@ -296,6 +301,14 @@ function renderBackgroundGallery() {
   });
 }
 function updateCustomizationLocks() {
+  const skinsLocked = best < 369;
+  skinGallerySkinsTab.classList.toggle('is-locked', skinsLocked);
+  skinGallerySkinsTab.textContent = skinsLocked ? '🔒 Face skins · 21' : '🙂 Face skins · 21';
+  skinGallerySkinsTab.title = skinsLocked ? 'Unlock face skins at best score 369' : 'Face skins unlocked';
+  const backgroundsLocked = best < 369;
+  skinGalleryBackgroundTab.classList.toggle('is-locked', backgroundsLocked);
+  skinGalleryBackgroundTab.textContent = backgroundsLocked ? '🔒 Background · 21' : '🌈 Background · 21';
+  skinGalleryBackgroundTab.title = backgroundsLocked ? 'Unlock the first four backgrounds at best score 369' : 'Background options unlocked';
   const worldsLocked = best < 840;
   skinGalleryWorldTab.classList.toggle('is-locked', worldsLocked);
   skinGalleryWorldTab.textContent = worldsLocked ? '🔒 World Themes · 21' : '🌍 World Themes · 21';
@@ -318,7 +331,6 @@ function showGallerySection(section: 'skins' | 'backgrounds' | 'worlds') {
   if (section === 'worlds') renderWorldThemeGallery();
 }
 async function openSkinGallery() {
-  if (best < 700) return;
   updateCustomizationLocks();
   await ensureWorldThemesLoaded();
   renderSkinGallery();
@@ -853,7 +865,7 @@ function showStageOneCheckpointNotice() {
 
 function renderHome() {
   $('home-best').textContent = best ? `Best ${numberFormat.format(best)}` : '';
-  skinGalleryButton.hidden = best < 700;
+  skinGalleryButton.hidden = false;
   updateCustomizationLocks();
   if (best >= 840) void ensureWorldThemesLoaded();
 }
@@ -2485,8 +2497,8 @@ function currentCubeOutlineColor() {
 /** The cube, with a pair of eyes looking ahead. */
 function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1) {
   const p = palette;
-  // Character skins unlock only from score 700 onward.
-  const activeCubeSkin = best >= 700 ? selectedCubeSkin : 0;
+  // Face skins unlock from best score 369 onward.
+  const activeCubeSkin = best >= 369 ? selectedCubeSkin : 0;
   const surfaceGap = 2.5; // keep the cube's lower edge visually distinct from the tower top
   ctx.save();
   ctx.translate(
@@ -2570,7 +2582,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
 
 /** Draw only the selected emoji face on the original dark Qubo cube. */
 function drawCharacterCubeDetails(time: number) {
-  const skin = best >= 700 ? selectedCubeSkin : 0;
+  const skin = best >= 369 ? selectedCubeSkin : 0;
   if (skin <= 0) return;
   const emoji = cubeSkinCatalog[skin]?.[1] ?? '🙂';
   ctx.save();
