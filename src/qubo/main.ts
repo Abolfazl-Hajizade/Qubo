@@ -2240,64 +2240,8 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
       ctx.beginPath(); ctx.arc(ex, -CUBE / 2 + 12.5, 2, 0, Math.PI * 2); ctx.fill();
     }
   } else {
-    drawCelebrityPhotoTexture(activeCubeSkin, performance.now() / 1000);
+    drawCharacterCubeDetails(performance.now() / 1000);
   }
-  ctx.restore();
-}
-
-/**
- * Real-photo celebrity skins. Images are served by Wikimedia Commons under the
- * licenses recorded in src/qubo/skin-credits.md. CORS is enabled so they remain
- * drawable on the game canvas. The photo texture gets a gentle living motion.
- */
-const celebritySkinPhotos: Record<number, { image: HTMLImageElement; focalY: number }> = {};
-const celebritySkinPhotoFiles: Record<number, { url: string; focalY: number }> = {
-  1: { url: 'https://upload.wikimedia.org/wikipedia/commons/5/53/Lionel_Messi_2025.jpg', focalY: 0.30 },
-  2: { url: 'https://upload.wikimedia.org/wikipedia/commons/6/64/Cristiano_Ronaldo_2018_%28cropped%29.jpg', focalY: 0.50 },
-  3: { url: 'https://upload.wikimedia.org/wikipedia/commons/e/e5/Kylian_Mbapp%C3%A9_2018.jpg', focalY: 0.28 },
-  4: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Taylor_Swift_2019_by_Glenn_Francis_%28cropped%29.jpg/741px-Taylor_Swift_2019_by_Glenn_Francis_%28cropped%29.jpg', focalY: 0.31 },
-  5: { url: 'https://upload.wikimedia.org/wikipedia/commons/e/e1/Michael_Jackson_1969.jpg', focalY: 0.43 },
-  6: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Eminem%20(cropped)%20(full%20portrait).jpg?width=640', focalY: 0.31 },
-};
-for (const [idText, asset] of Object.entries(celebritySkinPhotoFiles)) {
-  const image = new Image();
-  image.crossOrigin = 'anonymous';
-  image.decoding = 'async';
-  image.onload = () => { draw(); };
-  image.onerror = () => console.warn(`Qubo portrait image failed to load for skin ${idText}`, asset.url);
-  image.src = asset.url + (asset.url.includes('?') ? '&' : '?') + 'qubo-photo-v2=1';
-  celebritySkinPhotos[Number(idText)] = { image, focalY: asset.focalY };
-}
-
-function drawCelebrityPhotoTexture(skinId: number, time: number) {
-  const photo = celebritySkinPhotos[skinId];
-  const image = photo?.image;
-  if (!image?.complete || !image.naturalWidth || !image.naturalHeight) {
-    drawCharacterCubeDetails(time);
-    return;
-  }
-  ctx.save();
-  // Rounded photo-face fills the cube; a slow breathing zoom keeps the portrait alive.
-  const size = CUBE - 3;
-  const pulse = 1.035 + Math.sin(time * 1.35 + skinId) * 0.012;
-  const side = size * pulse;
-  const sourceSide = Math.min(image.naturalWidth, image.naturalHeight);
-  const sx = (image.naturalWidth - sourceSide) / 2;
-  const sy = Math.max(0, Math.min(image.naturalHeight - sourceSide,
-    image.naturalHeight * photo.focalY - sourceSide * 0.42));
-  ctx.beginPath();
-  ctx.roundRect(-size / 2, -size / 2, size, size, 4);
-  ctx.clip();
-  ctx.drawImage(image, sx, sy, sourceSide, sourceSide,
-    -side / 2, -side / 2 + Math.sin(time * 1.1 + skinId) * 0.35, side, side);
-  // A soft moving studio-light reflection gives the still photo a subtle animated finish.
-  const sheenX = Math.sin(time * 0.7 + skinId) * size * 0.45;
-  const sheen = ctx.createLinearGradient(sheenX - 10, -size / 2, sheenX + 10, size / 2);
-  sheen.addColorStop(0, 'rgba(255,255,255,0)');
-  sheen.addColorStop(0.5, 'rgba(255,255,255,0.10)');
-  sheen.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = sheen;
-  ctx.fillRect(-size / 2, -size / 2, size, size);
   ctx.restore();
 }
 
