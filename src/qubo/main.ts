@@ -43,6 +43,7 @@ let backdropTransitionAge = 1;
 
 const canvas = $<HTMLCanvasElement>('stage');
 const ctx = canvas.getContext('2d')!;
+const frame = canvas.parentElement!;
 const endDialog = $<HTMLDialogElement>('end-dialog');
 
 // 100 face-only skins: the original Qubo face plus 99 emoji expressions.
