@@ -115,7 +115,7 @@ export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number)
     }
     case 13: { // inverted skyline hanging from the upper edge
       for(let i=0;i<13;i++){const x=i*30,hh=90+(i*41)%150;ctx.fillStyle=i%2?'#39324f':'#56405f';ctx.fillRect(x,0,25,hh);ctx.fillStyle='#e9b5c8';for(let y=15;y<hh-8;y+=20)ctx.fillRect(x+7,y,4,7);}
-      ctx.strokeStyle='#f2d5e8';ctx.lineWidth=2;for(let i=0;i<8;i++){const x=i*52+12;ctx.beginPath();ctx.moveTo(x,hh=0);ctx.lineTo(x,100+(i%4)*22);ctx.stroke();}
+      ctx.strokeStyle='#f2d5e8';ctx.lineWidth=2;for(let i=0;i<8;i++){const x=i*52+12;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,100+(i%4)*22);ctx.stroke();}
       hill(ctx,w,375,8,'#302b4d',time);break;
     }
     case 14: { // layered folded paper mountains and floating paper birds
