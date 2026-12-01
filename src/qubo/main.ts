@@ -2551,7 +2551,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   }
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  if (activeCubeSkin === 0) {
+  if (activeCubeSkin === 0 || isGrayCubeSkin) {
     // Original Qubo face: pupils glance around and the eyes blink in every world.
     const eyeTime = performance.now() / 1000;
     const blinkPhase = eyeTime % 4.6;
