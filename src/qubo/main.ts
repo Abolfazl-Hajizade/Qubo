@@ -2245,7 +2245,105 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   ctx.restore();
 }
 
-/** Tiny animated character artwork, drawn in cube-local coordinates. */
+/** Distinct, animated, cube-sized celebrity-inspired portraits. */
+function drawCharacterCubeDetails(time: number) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const skin = best >= 700 ? selectedCubeSkin : 0;
+  const blink = Math.sin(time * 2.4) > 0.985;
+  const path = (d: string, fill: string, stroke?: string, width = 1) => {
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 0); // reset the current path
+    const p = new Path2D(d);
+    ctx.fillStyle = fill; ctx.fill(p);
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(p); }
+  };
+  const face = (tone: string, shape: 'oval'|'square'|'jaw' = 'oval') => {
+    ctx.fillStyle = tone; ctx.beginPath();
+    if (shape === 'oval') ctx.ellipse(0, 2, 15.2, 13.8, 0, 0, Math.PI * 2);
+    else if (shape === 'jaw') { ctx.moveTo(-15,-9); ctx.quadraticCurveTo(-14,-14,0,-14); ctx.quadraticCurveTo(14,-14,15,-9); ctx.lineTo(13,7); ctx.quadraticCurveTo(9,17,0,17); ctx.quadraticCurveTo(-10,16,-13,7); ctx.closePath(); }
+    else { ctx.roundRect(-15,-11,30,27,5); }
+    ctx.fill();
+  };
+  const eyes = (color = '#25201f', width = 3.2, y = -2) => {
+    for (const x of [-7,7]) {
+      ctx.strokeStyle = '#35251f'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(x-width/2-1,y-4); ctx.quadraticCurveTo(x,y-6,x+width/2+1,y-4); ctx.stroke();
+      ctx.fillStyle = blink ? color : '#fff8ed';
+      ctx.beginPath(); ctx.ellipse(x,y,width/2,blink?.65:2.7,0,0,Math.PI*2); ctx.fill();
+      if (!blink) { ctx.fillStyle=color; ctx.beginPath(); ctx.arc(x+.6,y,.95,0,Math.PI*2); ctx.fill(); }
+    }
+  };
+  const noseMouth = (lip: string, smile = true) => {
+    ctx.strokeStyle = 'rgba(95,55,43,.75)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0,1); ctx.lineTo(-1.3,5); ctx.lineTo(1.2,5); ctx.stroke();
+    ctx.strokeStyle = lip; ctx.lineWidth = 1.8; ctx.beginPath();
+    if (smile) ctx.moveTo(-4,10),ctx.quadraticCurveTo(0,13,4,10);
+    else ctx.moveTo(-4,11),ctx.lineTo(4,11);
+    ctx.stroke();
+  };
+  const ears = (tone: string) => { ctx.fillStyle=tone; for(const x of [-16,16]) {ctx.beginPath();ctx.ellipse(x,2,2.7,4.2,0,0,Math.PI*2);ctx.fill();} };
+  if (skin === 1) {
+    // Lionel Messi — dark textured swept hair, warm face, full close beard and Argentina stripes.
+    face('#d9a17c','jaw'); ears('#d9a17c');
+    ctx.fillStyle='#382820';ctx.beginPath();ctx.moveTo(-16,-7);ctx.quadraticCurveTo(-19,-20,-7,-23);ctx.quadraticCurveTo(4,-27,15,-19);ctx.lineTo(18,-7);ctx.lineTo(11,-12);ctx.lineTo(5,-16);ctx.lineTo(-2,-12);ctx.lineTo(-10,-15);ctx.closePath();ctx.fill();
+    for(let i=0;i<7;i++){ctx.strokeStyle='rgba(190,155,125,.35)';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-12+i*4,-18);ctx.lineTo(-9+i*4,-14);ctx.stroke();}
+    eyes('#3b241d',3.3,-2);
+    ctx.fillStyle='#50352b';ctx.beginPath();ctx.moveTo(-14,6);ctx.quadraticCurveTo(-11,11,-7,10);ctx.lineTo(-4,13);ctx.lineTo(0,11);ctx.lineTo(4,13);ctx.lineTo(8,10);ctx.quadraticCurveTo(13,10,14,5);ctx.lineTo(12,14);ctx.quadraticCurveTo(0,21,-12,14);ctx.closePath();ctx.fill();
+    noseMouth('#6e302d',false);
+    ctx.fillStyle='#fff';ctx.fillRect(-17,21,34,3);ctx.fillStyle='#78b9ed';ctx.fillRect(-10,21,5,3);ctx.fillRect(5,21,5,3);
+  } else if (skin === 2) {
+    // Cristiano Ronaldo — sharp high fade, sculpted quiff, angular jaw and clean-shaven face.
+    face('#d99a76','jaw'); ears('#d99a76');
+    ctx.fillStyle='#171719';ctx.beginPath();ctx.moveTo(-16,-8);ctx.lineTo(-18,-16);ctx.lineTo(-12,-19);ctx.lineTo(-8,-18);ctx.quadraticCurveTo(-2,-30,8,-25);ctx.quadraticCurveTo(17,-23,18,-13);ctx.lineTo(15,-7);ctx.lineTo(8,-13);ctx.lineTo(0,-15);ctx.lineTo(-8,-11);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#343033';ctx.fillRect(-16,-10,3,7);ctx.fillRect(13,-10,3,7);
+    eyes('#251b1b',3.1,-2);
+    ctx.strokeStyle='#7d493b';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(-1,5);ctx.stroke();
+    noseMouth('#873f3d',true);
+    ctx.fillStyle='#f4ce58';ctx.fillRect(-17,20,34,3);ctx.fillStyle='#b80f28';ctx.fillRect(-2,20,4,3);
+  } else if (skin === 3) {
+    // Kylian Mbappé — deep brown skin, very short textured crop and youthful broad features.
+    face('#925b43','square'); ears('#925b43');
+    ctx.fillStyle='#171313';ctx.beginPath();ctx.moveTo(-16,-8);ctx.quadraticCurveTo(-17,-20,-7,-22);ctx.lineTo(7,-22);ctx.quadraticCurveTo(17,-19,16,-8);ctx.lineTo(12,-11);ctx.lineTo(8,-15);ctx.lineTo(3,-13);ctx.lineTo(-2,-16);ctx.lineTo(-8,-12);ctx.closePath();ctx.fill();
+    for(let x=-11;x<=11;x+=4)for(let y=-19;y<=-15;y+=3){ctx.fillStyle='#51403b';ctx.fillRect(x,y,1.3,1.3);}
+    eyes('#211817',3.4,-2);
+    ctx.strokeStyle='#633d32';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(-1,5);ctx.stroke();
+    noseMouth('#552b2a',true);
+    ctx.fillStyle='#f1f3f8';ctx.fillRect(-17,20,34,3);ctx.fillStyle='#2459c7';ctx.fillRect(-4,20,8,3);
+  } else if (skin === 4) {
+    // Taylor Swift — fair oval face, blue eyes, blonde fringe, red lipstick and microphone.
+    face('#f1c5a9','oval'); ears('#f1c5a9');
+    ctx.fillStyle='#d9a24e';ctx.beginPath();ctx.moveTo(-17,7);ctx.quadraticCurveTo(-25,-22,-5,-25);ctx.quadraticCurveTo(15,-30,20,-8);ctx.lineTo(18,19);ctx.lineTo(12,19);ctx.lineTo(11,-7);ctx.lineTo(5,-14);ctx.lineTo(0,-9);ctx.lineTo(-5,-15);ctx.lineTo(-11,-7);ctx.lineTo(-12,19);ctx.lineTo(-18,19);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#e8bd70';ctx.beginPath();ctx.moveTo(-15,-9);ctx.quadraticCurveTo(-9,-17,-3,-12);ctx.quadraticCurveTo(4,-17,12,-8);ctx.lineTo(8,-5);ctx.lineTo(3,-9);ctx.lineTo(-2,-5);ctx.lineTo(-8,-9);ctx.closePath();ctx.fill();
+    eyes('#4b86a4',3.5,-2);
+    ctx.strokeStyle='#9c6856';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(-1,5);ctx.stroke();
+    ctx.fillStyle='#c52b4a';ctx.beginPath();ctx.moveTo(-5,10);ctx.quadraticCurveTo(-2,7,0,9);ctx.quadraticCurveTo(3,7,5,10);ctx.quadraticCurveTo(0,15,-5,10);ctx.fill();
+    ctx.save();ctx.translate(16,8+Math.sin(time*4)*2);ctx.rotate(-.25);ctx.fillStyle='#dddde5';ctx.fillRect(-1.7,0,3.4,12);ctx.fillStyle='#c9a4ff';ctx.beginPath();ctx.ellipse(0,-2,3.5,4,0,0,Math.PI*2);ctx.fill();ctx.restore();
+    ctx.fillStyle='#f8d77a';ctx.fillRect(-17,21,34,2);
+  } else if (skin === 5) {
+    // Michael Jackson — warm face, distinctive curls, fedora, eyeliner and white glove.
+    face('#d49b78','oval'); ears('#d49b78');
+    ctx.fillStyle='#171313';for(let i=0;i<9;i++){const x=-18+i*4.5;ctx.beginPath();ctx.arc(x,-18+(i%2)*2,4.5,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#100e10';ctx.beginPath();ctx.moveTo(-18,-22);ctx.lineTo(-14,-29);ctx.lineTo(12,-29);ctx.lineTo(18,-22);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#292025';ctx.fillRect(-20,-23,40,4);
+    eyes('#241719',3.2,-2);
+    ctx.strokeStyle='#2d1719';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-11,-5);ctx.lineTo(-5,-4);ctx.moveTo(5,-4);ctx.lineTo(11,-5);ctx.stroke();
+    noseMouth('#6d2830',true);
+    ctx.fillStyle='#fff';ctx.save();ctx.translate(16,14+Math.sin(time*5)*1.5);ctx.rotate(Math.sin(time*3)*.12);ctx.beginPath();ctx.moveTo(-3,5);ctx.lineTo(-4,-5);ctx.lineTo(-1,-8);ctx.lineTo(1,-2);ctx.lineTo(3,-8);ctx.lineTo(5,-5);ctx.lineTo(4,5);ctx.closePath();ctx.fill();ctx.restore();
+    ctx.fillStyle='#171313';ctx.fillRect(-17,21,34,2);
+  } else if (skin === 6) {
+    // Eminem — pale angular face, close platinum-blond buzz cut, blue eyes and hood.
+    ctx.strokeStyle='#555a64';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,1,21,Math.PI,Math.PI*2);ctx.stroke();
+    face('#efc7a8','jaw'); ears('#efc7a8');
+    ctx.fillStyle='#d7d4c8';ctx.beginPath();ctx.moveTo(-16,-8);ctx.quadraticCurveTo(-18,-22,-7,-23);ctx.lineTo(8,-23);ctx.quadraticCurveTo(18,-20,16,-8);ctx.lineTo(11,-12);ctx.lineTo(6,-16);ctx.lineTo(0,-14);ctx.lineTo(-7,-16);ctx.closePath();ctx.fill();
+    for(let x=-12;x<=12;x+=4){ctx.fillStyle='#f5e8c9';ctx.fillRect(x,-20,2,2);}
+    eyes('#536b87',3.3,-2);
+    ctx.strokeStyle='#8c6255';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,1);ctx.lineTo(-1,5);ctx.stroke();
+    noseMouth('#70423d',false);
+    ctx.fillStyle='#b9bdc6';ctx.fillRect(-17,20,34,3);ctx.fillStyle='#333944';ctx.fillRect(-5,20,10,3);
+  }
+  ctx.restore();
+}
 function drawCharacterCubeDetails(time: number) {
   ctx.save();
   ctx.lineCap = 'round';
