@@ -47,7 +47,7 @@ const frame = canvas.parentElement!;
 const endDialog = $<HTMLDialogElement>('end-dialog');
 
 // Three experimental, original character skins. Selection is cosmetic and saved locally.
-const cubeSkinNames = ['Qubo', 'Goal Star', 'Pop Icon', 'Cyber Ninja'];
+const cubeSkinNames = ['Qubo', 'Lionel Messi', 'Cristiano Ronaldo', 'Kylian Mbappé', 'Taylor Swift', 'Michael Jackson', 'Eminem'];
 let selectedCubeSkin = 0;
 try {
   const savedSkin = Number(localStorage.getItem('qubo.cube-skin'));
@@ -2169,7 +2169,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   const p = palette;
   // Character skins unlock only from score 700 onward.
   skinPicker.hidden = world.score < 700;
-  const activeCubeSkin = world.score >= 700 ? activeCubeSkin : 0;
+  const activeCubeSkin = world.score >= 700 ? selectedCubeSkin : 0;
   const surfaceGap = 2.5; // keep the cube's lower edge visually distinct from the tower top
   ctx.save();
   ctx.translate(
@@ -2183,22 +2183,28 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   const rainbowEra = world.score >= 840;
   if (activeCubeSkin === 1) {
     const jersey = ctx.createLinearGradient(-21, -21, 21, 21);
-    jersey.addColorStop(0, '#f4f7ff');
-    jersey.addColorStop(0.48, '#d51f35');
-    jersey.addColorStop(1, '#7b1028');
+    jersey.addColorStop(0, '#f8f8f4'); jersey.addColorStop(0.5, '#78b9ed'); jersey.addColorStop(1, '#f8f8f4');
     ctx.fillStyle = jersey;
   } else if (activeCubeSkin === 2) {
-    const pop = ctx.createLinearGradient(-21, -21, 21, 21);
-    pop.addColorStop(0, '#ff72cf');
-    pop.addColorStop(0.55, '#9a39df');
-    pop.addColorStop(1, '#3a1a78');
-    ctx.fillStyle = pop;
+    const jersey = ctx.createLinearGradient(-21, -21, 21, 21);
+    jersey.addColorStop(0, '#b80f28'); jersey.addColorStop(0.55, '#e32636'); jersey.addColorStop(1, '#681020');
+    ctx.fillStyle = jersey;
   } else if (activeCubeSkin === 3) {
-    const ninja = ctx.createLinearGradient(-21, -21, 21, 21);
-    ninja.addColorStop(0, '#1b3444');
-    ninja.addColorStop(0.55, '#087e83');
-    ninja.addColorStop(1, '#071923');
-    ctx.fillStyle = ninja;
+    const jersey = ctx.createLinearGradient(-21, -21, 21, 21);
+    jersey.addColorStop(0, '#183a83'); jersey.addColorStop(0.55, '#2459c7'); jersey.addColorStop(1, '#e9edf8');
+    ctx.fillStyle = jersey;
+  } else if (activeCubeSkin === 4) {
+    const stage = ctx.createLinearGradient(-21, -21, 21, 21);
+    stage.addColorStop(0, '#f7a9c7'); stage.addColorStop(0.55, '#a63b86'); stage.addColorStop(1, '#3b235f');
+    ctx.fillStyle = stage;
+  } else if (activeCubeSkin === 5) {
+    const stage = ctx.createLinearGradient(-21, -21, 21, 21);
+    stage.addColorStop(0, '#171717'); stage.addColorStop(0.55, '#424242'); stage.addColorStop(1, '#080808');
+    ctx.fillStyle = stage;
+  } else if (activeCubeSkin === 6) {
+    const hoodie = ctx.createLinearGradient(-21, -21, 21, 21);
+    hoodie.addColorStop(0, '#d7d9df'); hoodie.addColorStop(0.55, '#777d89'); hoodie.addColorStop(1, '#30343d');
+    ctx.fillStyle = hoodie;
   } else if (rainbowEra) {
     ctx.fillStyle = '#05090e';
   } else if (endlessWorld) {
@@ -2245,60 +2251,61 @@ function drawCharacterCubeDetails(time: number) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const blink = Math.sin(time * 2.4) > 0.985;
-  if ((world.score >= 700 ? selectedCubeSkin : 0) === 1) {
-    // Goal Star: football shirt, swept hair, number 7 and a bouncing ball badge.
-    ctx.fillStyle = '#f8f4e9';
-    ctx.fillRect(-15, -20, 5, 39);
-    ctx.fillRect(-3, -20, 5, 39);
-    ctx.fillStyle = '#f6d46b';
-    ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(0, -13); ctx.lineTo(8, -20); ctx.fill();
-    ctx.fillStyle = '#171923';
-    ctx.beginPath(); ctx.moveTo(-20, -17); ctx.quadraticCurveTo(-8, -29, 5, -21); ctx.lineTo(17, -15); ctx.lineTo(12, -9); ctx.quadraticCurveTo(-2, -17, -20, -10); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('7', 0, 15);
-    ctx.fillStyle = '#fff';
-    for (const ex of [-8, 8]) { ctx.beginPath(); ctx.ellipse(ex, -2, 4, blink ? 0.8 : 5, 0, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = '#171923';
-    for (const ex of [-8, 8]) { ctx.beginPath(); ctx.arc(ex + 1, -2, 2, 0, Math.PI * 2); ctx.fill(); }
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(0, 5, 6, 0.15, Math.PI - 0.15); ctx.stroke();
-    const ballY = 13 + Math.sin(time * 5) * 1.8;
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(15, ballY, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#222'; ctx.lineWidth = 0.8; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(15, ballY - 3); ctx.lineTo(12, ballY); ctx.lineTo(15, ballY + 3); ctx.lineTo(18, ballY); ctx.closePath(); ctx.stroke();
-  } else if ((world.score >= 700 ? selectedCubeSkin : 0) === 2) {
-    // Pop Icon: flowing fringe, animated star glasses and a tiny microphone.
-    ctx.fillStyle = '#29143d';
-    ctx.beginPath(); ctx.moveTo(-21, -10); ctx.quadraticCurveTo(-15, -29, 3, -22); ctx.quadraticCurveTo(20, -25, 21, -8); ctx.lineTo(12, -12); ctx.lineTo(2, -7); ctx.lineTo(-8, -13); ctx.lineTo(-18, -5); ctx.fill();
-    ctx.fillStyle = '#ffe8fb';
-    ctx.beginPath(); ctx.arc(-8, -2, 6, 0, Math.PI * 2); ctx.arc(8, -2, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#21132f'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-15, -2); ctx.lineTo(-1, -2); ctx.moveTo(1, -2); ctx.lineTo(15, -2); ctx.stroke();
-    ctx.fillStyle = '#ffdb55';
-    for (const ex of [-8, 8]) {
-      ctx.save(); ctx.translate(ex, -2); ctx.rotate(Math.sin(time * 2 + ex) * 0.12);
-      ctx.beginPath(); for (let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5;const r=k%2?2.2:5.2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);} ctx.closePath();ctx.fill();ctx.restore();
-    }
-    ctx.strokeStyle = '#fff1fb'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.arc(0, 8, 5, 0.15, Math.PI - 0.15); ctx.stroke();
-    ctx.fillStyle = '#f7d8ff'; ctx.beginPath(); ctx.roundRect(13, 8 + Math.sin(time * 4) * 1.5, 4, 9, 2); ctx.fill();
-    ctx.strokeStyle = '#f7d8ff'; ctx.beginPath(); ctx.moveTo(15, 17); ctx.lineTo(18, 20); ctx.stroke();
-  } else if ((world.score >= 700 ? selectedCubeSkin : 0) === 3) {
-    // Cyber Ninja: glowing visor, mask and a scarf that flutters while moving.
-    const flutter = Math.sin(time * 7) * 3;
-    ctx.fillStyle = '#071923';
-    ctx.beginPath(); ctx.moveTo(-21, -12); ctx.quadraticCurveTo(0, -29, 21, -12); ctx.lineTo(17, -5); ctx.quadraticCurveTo(0, -13, -17, -5); ctx.fill();
-    ctx.fillStyle = '#071923'; ctx.fillRect(-19, -4, 38, 17);
-    ctx.fillStyle = '#b7ffff';
-    ctx.beginPath(); ctx.moveTo(-15, -3); ctx.lineTo(-2, -1); ctx.lineTo(-7, 3); ctx.lineTo(-17, 1); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(15, -3); ctx.lineTo(2, -1); ctx.lineTo(7, 3); ctx.lineTo(17, 1); ctx.fill();
-    ctx.fillStyle = '#23f4df';
-    ctx.fillRect(-8, 8, 16, 2);
-    ctx.fillStyle = '#0ab8b7';
-    ctx.beginPath(); ctx.moveTo(-16, 13); ctx.quadraticCurveTo(-25, 18 + flutter, -29, 12 + flutter); ctx.lineTo(-20, 18 + flutter); ctx.lineTo(-13, 16); ctx.fill();
-    ctx.strokeStyle = '#73fff2'; ctx.lineWidth = 1.2;
-    ctx.shadowColor = '#31fff0'; ctx.shadowBlur = 7;
-    ctx.beginPath(); ctx.arc(0, 0, 19 + Math.sin(time * 3) * 1.2, -0.3, 0.5); ctx.stroke();
+  const skin = world.score >= 700 ? selectedCubeSkin : 0;
+  // Compact celebrity-inspired portraits: signature hair, facial hair, stagewear and props.
+  if (skin === 1) {
+    // Lionel Messi: dark swept hair, close beard and Argentina stripes.
+    ctx.fillStyle = '#34251f';
+    ctx.beginPath(); ctx.moveTo(-20,-8); ctx.quadraticCurveTo(-17,-25,0,-23); ctx.quadraticCurveTo(18,-24,20,-7); ctx.lineTo(13,-11); ctx.lineTo(7,-16); ctx.lineTo(-2,-12); ctx.lineTo(-12,-15); ctx.fill();
+    ctx.fillStyle = '#d9a17c'; ctx.fillRect(-16,-9,32,22);
+    ctx.fillStyle = '#493027'; ctx.beginPath(); ctx.moveTo(-16,7); ctx.quadraticCurveTo(-12,22,0,20); ctx.quadraticCurveTo(13,21,16,6); ctx.lineTo(10,11); ctx.lineTo(0,14); ctx.lineTo(-10,11); ctx.fill();
+    ctx.fillStyle = '#fff'; for(const ex of [-8,8]){ctx.beginPath();ctx.ellipse(ex,-2,3.8,blink?0.7:4,0,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#24202a'; for(const ex of [-8,8]){ctx.beginPath();ctx.arc(ex+1,-2,1.8,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,17);ctx.lineTo(7,17);ctx.stroke();
+    ctx.fillStyle='#75b9ec';ctx.fillRect(-18,20,12,2);ctx.fillRect(6,20,12,2);
+  } else if (skin === 2) {
+    // Cristiano Ronaldo: sculpted dark quiff, clean-shaven face and Portugal red/gold.
+    ctx.fillStyle='#171719';ctx.beginPath();ctx.moveTo(-19,-8);ctx.quadraticCurveTo(-18,-24,-4,-24);ctx.quadraticCurveTo(8,-30,18,-18);ctx.lineTo(15,-9);ctx.lineTo(7,-14);ctx.lineTo(-4,-13);ctx.lineTo(-14,-8);ctx.fill();
+    ctx.fillStyle='#d99a76';ctx.fillRect(-16,-9,32,23);
+    ctx.fillStyle='#fff';for(const ex of [-8,8]){ctx.beginPath();ctx.ellipse(ex,-2,3.7,blink?0.7:4,0,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#171719';for(const ex of [-8,8]){ctx.beginPath();ctx.arc(ex+1,-2,1.8,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='#7d241d';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-6,8);ctx.quadraticCurveTo(0,12,6,8);ctx.stroke();
+    ctx.fillStyle='#f4ce58';ctx.fillRect(-18,19,36,3);
+  } else if (skin === 3) {
+    // Kylian Mbappé: close-cropped hair, warm skin tone and France blue kit.
+    ctx.fillStyle='#171719';ctx.beginPath();ctx.moveTo(-18,-9);ctx.quadraticCurveTo(-17,-22,0,-22);ctx.quadraticCurveTo(17,-22,18,-9);ctx.fill();
+    ctx.fillStyle='#925b43';ctx.fillRect(-16,-9,32,23);
+    ctx.fillStyle='#fff';for(const ex of [-8,8]){ctx.beginPath();ctx.ellipse(ex,-2,3.8,blink?0.7:4,0,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#171719';for(const ex of [-8,8]){ctx.beginPath();ctx.arc(ex+1,-2,1.8,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='#3c2020';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,9);ctx.quadraticCurveTo(0,12,5,9);ctx.stroke();
+    ctx.fillStyle='#f4f4f4';ctx.fillRect(-2,17,4,6);
+  } else if (skin === 4) {
+    // Taylor Swift: blonde fringe, red stage lipstick and a moving microphone.
+    ctx.fillStyle='#e7b45d';ctx.beginPath();ctx.moveTo(-21,-7);ctx.quadraticCurveTo(-21,-27,0,-25);ctx.quadraticCurveTo(22,-26,21,-5);ctx.lineTo(15,-10);ctx.lineTo(9,-17);ctx.lineTo(2,-11);ctx.lineTo(-7,-16);ctx.lineTo(-15,-8);ctx.fill();
+    ctx.fillStyle='#f1c5a9';ctx.fillRect(-16,-9,32,23);
+    ctx.fillStyle='#fff';for(const ex of [-8,8]){ctx.beginPath();ctx.ellipse(ex,-2,3.8,blink?0.7:4,0,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#3a2928';for(const ex of [-8,8]){ctx.beginPath();ctx.arc(ex+1,-2,1.8,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#c52b4a';ctx.beginPath();ctx.ellipse(0,9,5,2.4,0,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.translate(15,9+Math.sin(time*4)*2);ctx.rotate(-0.25);ctx.fillStyle='#e7e7ed';ctx.fillRect(-2,0,4,12);ctx.fillStyle='#c9a4ff';ctx.beginPath();ctx.arc(0,-2,4,0,Math.PI*2);ctx.fill();ctx.restore();
+    ctx.fillStyle='#f8d77a';ctx.fillRect(-18,20,36,2);
+  } else if (skin === 5) {
+    // Michael Jackson: black curls, fedora silhouette and iconic white glove.
+    ctx.fillStyle='#171313';for(let i=0;i<9;i++){const x=-18+i*4.5;ctx.beginPath();ctx.arc(x,-17+(i%2)*2,5,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#d49b78';ctx.fillRect(-16,-9,32,23);
+    ctx.fillStyle='#171313';ctx.fillRect(-18,-24,36,5);ctx.beginPath();ctx.moveTo(-11,-24);ctx.lineTo(-8,-31);ctx.lineTo(9,-31);ctx.lineTo(13,-24);ctx.fill();
+    ctx.fillStyle='#fff';for(const ex of [-8,8]){ctx.beginPath();ctx.ellipse(ex,-2,3.7,blink?0.7:4,0,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#171313';for(const ex of [-8,8]){ctx.beginPath();ctx.arc(ex+1,-2,1.8,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='#55252c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,9);ctx.quadraticCurveTo(0,12,5,9);ctx.stroke();
+    ctx.fillStyle='#fff';ctx.save();ctx.translate(17,14+Math.sin(time*5)*1.5);ctx.rotate(Math.sin(time*3)*0.12);ctx.beginPath();ctx.moveTo(-3,4);ctx.lineTo(-4,-5);ctx.lineTo(-1,-7);ctx.lineTo(1,-2);ctx.lineTo(3,-7);ctx.lineTo(5,-5);ctx.lineTo(4,5);ctx.closePath();ctx.fill();ctx.restore();
+  } else if (skin === 6) {
+    // Eminem: short blond hair, pale face and hood framing the portrait.
+    ctx.fillStyle='#d7d4c8';ctx.beginPath();ctx.moveTo(-20,-8);ctx.quadraticCurveTo(-18,-25,0,-23);ctx.quadraticCurveTo(18,-25,20,-8);ctx.lineTo(13,-13);ctx.lineTo(5,-17);ctx.lineTo(-5,-14);ctx.lineTo(-14,-10);ctx.fill();
+    ctx.fillStyle='#efc7a8';ctx.fillRect(-16,-9,32,23);
+    ctx.fillStyle='#fff';for(const ex of [-8,8]){ctx.beginPath();ctx.ellipse(ex,-2,3.8,blink?0.7:4,0,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#25252a';for(const ex of [-8,8]){ctx.beginPath();ctx.arc(ex+1,-2,1.8,0,Math.PI*2);ctx.fill();}
+    ctx.strokeStyle='#4b3430';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-5,9);ctx.lineTo(5,9);ctx.stroke();
+    ctx.strokeStyle='#e3e5e9';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-1,22,Math.PI,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#c9cbd1';ctx.fillRect(-18,19,36,3);
   }
   ctx.restore();
 }
