@@ -2240,8 +2240,63 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
       ctx.beginPath(); ctx.arc(ex, -CUBE / 2 + 12.5, 2, 0, Math.PI * 2); ctx.fill();
     }
   } else {
-    drawCharacterCubeDetails(performance.now() / 1000);
+    drawCelebrityPhotoTexture(activeCubeSkin, performance.now() / 1000);
   }
+  ctx.restore();
+}
+
+/**
+ * Real-photo celebrity skins. Images are served by Wikimedia Commons under the
+ * licenses recorded in src/qubo/skin-credits.md. CORS is enabled so they remain
+ * drawable on the game canvas. The photo texture gets a gentle living motion.
+ */
+const celebritySkinPhotos: Record<number, { image: HTMLImageElement; focalY: number }> = {};
+const celebritySkinPhotoFiles: Record<number, { file: string; focalY: number }> = {
+  1: { file: 'Lionel Messi 2025.jpg', focalY: 0.34 },
+  2: { file: 'Cristiano Ronaldo.jpg', focalY: 0.34 },
+  3: { file: 'Kylian Mbappé.jpg', focalY: 0.34 },
+  4: { file: 'Taylor Swift 2019 by Glenn Francis (cropped).jpg', focalY: 0.34 },
+  5: { file: 'Michael Jackson 1969.jpg', focalY: 0.34 },
+  6: { file: 'Eminem (cropped) (full portrait).jpg', focalY: 0.34 },
+};
+for (const [idText, asset] of Object.entries(celebritySkinPhotoFiles)) {
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.decoding = 'async';
+  image.onload = () => { draw(); };
+  image.src = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(asset.file)}?width=640`;
+  celebritySkinPhotos[Number(idText)] = { image, focalY: asset.focalY };
+}
+
+function drawCelebrityPhotoTexture(skinId: number, time: number) {
+  const photo = celebritySkinPhotos[skinId];
+  const image = photo?.image;
+  if (!image?.complete || !image.naturalWidth || !image.naturalHeight) {
+    drawCharacterCubeDetails(time);
+    return;
+  }
+  ctx.save();
+  // Rounded photo-face fills the cube; a slow breathing zoom keeps the portrait alive.
+  const size = CUBE - 3;
+  const pulse = 1.035 + Math.sin(time * 1.35 + skinId) * 0.012;
+  const side = size * pulse;
+  const sourceSide = Math.min(image.naturalWidth, image.naturalHeight);
+  const sx = (image.naturalWidth - sourceSide) / 2;
+  const sy = Math.max(0, Math.min(image.naturalHeight - sourceSide,
+    image.naturalHeight * photo.focalY - sourceSide * 0.42));
+  ctx.beginPath();
+  ctx.roundRect(-size / 2, -size / 2, size, size, 4);
+  ctx.clip();
+  ctx.drawImage(image, sx, sy, sourceSide, sourceSide,
+    -side / 2, -side / 2 + Math.sin(time * 1.1 + skinId) * 0.35, side, side);
+  // A soft moving studio-light reflection gives the still photo a subtle animated finish.
+  const sheenX = Math.sin(time * 0.7 + skinId) * size * 0.45;
+  const sheen = ctx.createLinearGradient(sheenX - 10, -size / 2, sheenX + 10, size / 2);
+  sheen.addColorStop(0, 'rgba(255,255,255,0)');
+  sheen.addColorStop(0.5, 'rgba(255,255,255,0.10)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(-size / 2, -size / 2, size, size);
   ctx.restore();
 }
 
