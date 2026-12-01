@@ -122,6 +122,26 @@ function ensureWorldThemesLoaded(): Promise<void> {
   return worldThemeLoading;
 }
 
+function createLockBadge() {
+  const badge = document.createElement('span');
+  badge.className = 'customization-lock-badge';
+  badge.setAttribute('aria-hidden', 'true');
+  badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" focusable="false"><path d="M7.25 10V7.5a4.75 4.75 0 0 1 9.5 0V10" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><rect x="4.75" y="10" width="14.5" height="11" rx="3" fill="currentColor"/><circle cx="12" cy="15.3" r="1.25" fill="#17202b"/><path d="M12 16.4v1.5" stroke="#17202b" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  return badge;
+}
+const lockedWorldPalettes = [
+  ['#171c43','#5264ad','#a6b8ff'], ['#123b4c','#218aa5','#8ce5e7'],
+  ['#432044','#b64f87','#ffc18c'], ['#183b2d','#4f9568','#b6d78e'],
+  ['#35234f','#8163a8','#d8b8f2'], ['#101d45','#4055a1','#f17dc2'],
+  ['#4b243e','#a34f79','#f2a6c4'], ['#17344e','#609dc8','#d8f4ff'],
+  ['#123b3b','#258b80','#a4e9c9'], ['#461c32','#a73f63','#ffb3a5'],
+  ['#493018','#ad783e','#f7d99a'], ['#101a37','#354b7a','#9aabd9'],
+  ['#174239','#5da98b','#c4edc4'], ['#51275b','#c76ca5','#ffc3d9'],
+  ['#1b3d5a','#7db8d8','#e5fbff'], ['#351d24','#a74736','#ffc06b'],
+  ['#58344f','#cb88a4','#ffe0e8'], ['#65482f','#bd9865','#f2dfb9'],
+  ['#103b32','#20815d','#a9e4a0'], ['#211748','#5e4fa2','#e1a0f1'],
+  ['#343d4a','#8798aa','#e3e9f0'],
+];
 function renderWorldThemeGallery() {
   skinGalleryWorldGrid.replaceChildren();
   if (best < 840 || !worldThemeModule) {
@@ -130,13 +150,15 @@ function renderWorldThemeGallery() {
       card.className = 'skin-card world-theme-card is-locked';
       const preview = document.createElement('span');
       preview.className = 'world-theme-preview locked-world-preview';
+      const worldColors = lockedWorldPalettes[id - 1];
+      preview.style.background = `linear-gradient(145deg, ${worldColors[0]}, ${worldColors[1]} 58%, ${worldColors[2]})`;
       const label = document.createElement('span');
       label.className = 'skin-card-name';
       label.textContent = `World ${String(id).padStart(2, '0')}`;
       const state = document.createElement('span');
       state.className = 'skin-card-state';
       state.textContent = 'Unlock at 840';
-      card.append(preview, label, state);
+      card.append(preview, createLockBadge(), label, state);
       skinGalleryWorldGrid.append(card);
     }
     return;
@@ -239,7 +261,7 @@ function syncOuterBackdrop() {
 function renderBackgroundGallery() {
   skinGalleryBackgroundGrid.replaceChildren();
   backdropChoices.forEach(([name, colors], id) => {
-    const locked = best < 840 && id >= 3;
+    const locked = best < 840 && id >= 4;
     const card = document.createElement('button');
     card.type = 'button';
     card.disabled = locked;
@@ -255,6 +277,7 @@ function renderBackgroundGallery() {
     const state = document.createElement('span');
     state.className = 'skin-card-state';
     state.textContent = locked ? '🔒 Unlock at 840' : selectedBackdrop === id ? 'Selected ✓' : 'Select';
+    if (locked) card.append(createLockBadge());
     card.append(preview, label, state);
     card.addEventListener('click', () => {
       if (locked) return;
@@ -328,7 +351,7 @@ const telegramWebApp = (window as Window & { Telegram?: { WebApp?: TelegramWebAp
 const hasTelegramIdentity = Boolean(telegramWebApp?.initData);
 let best = hasTelegramIdentity ? loadJSON<number>(BEST_KEY, 0) : 0;
 // Do not keep a previously saved premium palette active below the new 840-point unlock.
-if (best < 840 && selectedBackdrop >= 3) {
+if (best < 840 && selectedBackdrop >= 4) {
   selectedBackdrop = 0;
   try { localStorage.setItem('qubo.custom-backdrop', '0'); } catch { /* optional preference */ }
 }
