@@ -199,11 +199,11 @@ function saveSelectedSkin(id: number) {
 }
 function skinMoodColor(name: string): string {
   if (/gray cube/i.test(name)) return '#858b91';
-  if (/ruby red cube/i.test(name)) return '#b83b4b';
-  if (/ocean blue cube/i.test(name)) return '#2876b8';
-  if (/emerald green cube/i.test(name)) return '#25845d';
-  if (/golden cube/i.test(name)) return '#b58a32';
-  if (/violet cube/i.test(name)) return '#7650a8';
+  if (/ruby red cube/i.test(name)) return '#f00035';
+  if (/ocean blue cube/i.test(name)) return '#006eff';
+  if (/emerald green cube/i.test(name)) return '#00b94f';
+  if (/golden cube/i.test(name)) return '#ffc400';
+  if (/violet cube/i.test(name)) return '#9400ff';
   if (/heart|love|kiss|angel|pleading|hugging|blush|flushed/i.test(name)) return '#8d456e';
   if (/angry|rage|swearing|triumph|hot/i.test(name)) return '#8e3f42';
   if (/sad|cry|sob|disappoint|downcast|frown|worried|anxious|fear|scream|cold|sweat/i.test(name)) return '#365d83';
