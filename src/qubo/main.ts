@@ -130,9 +130,16 @@ function renderWorldThemeGallery() {
     card.type = 'button';
     card.className = 'skin-card world-theme-card' + (selectedWorldTheme === id ? ' is-selected' : '');
     card.setAttribute('aria-pressed', String(selectedWorldTheme === id));
-    const preview = document.createElement('span');
+    const preview = document.createElement('canvas');
     preview.className = 'world-theme-preview';
-    preview.style.background = `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})`;
+    preview.width = 360;
+    preview.height = 420;
+    preview.setAttribute('aria-label', `${name} world preview`);
+    const previewContext = preview.getContext('2d');
+    if (previewContext) {
+      // Render the actual scene artwork in the gallery, not just its color palette.
+      worldThemeModule.drawWorldTheme(previewContext, preview.width, preview.height, performance.now() / 1000, id);
+    }
     const label = document.createElement('span');
     label.className = 'skin-card-name';
     label.textContent = name;
