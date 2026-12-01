@@ -2071,3 +2071,51 @@ body.qubo-custom-backdrop-active:has(#game:not([hidden])) #game .board-frame {
 @media (min-width: 560px) {
   .world-theme-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+
+/* Locked customization options stay visible but cannot be selected before 840. */
+.skin-card.is-locked {
+  position: relative;
+  overflow: hidden;
+  cursor: not-allowed;
+  border-color: rgba(145,155,170,.28);
+  box-shadow: none;
+}
+.skin-card.is-locked .backdrop-card-preview,
+.skin-card.is-locked .world-theme-preview {
+  filter: blur(3px) grayscale(.82) brightness(.58);
+  opacity: .68;
+}
+.skin-card.is-locked .skin-card-name,
+.skin-card.is-locked .skin-card-state {
+  color: var(--muted, #8994a5);
+  opacity: .78;
+}
+.skin-card.is-locked::after {
+  content: '🔒';
+  position: absolute;
+  z-index: 2;
+  top: 31%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255,255,255,.32);
+  border-radius: 50%;
+  background: rgba(10,14,22,.78);
+  box-shadow: 0 3px 14px rgba(0,0,0,.4);
+  font-size: 22px;
+  filter: none;
+  opacity: 1;
+  pointer-events: none;
+}
+.skin-gallery-tab.is-locked {
+  color: var(--muted, #8994a5);
+  border-style: dashed;
+  opacity: .72;
+}
+.locked-world-preview {
+  background: linear-gradient(145deg, #303846, #151b26 60%, #414b5a);
+}
