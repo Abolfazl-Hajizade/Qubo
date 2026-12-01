@@ -327,6 +327,11 @@ type TelegramWebApp = { initData: string; viewportHeight?: number; viewportStabl
 const telegramWebApp = (window as Window & { Telegram?: { WebApp?: TelegramWebApp } }).Telegram?.WebApp;
 const hasTelegramIdentity = Boolean(telegramWebApp?.initData);
 let best = hasTelegramIdentity ? loadJSON<number>(BEST_KEY, 0) : 0;
+// Do not keep a previously saved premium palette active below the new 840-point unlock.
+if (best < 840 && selectedBackdrop >= 3) {
+  selectedBackdrop = 0;
+  try { localStorage.setItem('qubo.custom-backdrop', '0'); } catch { /* optional preference */ }
+}
 const savedProgress = hasTelegramIdentity ? loadJSON<unknown>(PROGRESS_KEY, null) : null;
 let checkpoint = typeof savedProgress === 'number' && Number.isFinite(savedProgress)
   ? Math.max(0, Math.floor(savedProgress / CHECKPOINT_STEP) * CHECKPOINT_STEP)
@@ -1919,7 +1924,7 @@ function drawBackdrop(index: number, time: number) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 
-  // The optional 21-scene pack is fetched only for players whose saved best is 700+.
+  // The optional 21-scene pack is fetched only for players whose saved best is 840+.
   if (best >= 840 && selectedWorldTheme > 0 && worldThemeModule) {
     worldThemeModule.drawWorldTheme(ctx, W, H, time, selectedWorldTheme);
     return;
