@@ -2356,7 +2356,12 @@ function drawTower(w: number, len: number, isRound = false) {
     flip = !flip;
   }
   ctx.lineWidth = 7;
-  if (world.score >= 800) {
+  const customThemeTower = best >= 700 && (selectedWorldTheme === 3 || selectedWorldTheme === 7);
+  if (customThemeTower) {
+    // Only Lava Planet and Neon Megacity use neutral grey towers.
+    ctx.strokeStyle = '#858b91';
+    ctx.shadowBlur = 0;
+  } else if (world.score >= 800) {
     ctx.strokeStyle = '#050505';
     ctx.shadowBlur = 0;
   } else if (backdropIndex === 21) {
@@ -2365,10 +2370,10 @@ function drawTower(w: number, len: number, isRound = false) {
   }
   ctx.stroke();
   if (isRound) {
-    // Hollow black dome shell, exactly matching the tower's width.
+    // Match the dome to the tower color for these two selected themes.
     const rx = w / 2;
     const ry = rx * 0.72;
-    ctx.strokeStyle = '#000000';
+    ctx.strokeStyle = customThemeTower ? '#858b91' : '#000000';
     ctx.lineWidth = 7;
     ctx.beginPath();
     ctx.ellipse(0, -len, rx, ry, 0, Math.PI, Math.PI * 2);
