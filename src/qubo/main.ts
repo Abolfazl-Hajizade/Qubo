@@ -2358,10 +2358,10 @@ function drawTower(w: number, len: number, isRound = false) {
   ctx.lineWidth = 8;
   const customThemeTower = best >= 700 && (selectedWorldTheme === 3 || selectedWorldTheme === 7);
   if (customThemeTower) {
-    // Bright warm ivory-gold keeps towers clearly visible on both Lava Planet and Neon Megacity.
-    ctx.strokeStyle = '#ffe6a6';
-    ctx.shadowColor = '#fff1c7';
-    ctx.shadowBlur = 11;
+    // Black tower structure with a vivid pink halo for strong contrast in both custom themes.
+    ctx.strokeStyle = '#050308';
+    ctx.shadowColor = '#ff168f';
+    ctx.shadowBlur = 22;
   } else if (world.score >= 800) {
     ctx.strokeStyle = '#050505';
     ctx.shadowBlur = 0;
@@ -2371,13 +2371,13 @@ function drawTower(w: number, len: number, isRound = false) {
   }
   ctx.stroke();
   if (isRound) {
-    // Keep round tower caps in the same high-contrast ivory-gold.
+    // Round caps use the same black finish and vivid pink halo.
     const rx = w / 2;
     const ry = rx * 0.72;
-    ctx.strokeStyle = customThemeTower ? '#ffe6a6' : '#000000';
+    ctx.strokeStyle = customThemeTower ? '#050308' : '#000000';
     if (customThemeTower) {
-      ctx.shadowColor = '#fff1c7';
-      ctx.shadowBlur = 11;
+      ctx.shadowColor = '#ff168f';
+      ctx.shadowBlur = 22;
     }
     ctx.lineWidth = customThemeTower ? 8 : 7;
     ctx.beginPath();
