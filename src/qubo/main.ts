@@ -301,7 +301,7 @@ function updateCustomizationLocks() {
   skinGallerySkinsTab.title = skinsLocked ? 'Unlock face skins at best score 369' : 'Face skins unlocked';
   const backgroundsLocked = best < 369;
   skinGalleryBackgroundTab.classList.toggle('is-locked', backgroundsLocked);
-  skinGalleryBackgroundTab.textContent = backgroundsLocked ? '🔒 Background · 21' : '🌈 Background · 21';
+  skinGalleryBackgroundTab.textContent = backgroundsLocked ? '🔒 Background · 14' : '🌈 Background · 14';
   skinGalleryBackgroundTab.title = backgroundsLocked ? 'Unlock the first four backgrounds at best score 369' : 'Background options unlocked';
   const worldsLocked = best < 840;
   skinGalleryWorldTab.classList.toggle('is-locked', worldsLocked);
