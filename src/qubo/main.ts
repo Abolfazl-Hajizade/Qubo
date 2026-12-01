@@ -110,7 +110,7 @@ type WorldThemeModule = typeof import('./world-themes');
 let worldThemeModule: WorldThemeModule | null = null;
 let worldThemeLoading: Promise<void> | null = null;
 function ensureWorldThemesLoaded(): Promise<void> {
-  if (best < 700 || worldThemeModule) return Promise.resolve();
+  if (best < 840 || worldThemeModule) return Promise.resolve();
   if (!worldThemeLoading) {
     worldThemeLoading = import('./world-themes').then((module) => {
       worldThemeModule = module;
@@ -123,8 +123,24 @@ function ensureWorldThemesLoaded(): Promise<void> {
 }
 
 function renderWorldThemeGallery() {
-  if (!worldThemeModule) return;
   skinGalleryWorldGrid.replaceChildren();
+  if (best < 840 || !worldThemeModule) {
+    for (let id = 1; id <= 21; id++) {
+      const card = document.createElement('div');
+      card.className = 'skin-card world-theme-card is-locked';
+      const preview = document.createElement('span');
+      preview.className = 'world-theme-preview locked-world-preview';
+      const label = document.createElement('span');
+      label.className = 'skin-card-name';
+      label.textContent = `World ${String(id).padStart(2, '0')}`;
+      const state = document.createElement('span');
+      state.className = 'skin-card-state';
+      state.textContent = 'Unlock at 840';
+      card.append(preview, label, state);
+      skinGalleryWorldGrid.append(card);
+    }
+    return;
+  }
   const themeModule = worldThemeModule;
   themeModule.WORLD_THEMES.forEach(({ id, name }) => {
     const card = document.createElement('button');
@@ -223,10 +239,13 @@ function syncOuterBackdrop() {
 function renderBackgroundGallery() {
   skinGalleryBackgroundGrid.replaceChildren();
   backdropChoices.forEach(([name, colors], id) => {
+    const locked = best < 840 && id >= 3;
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'skin-card backdrop-card' + (selectedBackdrop === id ? ' is-selected' : '');
+    card.disabled = locked;
+    card.className = 'skin-card backdrop-card' + (selectedBackdrop === id ? ' is-selected' : '') + (locked ? ' is-locked' : '');
     card.setAttribute('aria-pressed', String(selectedBackdrop === id));
+    if (locked) card.setAttribute('aria-label', `${name}, locked until best score 840`);
     const preview = document.createElement('span');
     preview.className = 'backdrop-card-preview';
     preview.style.background = `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})`;
@@ -235,9 +254,10 @@ function renderBackgroundGallery() {
     label.textContent = name;
     const state = document.createElement('span');
     state.className = 'skin-card-state';
-    state.textContent = selectedBackdrop === id ? 'Selected ✓' : 'Select';
+    state.textContent = locked ? '🔒 Unlock at 840' : selectedBackdrop === id ? 'Selected ✓' : 'Select';
     card.append(preview, label, state);
     card.addEventListener('click', () => {
+      if (locked) return;
       selectedBackdrop = id;
       selectedWorldTheme = 0;
       try {
@@ -252,7 +272,14 @@ function renderBackgroundGallery() {
     skinGalleryBackgroundGrid.append(card);
   });
 }
+function updateCustomizationLocks() {
+  const worldsLocked = best < 840;
+  skinGalleryWorldTab.classList.toggle('is-locked', worldsLocked);
+  skinGalleryWorldTab.textContent = worldsLocked ? '🔒 World Themes · 21' : '🌍 World Themes · 21';
+  skinGalleryWorldTab.title = worldsLocked ? 'Unlock at best score 840' : 'World themes unlocked';
+}
 function showGallerySection(section: 'skins' | 'backgrounds' | 'worlds') {
+  updateCustomizationLocks();
   const showSkins = section === 'skins';
   const showBackgrounds = section === 'backgrounds';
   skinGallerySkinsSection.hidden = !showSkins;
@@ -269,6 +296,7 @@ function showGallerySection(section: 'skins' | 'backgrounds' | 'worlds') {
 }
 async function openSkinGallery() {
   if (best < 700) return;
+  updateCustomizationLocks();
   await ensureWorldThemesLoaded();
   renderSkinGallery();
   renderBackgroundGallery();
@@ -798,7 +826,8 @@ function showStageOneCheckpointNotice() {
 function renderHome() {
   $('home-best').textContent = best ? `Best ${numberFormat.format(best)}` : '';
   skinGalleryButton.hidden = best < 700;
-  if (best >= 700) void ensureWorldThemesLoaded();
+  updateCustomizationLocks();
+  if (best >= 840) void ensureWorldThemesLoaded();
 }
 
 function repairTemporaryTestHistory() {
@@ -933,7 +962,7 @@ function stopLoop() { cancelAnimationFrame(raf); raf = 0; gameAudio.stop(); }
 function finish() {
   const isBest = world.score > best;
   if (isBest) { best = world.score; if (hasTelegramIdentity) saveJSON(BEST_KEY, best); }
-  if (best >= 700) void ensureWorldThemesLoaded();
+  if (best >= 840) void ensureWorldThemesLoaded();
   const stats = loadJSON<{ runs?: number; best?: number }>(STATS_KEY, {});
   saveJSON(STATS_KEY, { runs: (stats.runs ?? 0) + 1, best });
   history.add({ endedAt: Date.now(), score: world.score, best: isBest && world.score > 0 });
@@ -1891,7 +1920,7 @@ function drawBackdrop(index: number, time: number) {
   ctx.fillRect(0, 0, W, H);
 
   // The optional 21-scene pack is fetched only for players whose saved best is 700+.
-  if (best >= 700 && selectedWorldTheme > 0 && worldThemeModule) {
+  if (best >= 840 && selectedWorldTheme > 0 && worldThemeModule) {
     worldThemeModule.drawWorldTheme(ctx, W, H, time, selectedWorldTheme);
     return;
   }
@@ -2355,7 +2384,7 @@ function drawTower(w: number, len: number, isRound = false) {
     ctx.moveTo(-w / 2, e); ctx.lineTo(w / 2, e);
     flip = !flip;
   }
-  const customThemeTower = best >= 700 && (selectedWorldTheme === 3 || selectedWorldTheme === 7);
+  const customThemeTower = best >= 840 && (selectedWorldTheme === 3 || selectedWorldTheme === 7);
   if (customThemeTower) {
     // Draw a solid pink under-stroke first so the halo is always visible, then the black tower lines.
     ctx.save();
