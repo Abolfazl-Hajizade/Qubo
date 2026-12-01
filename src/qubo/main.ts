@@ -135,7 +135,8 @@ const lockedWorldPalettes = [
 ];
 function renderWorldThemeGallery() {
   skinGalleryWorldGrid.replaceChildren();
-  if (best < 840 || !worldThemeModule) {
+  if (best < 840 || best >= 1470 || !worldThemeModule) {
+    const lockedAtEnd = best >= 1470;
     for (let id = 1; id <= 21; id++) {
       const card = document.createElement('div');
       card.className = 'skin-card world-theme-card is-locked';
@@ -148,7 +149,7 @@ function renderWorldThemeGallery() {
       label.textContent = `World ${String(id).padStart(2, '0')}`;
       const state = document.createElement('span');
       state.className = 'skin-card-state';
-      state.textContent = 'Unlock at 840';
+      state.textContent = lockedAtEnd ? '🔒 Locked at 1470+' : 'Unlock at 840';
       card.append(preview, createLockBadge(), label, state);
       skinGalleryWorldGrid.append(card);
     }
@@ -294,10 +295,12 @@ function updateCustomizationLocks() {
   skinGalleryBackgroundTab.classList.toggle('is-locked', backgroundsLocked);
   skinGalleryBackgroundTab.textContent = backgroundsLocked ? '🔒 Background · 14' : '🌈 Background · 14';
   skinGalleryBackgroundTab.title = 'All custom background colors are locked';
-  const worldsLocked = best < 840;
+  const worldsLocked = best < 840 || best >= 1470;
   skinGalleryWorldTab.classList.toggle('is-locked', worldsLocked);
   skinGalleryWorldTab.textContent = worldsLocked ? '🔒 World Themes · 21' : '🌍 World Themes · 21';
-  skinGalleryWorldTab.title = worldsLocked ? 'Unlock at best score 840' : 'World themes unlocked';
+  skinGalleryWorldTab.title = best >= 1470
+    ? 'World themes are locked from best score 1470 onward'
+    : worldsLocked ? 'Unlock at best score 840' : 'World themes unlocked';
 }
 function showGallerySection(section: 'skins' | 'backgrounds' | 'worlds') {
   updateCustomizationLocks();
