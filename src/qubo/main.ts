@@ -253,7 +253,7 @@ function syncOuterBackdrop() {
     document.body.classList.add('qubo-custom-backdrop-active');
     return;
   }
-  if (best < 369 || selectedBackdrop === 0) {
+  if (selectedBackdrop === 0) {
     document.body.classList.remove('qubo-custom-backdrop-active');
     return;
   }
@@ -1953,7 +1953,7 @@ function drawBackdrop(index: number, time: number) {
       : index === 28 ? ['#090b28', '#211747', '#092c3c']
         : index === 29 ? ['#68727b', '#929ba2', '#c1c6c9']
           : palettes[index];
-  const colors = best >= 369 && selectedBackdrop > 0 ? backdropChoices[selectedBackdrop][1] : worldColors;
+  const colors = selectedBackdrop > 0 ? backdropChoices[selectedBackdrop][1] : worldColors;
   gradient.addColorStop(0, colors[0]);
   gradient.addColorStop(0.62, colors[1]);
   gradient.addColorStop(1, colors[2]);
