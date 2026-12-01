@@ -35,7 +35,7 @@ const gameAudio = initQuboAudio();
 // Presentation-only squash/stretch timers; game physics and collision bounds stay untouched.
 let landingAgeVisual = Infinity;
 let takeoffAgeVisual = Infinity;
-// Twenty-six animated environments rotate every thirty points; the short blend is visual-only.
+// Original and added environments rotate every thirty points; the short blend is visual-only.
 let backdropIndex = 0;
 let previousBackdropIndex = 0;
 let backdropTransitionAge = 1;
@@ -906,7 +906,9 @@ function renderHistory() {
 
 // Give the 30–60 world a gradual night → dawn → daylight progression.
 function backdropForScore(score: number) {
-  if (score >= 840) return 30 + (Math.floor((score - 840) / 30) % 21);
+  // The 21 added worlds run from 840 through 1469; from 1470 onward use the permanent grey endless world.
+  if (score >= 1470) return 29;
+  if (score >= 840) return 30 + Math.floor((score - 840) / 30);
   if (score >= 800) return 28;
   const worldIndex = Math.floor(score / 30) % 26;
   if (score >= 30 && score < 40) return 26;
