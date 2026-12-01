@@ -88,13 +88,6 @@ const backdropChoices = [
   ['Midnight', ['#080d20', '#202d55', '#687bb5']],
   ['Mint', ['#16443d', '#65ad91', '#d5f3c7']],
   ['Candy', ['#642d70', '#d66cae', '#ffc5d9']],
-  ['Arctic', ['#1b3d5a', '#8cc8e8', '#f1ffff']],
-  ['Volcano', ['#29151b', '#a33c2c', '#ffad52']],
-  ['Sakura', ['#633b58', '#d88ca7', '#ffe0e4']],
-  ['Desert', ['#68452c', '#c69a62', '#f5dfb2']],
-  ['Emerald', ['#092d28', '#16805b', '#a5e6a1']],
-  ['Galaxy', ['#17113d', '#5542a0', '#dc8de8']],
-  ['Silver', ['#343d4a', '#8997a8', '#e1e7ed']],
 ] as const;
 let selectedBackdrop = 0;
 try {
