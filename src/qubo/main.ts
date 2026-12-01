@@ -2355,12 +2355,13 @@ function drawTower(w: number, len: number, isRound = false) {
     ctx.moveTo(-w / 2, e); ctx.lineTo(w / 2, e);
     flip = !flip;
   }
-  ctx.lineWidth = 7;
+  ctx.lineWidth = 8;
   const customThemeTower = best >= 700 && (selectedWorldTheme === 3 || selectedWorldTheme === 7);
   if (customThemeTower) {
-    // Only Lava Planet and Neon Megacity use neutral grey towers.
-    ctx.strokeStyle = '#858b91';
-    ctx.shadowBlur = 0;
+    // Bright warm ivory-gold keeps towers clearly visible on both Lava Planet and Neon Megacity.
+    ctx.strokeStyle = '#ffe6a6';
+    ctx.shadowColor = '#fff1c7';
+    ctx.shadowBlur = 11;
   } else if (world.score >= 800) {
     ctx.strokeStyle = '#050505';
     ctx.shadowBlur = 0;
@@ -2370,11 +2371,15 @@ function drawTower(w: number, len: number, isRound = false) {
   }
   ctx.stroke();
   if (isRound) {
-    // Match the dome to the tower color for these two selected themes.
+    // Keep round tower caps in the same high-contrast ivory-gold.
     const rx = w / 2;
     const ry = rx * 0.72;
-    ctx.strokeStyle = customThemeTower ? '#858b91' : '#000000';
-    ctx.lineWidth = 7;
+    ctx.strokeStyle = customThemeTower ? '#ffe6a6' : '#000000';
+    if (customThemeTower) {
+      ctx.shadowColor = '#fff1c7';
+      ctx.shadowBlur = 11;
+    }
+    ctx.lineWidth = customThemeTower ? 8 : 7;
     ctx.beginPath();
     ctx.ellipse(0, -len, rx, ry, 0, Math.PI, Math.PI * 2);
     ctx.stroke();
