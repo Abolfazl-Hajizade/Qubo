@@ -2032,3 +2032,16 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
 @media (min-width: 560px) {
   .backdrop-gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+
+/* Player-selected palettes also tint the page surround and board frame. */
+body.qubo-custom-backdrop-active:has(#game:not([hidden])) {
+  background-color: #101923 !important;
+  background-image: var(--qubo-outer-gradient) !important;
+  background-attachment: fixed;
+}
+body.qubo-custom-backdrop-active:has(#game:not([hidden])) #game .board-frame {
+  outline: 1px solid rgba(255,255,255,.32);
+  outline-offset: 3px;
+  box-shadow: var(--qubo-frame-glow);
+}
