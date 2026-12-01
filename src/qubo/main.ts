@@ -2167,6 +2167,9 @@ function currentCubeOutlineColor() {
 /** The cube, with a pair of eyes looking ahead. */
 function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1) {
   const p = palette;
+  // Character skins unlock only from score 700 onward.
+  skinPicker.hidden = world.score < 700;
+  const activeCubeSkin = world.score >= 700 ? activeCubeSkin : 0;
   const surfaceGap = 2.5; // keep the cube's lower edge visually distinct from the tower top
   ctx.save();
   ctx.translate(
@@ -2178,19 +2181,19 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   ctx.scale(scaleX, scaleY);
   const endlessWorld = world.score >= 800;
   const rainbowEra = world.score >= 840;
-  if (selectedCubeSkin === 1) {
+  if (activeCubeSkin === 1) {
     const jersey = ctx.createLinearGradient(-21, -21, 21, 21);
     jersey.addColorStop(0, '#f4f7ff');
     jersey.addColorStop(0.48, '#d51f35');
     jersey.addColorStop(1, '#7b1028');
     ctx.fillStyle = jersey;
-  } else if (selectedCubeSkin === 2) {
+  } else if (activeCubeSkin === 2) {
     const pop = ctx.createLinearGradient(-21, -21, 21, 21);
     pop.addColorStop(0, '#ff72cf');
     pop.addColorStop(0.55, '#9a39df');
     pop.addColorStop(1, '#3a1a78');
     ctx.fillStyle = pop;
-  } else if (selectedCubeSkin === 3) {
+  } else if (activeCubeSkin === 3) {
     const ninja = ctx.createLinearGradient(-21, -21, 21, 21);
     ninja.addColorStop(0, '#1b3444');
     ninja.addColorStop(0.55, '#087e83');
@@ -2220,7 +2223,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   }
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  if (selectedCubeSkin === 0) {
+  if (activeCubeSkin === 0) {
     // Original Qubo face.
     ctx.fillStyle = rainbowEra ? '#ffffff' : endlessWorld ? '#36a9ff' : p.paper;
     for (const ex of [CUBE / 2 - 20, CUBE / 2 - 8]) {
@@ -2242,7 +2245,7 @@ function drawCharacterCubeDetails(time: number) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const blink = Math.sin(time * 2.4) > 0.985;
-  if (selectedCubeSkin === 1) {
+  if ((world.score >= 700 ? selectedCubeSkin : 0) === 1) {
     // Goal Star: football shirt, swept hair, number 7 and a bouncing ball badge.
     ctx.fillStyle = '#f8f4e9';
     ctx.fillRect(-15, -20, 5, 39);
@@ -2263,7 +2266,7 @@ function drawCharacterCubeDetails(time: number) {
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(15, ballY, 5, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#222'; ctx.lineWidth = 0.8; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(15, ballY - 3); ctx.lineTo(12, ballY); ctx.lineTo(15, ballY + 3); ctx.lineTo(18, ballY); ctx.closePath(); ctx.stroke();
-  } else if (selectedCubeSkin === 2) {
+  } else if ((world.score >= 700 ? selectedCubeSkin : 0) === 2) {
     // Pop Icon: flowing fringe, animated star glasses and a tiny microphone.
     ctx.fillStyle = '#29143d';
     ctx.beginPath(); ctx.moveTo(-21, -10); ctx.quadraticCurveTo(-15, -29, 3, -22); ctx.quadraticCurveTo(20, -25, 21, -8); ctx.lineTo(12, -12); ctx.lineTo(2, -7); ctx.lineTo(-8, -13); ctx.lineTo(-18, -5); ctx.fill();
@@ -2280,7 +2283,7 @@ function drawCharacterCubeDetails(time: number) {
     ctx.beginPath(); ctx.arc(0, 8, 5, 0.15, Math.PI - 0.15); ctx.stroke();
     ctx.fillStyle = '#f7d8ff'; ctx.beginPath(); ctx.roundRect(13, 8 + Math.sin(time * 4) * 1.5, 4, 9, 2); ctx.fill();
     ctx.strokeStyle = '#f7d8ff'; ctx.beginPath(); ctx.moveTo(15, 17); ctx.lineTo(18, 20); ctx.stroke();
-  } else if (selectedCubeSkin === 3) {
+  } else if ((world.score >= 700 ? selectedCubeSkin : 0) === 3) {
     // Cyber Ninja: glowing visor, mask and a scarf that flutters while moving.
     const flutter = Math.sin(time * 7) * 3;
     ctx.fillStyle = '#071923';
