@@ -43,7 +43,6 @@ let backdropTransitionAge = 1;
 
 const canvas = $<HTMLCanvasElement>('stage');
 const ctx = canvas.getContext('2d')!;
-const frame = canvas.parentElement!;
 const endDialog = $<HTMLDialogElement>('end-dialog');
 
 // 100 face-only skins: the original Qubo face plus 99 emoji expressions.
@@ -54,20 +53,6 @@ try {
   const savedSkin = Number(localStorage.getItem('qubo.cube-skin'));
   if (Number.isInteger(savedSkin) && savedSkin >= 0 && savedSkin < cubeSkinNames.length) selectedCubeSkin = savedSkin;
 } catch { /* local storage can be unavailable in embedded browsers */ }
-const skinPicker = document.createElement('button');
-skinPicker.type = 'button';
-skinPicker.className = 'qubo-skin-picker';
-skinPicker.setAttribute('aria-label', 'Open cube skin gallery');
-const updateSkinPicker = () => {
-  skinPicker.textContent = `Skin: ${cubeSkinNames[selectedCubeSkin]} · Change`;
-};
-updateSkinPicker();
-skinPicker.addEventListener('click', (event) => {
-  event.stopPropagation();
-  openSkinGallery();
-});
-frame.parentElement?.insertBefore(skinPicker, frame);
-
 const skinGalleryButton = document.createElement('button');
 skinGalleryButton.type = 'button';
 skinGalleryButton.id = 'skin-gallery-btn';
@@ -82,7 +67,6 @@ const skinGalleryBack = $('skin-gallery-back');
 function saveSelectedSkin(id: number) {
   selectedCubeSkin = id;
   try { localStorage.setItem('qubo.cube-skin', String(id)); } catch { /* optional preference */ }
-  updateSkinPicker();
   renderSkinGallery();
   draw();
 }
@@ -2226,7 +2210,6 @@ function currentCubeOutlineColor() {
 function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1) {
   const p = palette;
   // Character skins unlock only from score 700 onward.
-  skinPicker.hidden = best < 700;
   const activeCubeSkin = best >= 700 ? selectedCubeSkin : 0;
   const surfaceGap = 2.5; // keep the cube's lower edge visually distinct from the tower top
   ctx.save();
@@ -2252,7 +2235,22 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     ctx.fillStyle = '#05090e';
   }
   ctx.beginPath();
-  ctx.rect(-CUBE / 2, -CUBE / 2, CUBE, CUBE);
+  if (activeCubeSkin > 0) {
+    // Emoji skins soften only the cube's corners; the original black body stays unchanged.
+    const half = CUBE / 2;
+    const radius = Math.min(7, CUBE * 0.14);
+    ctx.moveTo(-half + radius, -half);
+    ctx.lineTo(half - radius, -half);
+    ctx.quadraticCurveTo(half, -half, half, -half + radius);
+    ctx.lineTo(half, half - radius);
+    ctx.quadraticCurveTo(half, half, half - radius, half);
+    ctx.lineTo(-half + radius, half);
+    ctx.quadraticCurveTo(-half, half, -half, half - radius);
+    ctx.lineTo(-half, -half + radius);
+    ctx.quadraticCurveTo(-half, -half, -half + radius, -half);
+  } else {
+    ctx.rect(-CUBE / 2, -CUBE / 2, CUBE, CUBE);
+  }
   ctx.fill();
   if (rainbowEra) {
     const rainbowOutline = ctx.createLinearGradient(-CUBE / 2, -CUBE / 2, CUBE / 2, CUBE / 2);
