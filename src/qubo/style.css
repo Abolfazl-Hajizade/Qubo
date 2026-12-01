@@ -1895,3 +1895,65 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
   touch-action: manipulation;
 }
 .qubo-skin-picker:active { transform: scale(.97); }
+
+
+/* Qubo's unlocked 100-skin collection. */
+.skin-gallery-home-btn { margin-top: 8px; }
+.skin-gallery-screen { min-height: 100%; }
+.skin-gallery-inner { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+.skin-gallery-heading { text-align: center; margin: 8px 0 18px; }
+.skin-gallery-heading h1 { margin: 0 0 5px; font-size: 1.45rem; font-weight: 900; }
+.skin-gallery-heading p { margin: 0; color: var(--muted, #8994a5); font-size: .86rem; }
+.skin-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.skin-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 5px 10px;
+  border: 1px solid var(--line, rgba(130,145,165,.25));
+  border-radius: 17px;
+  background: var(--surface, rgba(255,255,255,.055));
+  color: var(--text, inherit);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.skin-card:active { transform: scale(.96); }
+.skin-card.is-selected {
+  border-color: #8b6cff;
+  box-shadow: 0 0 0 2px rgba(139,108,255,.2), 0 7px 20px rgba(93,70,180,.14);
+}
+.skin-card-cube {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 2px solid rgba(255,255,255,.7);
+  border-radius: 15px;
+  background: linear-gradient(145deg, hsl(var(--skin-hue) 82% 76%), hsl(calc(var(--skin-hue) + 35) 74% 40%) 58%, hsl(calc(var(--skin-hue) + 55) 65% 24%));
+  box-shadow: inset 0 2px 7px rgba(255,255,255,.28), 0 4px 10px rgba(0,0,0,.18);
+  font-size: 29px;
+  line-height: 1;
+}
+.skin-card-name {
+  width: 100%;
+  overflow: hidden;
+  color: var(--text, inherit);
+  font-size: .75rem;
+  font-weight: 800;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skin-card-state { color: var(--muted, #8994a5); font-size: .66rem; font-weight: 700; }
+.skin-card.is-selected .skin-card-state { color: #8b6cff; }
+@media (min-width: 560px) {
+  .skin-gallery-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  .skin-card { padding: 15px 7px 12px; }
+}
