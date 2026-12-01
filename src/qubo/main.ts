@@ -266,13 +266,14 @@ function syncOuterBackdrop() {
 function renderBackgroundGallery() {
   skinGalleryBackgroundGrid.replaceChildren();
   backdropChoices.forEach(([name, colors], id) => {
-    const locked = best < (id < 4 ? 369 : 840);
+    const unlockScore = id < 2 ? 0 : id < 4 ? 369 : 840;
+    const locked = best < unlockScore;
     const card = document.createElement('button');
     card.type = 'button';
     card.disabled = locked;
     card.className = 'skin-card backdrop-card' + (selectedBackdrop === id ? ' is-selected' : '') + (locked ? ' is-locked' : '');
     card.setAttribute('aria-pressed', String(selectedBackdrop === id));
-    if (locked) card.setAttribute('aria-label', `${name}, locked until best score ${id < 4 ? 369 : 840}`);
+    if (locked) card.setAttribute('aria-label', `${name}, locked until best score ${unlockScore}`);
     const preview = document.createElement('span');
     preview.className = 'backdrop-card-preview';
     preview.style.background = `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})`;
@@ -281,7 +282,7 @@ function renderBackgroundGallery() {
     label.textContent = name;
     const state = document.createElement('span');
     state.className = 'skin-card-state';
-    state.textContent = locked ? `🔒 Unlock at ${id < 4 ? 369 : 840}` : selectedBackdrop === id ? 'Selected ✓' : 'Select';
+    state.textContent = locked ? `🔒 Unlock at ${unlockScore}` : selectedBackdrop === id ? 'Selected ✓' : 'Select';
     if (locked) card.append(createLockBadge());
     card.append(preview, label, state);
     card.addEventListener('click', () => {
