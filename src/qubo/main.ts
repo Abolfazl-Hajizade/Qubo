@@ -2252,12 +2252,6 @@ function drawCharacterCubeDetails(time: number) {
   ctx.lineJoin = 'round';
   const skin = best >= 700 ? selectedCubeSkin : 0;
   const blink = Math.sin(time * 2.4) > 0.985;
-  const path = (d: string, fill: string, stroke?: string, width = 1) => {
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 0); // reset the current path
-    const p = new Path2D(d);
-    ctx.fillStyle = fill; ctx.fill(p);
-    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(p); }
-  };
   const face = (tone: string, shape: 'oval'|'square'|'jaw' = 'oval') => {
     ctx.fillStyle = tone; ctx.beginPath();
     if (shape === 'oval') ctx.ellipse(0, 2, 15.2, 13.8, 0, 0, Math.PI * 2);
