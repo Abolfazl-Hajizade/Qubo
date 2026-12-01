@@ -71,6 +71,19 @@ function saveSelectedSkin(id: number) {
   renderSkinGallery();
   draw();
 }
+function skinMoodColor(name: string): string {
+  if (/heart|love|kiss|angel|pleading|hugging|blush|flushed/i.test(name)) return '#8d456e';
+  if (/angry|rage|swearing|triumph|hot/i.test(name)) return '#8e3f42';
+  if (/sad|cry|sob|disappoint|downcast|frown|worried|anxious|fear|scream|cold|sweat/i.test(name)) return '#365d83';
+  if (/sleep|tired|weary|yawn|dizzy|spiral|woo|melting/i.test(name)) return '#62518a';
+  if (/sick|nause|vomit|sneez|mask|thermometer|bandage/i.test(name)) return '#47765c';
+  if (/laugh|grin|smil|joy|happy|beam|party|starstruck|sun|warm|relieved/i.test(name)) return '#98733d';
+  if (/tongue|yum|playful|zany|devil|cowboy|money|lying/i.test(name)) return '#9a6038';
+  if (/surpris|astonish|amazed|open mouth|explod|raised brow|confus|thinking|monocle/i.test(name)) return '#8a713d';
+  if (/cool|nerd|disguise|salute|shush|quiet|neutral|expression|grimace|eye roll|peek|zip/i.test(name)) return '#536477';
+  return '#536477';
+}
+
 function renderSkinGallery() {
   skinGalleryGrid.replaceChildren();
   cubeSkinCatalog.forEach(([name, emoji], id) => {
@@ -81,6 +94,9 @@ function renderSkinGallery() {
     const preview = document.createElement('span');
     preview.className = 'skin-card-cube';
     preview.textContent = emoji;
+    const moodColor = skinMoodColor(name);
+    preview.style.setProperty('--skin-card-bg', `linear-gradient(145deg, ${moodColor}, #171b25)`);
+    preview.style.borderColor = `${moodColor}cc`;
     const label = document.createElement('span');
     label.className = 'skin-card-name';
     label.textContent = name;
