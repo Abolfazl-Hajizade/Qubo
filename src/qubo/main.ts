@@ -2230,14 +2230,25 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   ctx.lineWidth = 1.8;
   ctx.stroke();
   if (activeCubeSkin === 0) {
-    // Original Qubo face.
-    ctx.fillStyle = rainbowEra ? '#ffffff' : endlessWorld ? '#36a9ff' : p.paper;
+    // Original Qubo face: pupils glance around and the eyes blink in every world.
+    const eyeTime = performance.now() / 1000;
+    const blinkPhase = eyeTime % 4.6;
+    const blink = Math.max(0, 1 - Math.abs(blinkPhase - 0.12) / 0.11);
+    const gazeX = Math.sin(eyeTime * 1.35) * 1.15;
+    const gazeY = Math.sin(eyeTime * 0.85 + 0.8) * 0.55;
+    const eyeWhite = rainbowEra ? '#ffffff' : endlessWorld ? '#36a9ff' : p.paper;
+    const pupil = rainbowEra ? '#05090e' : endlessWorld ? '#eaf8ff' : '#05090e';
     for (const ex of [CUBE / 2 - 20, CUBE / 2 - 8]) {
-      ctx.beginPath(); ctx.arc(ex, -CUBE / 2 + 12, 5.2, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = rainbowEra ? '#05090e' : endlessWorld ? '#eaf8ff' : '#05090e';
-    for (const ex of [CUBE / 2 - 18.2, CUBE / 2 - 6.2]) {
-      ctx.beginPath(); ctx.arc(ex, -CUBE / 2 + 12.5, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = eyeWhite;
+      ctx.beginPath();
+      ctx.ellipse(ex, -CUBE / 2 + 12, 5.2, Math.max(0.45, 5.2 * (1 - blink)), 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (blink < 0.82) {
+        ctx.fillStyle = pupil;
+        ctx.beginPath();
+        ctx.arc(ex + 1.8 + gazeX, -CUBE / 2 + 12.5 + gazeY, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   } else {
     drawCharacterCubeDetails(performance.now() / 1000);
