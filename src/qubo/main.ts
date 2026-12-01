@@ -101,7 +101,7 @@ type WorldThemeModule = typeof import('./world-themes');
 let worldThemeModule: WorldThemeModule | null = null;
 let worldThemeLoading: Promise<void> | null = null;
 function ensureWorldThemesLoaded(): Promise<void> {
-  if (best < 840 || worldThemeModule) return Promise.resolve();
+  if (Math.max(best, world.score) < 840 || worldThemeModule) return Promise.resolve();
   if (!worldThemeLoading) {
     worldThemeLoading = import('./world-themes').then((module) => {
       worldThemeModule = module;
@@ -243,8 +243,9 @@ function renderSkinGallery() {
   });
 }
 function syncOuterBackdrop() {
-  if (best >= 840 && selectedWorldTheme > 0 && worldThemeModule) {
-    const colors = worldThemeModule.WORLD_THEMES[selectedWorldTheme - 1].colors;
+  const activeThemeId = backdropIndex >= 30 && backdropIndex <= 50 ? backdropIndex - 29 : 0;
+  if (activeThemeId > 0 && worldThemeModule) {
+    const colors = worldThemeModule.WORLD_THEMES[activeThemeId - 1].colors;
     document.body.style.setProperty('--qubo-outer-gradient', `linear-gradient(180deg, ${colors[0]} 0%, ${colors[1]} 62%, ${colors[2]} 100%)`);
     document.body.style.setProperty('--qubo-frame-glow', `0 0 0 1px ${colors[1]}99, 0 0 24px ${colors[1]}88, 0 0 36px ${colors[2]}55`);
     document.body.classList.add('qubo-custom-backdrop-active');
@@ -905,7 +906,7 @@ function renderHistory() {
 
 // Give the 30–60 world a gradual night → dawn → daylight progression.
 function backdropForScore(score: number) {
-  if (score >= 840) return 29;
+  if (score >= 840) return 30 + (Math.floor((score - 840) / 30) % 21);
   if (score >= 800) return 28;
   const worldIndex = Math.floor(score / 30) % 26;
   if (score >= 30 && score < 40) return 26;
@@ -1010,6 +1011,7 @@ function loop(now: number) {
     if (frameDelta > 0 && !world.over) {
       const previousPhase = world.phase;
       step(world, frameDelta);
+      if (world.score >= 840) void ensureWorldThemesLoaded();
       if (pendingLaunchUntil) {
         if (now > pendingLaunchUntil) pendingLaunchUntil = 0;
         else if (world.phase === 'scroll' || (world.phase === 'drop' && world.rescueAvailable)) tryLaunch();
@@ -1931,7 +1933,7 @@ function drawBackdrop(index: number, time: number) {
   const worldColors = index === 26 ? ['#071426', '#101f3c', '#263b59']
     : index === 27 ? ['#26395f', '#f0a77d', '#f8d9a0']
       : index === 28 ? ['#090b28', '#211747', '#092c3c']
-        : index === 29 ? ['#68727b', '#929ba2', '#c1c6c9']
+        : index >= 29 ? ['#68727b', '#929ba2', '#c1c6c9']
           : palettes[index];
   const colors = selectedBackdrop > 0 ? backdropChoices[selectedBackdrop][1] : worldColors;
   gradient.addColorStop(0, colors[0]);
@@ -1940,9 +1942,10 @@ function drawBackdrop(index: number, time: number) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 
-  // The optional 21-scene pack is fetched only for players whose saved best is 840+.
-  if (best >= 840 && selectedWorldTheme > 0 && worldThemeModule) {
-    worldThemeModule.drawWorldTheme(ctx, W, H, time, selectedWorldTheme);
+  // From score 840 onward, the 21 new worlds enter the normal 30-point rotation.
+  // While their lazy-loaded module is arriving, keep the requested neutral grey fallback.
+  if (index >= 30 && index <= 50) {
+    if (worldThemeModule) worldThemeModule.drawWorldTheme(ctx, W, H, time, index - 29);
     return;
   }
 
