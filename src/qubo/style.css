@@ -1939,8 +1939,8 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
   height: 58px;
   border: 1px solid rgba(255,255,255,.2);
   border-radius: 14px;
-  background: #05090e;
-  box-shadow: inset 0 2px 8px rgba(255,255,255,.06), 0 4px 10px rgba(0,0,0,.18);
+  background: var(--skin-card-bg, #536477);
+  box-shadow: inset 0 2px 8px rgba(255,255,255,.12), 0 4px 10px rgba(0,0,0,.18);
   font-size: 32px;
   line-height: 1;
 }
