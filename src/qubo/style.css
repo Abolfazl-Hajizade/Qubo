@@ -1993,3 +1993,42 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
   .skin-gallery-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
   .skin-card { padding: 15px 7px 12px; }
 }
+
+/* Qubo customization: separate face skins from custom game backgrounds. */
+.skin-gallery-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0 0 18px;
+}
+.skin-gallery-tab {
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid var(--line, rgba(130,145,165,.25));
+  border-radius: 13px;
+  background: var(--surface, rgba(255,255,255,.055));
+  color: var(--muted, #8994a5);
+  font: 800 .82rem/1.2 var(--pen-font, sans-serif);
+  cursor: pointer;
+}
+.skin-gallery-tab.is-active {
+  color: var(--text, inherit);
+  border-color: #8b6cff;
+  background: rgba(139,108,255,.14);
+  box-shadow: 0 0 0 2px rgba(139,108,255,.12);
+}
+.skin-gallery-section-title { margin: 0 0 5px; font-size: 1rem; font-weight: 900; }
+.skin-gallery-section-note { margin: 0 0 14px; color: var(--muted, #8994a5); font-size: .78rem; }
+.backdrop-card-preview {
+  display: block;
+  width: min(100%, 150px);
+  height: 66px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 13px;
+  box-shadow: inset 0 1px 8px rgba(255,255,255,.12), 0 4px 10px rgba(0,0,0,.18);
+}
+.backdrop-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.backdrop-card { padding: 12px 8px 10px; }
+@media (min-width: 560px) {
+  .backdrop-gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
