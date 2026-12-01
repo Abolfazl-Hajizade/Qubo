@@ -70,6 +70,9 @@ const skinGalleryBackgroundSection = $('skin-gallery-background-section');
 const skinGallerySkinsTab = $('skin-gallery-skins-tab') as HTMLButtonElement;
 const skinGalleryBackgroundTab = $('skin-gallery-background-tab') as HTMLButtonElement;
 const skinGalleryBackgroundGrid = $('skin-gallery-background-grid');
+const skinGalleryWorldSection = $('skin-gallery-world-section');
+const skinGalleryWorldTab = $('skin-gallery-world-tab') as HTMLButtonElement;
+const skinGalleryWorldGrid = $('skin-gallery-world-grid');
 const backdropChoices = [
   ['Original', ['#101923', '#27333d', '#46515a']],
   ['Ocean', ['#063b59', '#087da8', '#8bd8e8']],
@@ -98,6 +101,55 @@ try {
   const savedBackdrop = Number(localStorage.getItem('qubo.custom-backdrop'));
   if (Number.isInteger(savedBackdrop) && savedBackdrop >= 0 && savedBackdrop < backdropChoices.length) selectedBackdrop = savedBackdrop;
 } catch { /* local storage can be unavailable in embedded browsers */ }
+let selectedWorldTheme = 0;
+try {
+  const savedTheme = Number(localStorage.getItem('qubo.world-theme'));
+  if (Number.isInteger(savedTheme) && savedTheme >= 0 && savedTheme <= 21) selectedWorldTheme = savedTheme;
+} catch { /* local storage can be unavailable in embedded browsers */ }
+type WorldThemeModule = typeof import('./world-themes');
+let worldThemeModule: WorldThemeModule | null = null;
+let worldThemeLoading: Promise<void> | null = null;
+function ensureWorldThemesLoaded(): Promise<void> {
+  if (best < 700 || worldThemeModule) return Promise.resolve();
+  if (!worldThemeLoading) {
+    worldThemeLoading = import('./world-themes').then((module) => {
+      worldThemeModule = module;
+      renderWorldThemeGallery();
+      syncOuterBackdrop();
+      if (!skinGallery.hidden) draw();
+    }).catch(() => { worldThemeLoading = null; });
+  }
+  return worldThemeLoading;
+}
+
+function renderWorldThemeGallery() {
+  if (!worldThemeModule) return;
+  skinGalleryWorldGrid.replaceChildren();
+  worldThemeModule.WORLD_THEMES.forEach(({ id, name, colors }) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'skin-card world-theme-card' + (selectedWorldTheme === id ? ' is-selected' : '');
+    card.setAttribute('aria-pressed', String(selectedWorldTheme === id));
+    const preview = document.createElement('span');
+    preview.className = 'world-theme-preview';
+    preview.style.background = `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})`;
+    const label = document.createElement('span');
+    label.className = 'skin-card-name';
+    label.textContent = name;
+    const state = document.createElement('span');
+    state.className = 'skin-card-state';
+    state.textContent = selectedWorldTheme === id ? 'Selected ✓' : 'Select';
+    card.append(preview, label, state);
+    card.addEventListener('click', () => {
+      selectedWorldTheme = id;
+      try { localStorage.setItem('qubo.world-theme', String(id)); } catch { /* optional preference */ }
+      syncOuterBackdrop();
+      renderWorldThemeGallery();
+      draw();
+    });
+    skinGalleryWorldGrid.append(card);
+  });
+}
 
 function saveSelectedSkin(id: number) {
   selectedCubeSkin = id;
@@ -143,6 +195,13 @@ function renderSkinGallery() {
   });
 }
 function syncOuterBackdrop() {
+  if (selectedWorldTheme > 0 && worldThemeModule) {
+    const colors = worldThemeModule.WORLD_THEMES[selectedWorldTheme - 1].colors;
+    document.body.style.setProperty('--qubo-outer-gradient', `linear-gradient(180deg, ${colors[0]} 0%, ${colors[1]} 62%, ${colors[2]} 100%)`);
+    document.body.style.setProperty('--qubo-frame-glow', `0 0 0 1px ${colors[1]}99, 0 0 24px ${colors[1]}88, 0 0 36px ${colors[2]}55`);
+    document.body.classList.add('qubo-custom-backdrop-active');
+    return;
+  }
   if (selectedBackdrop === 0) {
     document.body.classList.remove('qubo-custom-backdrop-active');
     return;
@@ -172,7 +231,12 @@ function renderBackgroundGallery() {
     card.append(preview, label, state);
     card.addEventListener('click', () => {
       selectedBackdrop = id;
-      try { localStorage.setItem('qubo.custom-backdrop', String(id)); } catch { /* optional preference */ }
+      selectedWorldTheme = 0;
+      try {
+        localStorage.setItem('qubo.custom-backdrop', String(id));
+        localStorage.setItem('qubo.world-theme', '0');
+      } catch { /* optional preference */ }
+      renderWorldThemeGallery();
       syncOuterBackdrop();
       renderBackgroundGallery();
       draw();
@@ -180,18 +244,24 @@ function renderBackgroundGallery() {
     skinGalleryBackgroundGrid.append(card);
   });
 }
-function showGallerySection(section: 'skins' | 'backgrounds') {
+function showGallerySection(section: 'skins' | 'backgrounds' | 'worlds') {
   const showSkins = section === 'skins';
+  const showBackgrounds = section === 'backgrounds';
   skinGallerySkinsSection.hidden = !showSkins;
-  skinGalleryBackgroundSection.hidden = showSkins;
+  skinGalleryBackgroundSection.hidden = !showBackgrounds;
+  skinGalleryWorldSection.hidden = section !== 'worlds';
   skinGallerySkinsTab.classList.toggle('is-active', showSkins);
-  skinGalleryBackgroundTab.classList.toggle('is-active', !showSkins);
+  skinGalleryBackgroundTab.classList.toggle('is-active', showBackgrounds);
+  skinGalleryWorldTab.classList.toggle('is-active', section === 'worlds');
   skinGallerySkinsTab.setAttribute('aria-pressed', String(showSkins));
-  skinGalleryBackgroundTab.setAttribute('aria-pressed', String(!showSkins));
-  if (!showSkins) renderBackgroundGallery();
+  skinGalleryBackgroundTab.setAttribute('aria-pressed', String(showBackgrounds));
+  skinGalleryWorldTab.setAttribute('aria-pressed', String(section === 'worlds'));
+  if (showBackgrounds) renderBackgroundGallery();
+  if (section === 'worlds') renderWorldThemeGallery();
 }
-function openSkinGallery() {
+async function openSkinGallery() {
   if (best < 700) return;
+  await ensureWorldThemesLoaded();
   renderSkinGallery();
   renderBackgroundGallery();
   showGallerySection('skins');
@@ -206,6 +276,7 @@ function closeSkinGallery() {
 skinGalleryButton.addEventListener('click', openSkinGallery);
 skinGallerySkinsTab.addEventListener('click', () => showGallerySection('skins'));
 skinGalleryBackgroundTab.addEventListener('click', () => showGallerySection('backgrounds'));
+skinGalleryWorldTab.addEventListener('click', () => { void ensureWorldThemesLoaded().then(() => showGallerySection('worlds')); });
 skinGalleryBack.addEventListener('click', closeSkinGallery);
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !skinGallery.hidden) {
@@ -719,6 +790,7 @@ function showStageOneCheckpointNotice() {
 function renderHome() {
   $('home-best').textContent = best ? `Best ${numberFormat.format(best)}` : '';
   skinGalleryButton.hidden = best < 700;
+  if (best >= 700) void ensureWorldThemesLoaded();
 }
 
 function repairTemporaryTestHistory() {
@@ -853,6 +925,7 @@ function stopLoop() { cancelAnimationFrame(raf); raf = 0; gameAudio.stop(); }
 function finish() {
   const isBest = world.score > best;
   if (isBest) { best = world.score; if (hasTelegramIdentity) saveJSON(BEST_KEY, best); }
+  if (best >= 700) void ensureWorldThemesLoaded();
   const stats = loadJSON<{ runs?: number; best?: number }>(STATS_KEY, {});
   saveJSON(STATS_KEY, { runs: (stats.runs ?? 0) + 1, best });
   history.add({ endedAt: Date.now(), score: world.score, best: isBest && world.score > 0 });
@@ -1808,6 +1881,12 @@ function drawBackdrop(index: number, time: number) {
   gradient.addColorStop(1, colors[2]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
+
+  // The optional 21-scene pack is fetched only for players whose saved best is 700+.
+  if (best >= 700 && selectedWorldTheme > 0 && worldThemeModule) {
+    worldThemeModule.drawWorldTheme(ctx, W, H, time, selectedWorldTheme);
+    return;
+  }
 
   if (index === 26) {
     // Moonlit night sky for the first half of the 30–60 world.
