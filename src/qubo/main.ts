@@ -2168,8 +2168,8 @@ function currentCubeOutlineColor() {
 function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1) {
   const p = palette;
   // Character skins unlock only from score 700 onward.
-  skinPicker.hidden = world.score < 700;
-  const activeCubeSkin = world.score >= 700 ? selectedCubeSkin : 0;
+  skinPicker.hidden = best < 700;
+  const activeCubeSkin = best >= 700 ? selectedCubeSkin : 0;
   const surfaceGap = 2.5; // keep the cube's lower edge visually distinct from the tower top
   ctx.save();
   ctx.translate(
@@ -2251,7 +2251,7 @@ function drawCharacterCubeDetails(time: number) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   const blink = Math.sin(time * 2.4) > 0.985;
-  const skin = world.score >= 700 ? selectedCubeSkin : 0;
+  const skin = best >= 700 ? selectedCubeSkin : 0;
   // Compact celebrity-inspired portraits: signature hair, facial hair, stagewear and props.
   if (skin === 1) {
     // Lionel Messi: dark swept hair, close beard and Argentina stripes.
