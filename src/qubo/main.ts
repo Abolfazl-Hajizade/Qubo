@@ -2251,20 +2251,21 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
  * drawable on the game canvas. The photo texture gets a gentle living motion.
  */
 const celebritySkinPhotos: Record<number, { image: HTMLImageElement; focalY: number }> = {};
-const celebritySkinPhotoFiles: Record<number, { file: string; focalY: number }> = {
-  1: { file: 'Lionel Messi 2025.jpg', focalY: 0.34 },
-  2: { file: 'Cristiano Ronaldo.jpg', focalY: 0.34 },
-  3: { file: 'Kylian Mbappé.jpg', focalY: 0.34 },
-  4: { file: 'Taylor Swift 2019 by Glenn Francis (cropped).jpg', focalY: 0.34 },
-  5: { file: 'Michael Jackson 1969.jpg', focalY: 0.34 },
-  6: { file: 'Eminem (cropped) (full portrait).jpg', focalY: 0.34 },
+const celebritySkinPhotoFiles: Record<number, { url: string; focalY: number }> = {
+  1: { url: 'https://upload.wikimedia.org/wikipedia/commons/5/53/Lionel_Messi_2025.jpg', focalY: 0.30 },
+  2: { url: 'https://upload.wikimedia.org/wikipedia/commons/6/64/Cristiano_Ronaldo_2018_%28cropped%29.jpg', focalY: 0.50 },
+  3: { url: 'https://upload.wikimedia.org/wikipedia/commons/e/e5/Kylian_Mbapp%C3%A9_2018.jpg', focalY: 0.28 },
+  4: { url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Taylor_Swift_2019_by_Glenn_Francis_%28cropped%29.jpg/741px-Taylor_Swift_2019_by_Glenn_Francis_%28cropped%29.jpg', focalY: 0.31 },
+  5: { url: 'https://upload.wikimedia.org/wikipedia/commons/e/e1/Michael_Jackson_1969.jpg', focalY: 0.43 },
+  6: { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Eminem%20(cropped)%20(full%20portrait).jpg?width=640', focalY: 0.31 },
 };
 for (const [idText, asset] of Object.entries(celebritySkinPhotoFiles)) {
   const image = new Image();
   image.crossOrigin = 'anonymous';
   image.decoding = 'async';
   image.onload = () => { draw(); };
-  image.src = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(asset.file)}?width=640`;
+  image.onerror = () => console.warn(`Qubo portrait image failed to load for skin ${idText}`, asset.url);
+  image.src = asset.url + (asset.url.includes('?') ? '&' : '?') + 'qubo-photo-v2=1';
   celebritySkinPhotos[Number(idText)] = { image, focalY: asset.focalY };
 }
 
