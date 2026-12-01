@@ -58,7 +58,7 @@ const skinGalleryButton = document.createElement('button');
 skinGalleryButton.type = 'button';
 skinGalleryButton.id = 'skin-gallery-btn';
 skinGalleryButton.className = 'btn history-link skin-gallery-home-btn';
-skinGalleryButton.textContent = '🙂 Face skins · 100 expressions';
+skinGalleryButton.textContent = '+  add skin';
 skinGalleryButton.hidden = true;
 $('play-btn').parentElement?.after(skinGalleryButton);
 
