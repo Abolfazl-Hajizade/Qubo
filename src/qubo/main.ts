@@ -46,6 +46,30 @@ const ctx = canvas.getContext('2d')!;
 const frame = canvas.parentElement!;
 const endDialog = $<HTMLDialogElement>('end-dialog');
 
+// Three experimental, original character skins. Selection is cosmetic and saved locally.
+const cubeSkinNames = ['Qubo', 'Goal Star', 'Pop Icon', 'Cyber Ninja'];
+let selectedCubeSkin = 0;
+try {
+  const savedSkin = Number(localStorage.getItem('qubo.cube-skin'));
+  if (Number.isInteger(savedSkin) && savedSkin >= 0 && savedSkin < cubeSkinNames.length) selectedCubeSkin = savedSkin;
+} catch { /* local storage can be unavailable in embedded browsers */ }
+const skinPicker = document.createElement('button');
+skinPicker.type = 'button';
+skinPicker.className = 'qubo-skin-picker';
+skinPicker.setAttribute('aria-label', 'Change cube character skin');
+const updateSkinPicker = () => {
+  skinPicker.textContent = `Skin: ${cubeSkinNames[selectedCubeSkin]} · Change`;
+};
+updateSkinPicker();
+skinPicker.addEventListener('click', (event) => {
+  event.stopPropagation();
+  selectedCubeSkin = (selectedCubeSkin + 1) % cubeSkinNames.length;
+  try { localStorage.setItem('qubo.cube-skin', String(selectedCubeSkin)); } catch { /* optional preference */ }
+  updateSkinPicker();
+  draw();
+});
+frame.parentElement?.insertBefore(skinPicker, frame);
+
 const screens = new Screens({ leaveGame: stopLoop, renderHome, renderHistory, renderRecords: loadLeaderboard });
 
 type TelegramWebApp = { initData: string; viewportHeight?: number; viewportStableHeight?: number; ready?: () => void; expand?: () => void; disableVerticalSwipes?: () => void; enableVerticalSwipes?: () => void; onEvent?: (eventType: 'viewportChanged', handler: (event: { isStateStable?: boolean }) => void) => void; offEvent?: (eventType: 'viewportChanged', handler: (event: { isStateStable?: boolean }) => void) => void };
@@ -2154,7 +2178,25 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   ctx.scale(scaleX, scaleY);
   const endlessWorld = world.score >= 800;
   const rainbowEra = world.score >= 840;
-  if (rainbowEra) {
+  if (selectedCubeSkin === 1) {
+    const jersey = ctx.createLinearGradient(-21, -21, 21, 21);
+    jersey.addColorStop(0, '#f4f7ff');
+    jersey.addColorStop(0.48, '#d51f35');
+    jersey.addColorStop(1, '#7b1028');
+    ctx.fillStyle = jersey;
+  } else if (selectedCubeSkin === 2) {
+    const pop = ctx.createLinearGradient(-21, -21, 21, 21);
+    pop.addColorStop(0, '#ff72cf');
+    pop.addColorStop(0.55, '#9a39df');
+    pop.addColorStop(1, '#3a1a78');
+    ctx.fillStyle = pop;
+  } else if (selectedCubeSkin === 3) {
+    const ninja = ctx.createLinearGradient(-21, -21, 21, 21);
+    ninja.addColorStop(0, '#1b3444');
+    ninja.addColorStop(0.55, '#087e83');
+    ninja.addColorStop(1, '#071923');
+    ctx.fillStyle = ninja;
+  } else if (rainbowEra) {
     ctx.fillStyle = '#05090e';
   } else if (endlessWorld) {
     const rainbowCube = ctx.createLinearGradient(-CUBE / 2, -CUBE / 2, CUBE / 2, CUBE / 2);
@@ -2178,18 +2220,82 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   }
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  // White eyes from stage 840; keep the blue eye palette for stages 800–839.
-  ctx.fillStyle = rainbowEra ? '#ffffff' : endlessWorld ? '#36a9ff' : p.paper;
-  for (const ex of [CUBE / 2 - 20, CUBE / 2 - 8]) {
-    ctx.beginPath();
-    ctx.arc(ex, -CUBE / 2 + 12, 5.2, 0, Math.PI * 2);
-    ctx.fill();
+  if (selectedCubeSkin === 0) {
+    // Original Qubo face.
+    ctx.fillStyle = rainbowEra ? '#ffffff' : endlessWorld ? '#36a9ff' : p.paper;
+    for (const ex of [CUBE / 2 - 20, CUBE / 2 - 8]) {
+      ctx.beginPath(); ctx.arc(ex, -CUBE / 2 + 12, 5.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = rainbowEra ? '#05090e' : endlessWorld ? '#eaf8ff' : '#05090e';
+    for (const ex of [CUBE / 2 - 18.2, CUBE / 2 - 6.2]) {
+      ctx.beginPath(); ctx.arc(ex, -CUBE / 2 + 12.5, 2, 0, Math.PI * 2); ctx.fill();
+    }
+  } else {
+    drawCharacterCubeDetails(performance.now() / 1000);
   }
-  ctx.fillStyle = rainbowEra ? '#05090e' : endlessWorld ? '#eaf8ff' : '#05090e';
-  for (const ex of [CUBE / 2 - 18.2, CUBE / 2 - 6.2]) {
-    ctx.beginPath();
-    ctx.arc(ex, -CUBE / 2 + 12.5, 2, 0, Math.PI * 2);
-    ctx.fill();
+  ctx.restore();
+}
+
+/** Tiny animated character artwork, drawn in cube-local coordinates. */
+function drawCharacterCubeDetails(time: number) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const blink = Math.sin(time * 2.4) > 0.985;
+  if (selectedCubeSkin === 1) {
+    // Goal Star: football shirt, swept hair, number 7 and a bouncing ball badge.
+    ctx.fillStyle = '#f8f4e9';
+    ctx.fillRect(-15, -20, 5, 39);
+    ctx.fillRect(-3, -20, 5, 39);
+    ctx.fillStyle = '#f6d46b';
+    ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(0, -13); ctx.lineTo(8, -20); ctx.fill();
+    ctx.fillStyle = '#171923';
+    ctx.beginPath(); ctx.moveTo(-20, -17); ctx.quadraticCurveTo(-8, -29, 5, -21); ctx.lineTo(17, -15); ctx.lineTo(12, -9); ctx.quadraticCurveTo(-2, -17, -20, -10); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('7', 0, 15);
+    ctx.fillStyle = '#fff';
+    for (const ex of [-8, 8]) { ctx.beginPath(); ctx.ellipse(ex, -2, 4, blink ? 0.8 : 5, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#171923';
+    for (const ex of [-8, 8]) { ctx.beginPath(); ctx.arc(ex + 1, -2, 2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(0, 5, 6, 0.15, Math.PI - 0.15); ctx.stroke();
+    const ballY = 13 + Math.sin(time * 5) * 1.8;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(15, ballY, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(15, ballY - 3); ctx.lineTo(12, ballY); ctx.lineTo(15, ballY + 3); ctx.lineTo(18, ballY); ctx.closePath(); ctx.stroke();
+  } else if (selectedCubeSkin === 2) {
+    // Pop Icon: flowing fringe, animated star glasses and a tiny microphone.
+    ctx.fillStyle = '#29143d';
+    ctx.beginPath(); ctx.moveTo(-21, -10); ctx.quadraticCurveTo(-15, -29, 3, -22); ctx.quadraticCurveTo(20, -25, 21, -8); ctx.lineTo(12, -12); ctx.lineTo(2, -7); ctx.lineTo(-8, -13); ctx.lineTo(-18, -5); ctx.fill();
+    ctx.fillStyle = '#ffe8fb';
+    ctx.beginPath(); ctx.arc(-8, -2, 6, 0, Math.PI * 2); ctx.arc(8, -2, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#21132f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-15, -2); ctx.lineTo(-1, -2); ctx.moveTo(1, -2); ctx.lineTo(15, -2); ctx.stroke();
+    ctx.fillStyle = '#ffdb55';
+    for (const ex of [-8, 8]) {
+      ctx.save(); ctx.translate(ex, -2); ctx.rotate(Math.sin(time * 2 + ex) * 0.12);
+      ctx.beginPath(); for (let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5;const r=k%2?2.2:5.2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);} ctx.closePath();ctx.fill();ctx.restore();
+    }
+    ctx.strokeStyle = '#fff1fb'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(0, 8, 5, 0.15, Math.PI - 0.15); ctx.stroke();
+    ctx.fillStyle = '#f7d8ff'; ctx.beginPath(); ctx.roundRect(13, 8 + Math.sin(time * 4) * 1.5, 4, 9, 2); ctx.fill();
+    ctx.strokeStyle = '#f7d8ff'; ctx.beginPath(); ctx.moveTo(15, 17); ctx.lineTo(18, 20); ctx.stroke();
+  } else if (selectedCubeSkin === 3) {
+    // Cyber Ninja: glowing visor, mask and a scarf that flutters while moving.
+    const flutter = Math.sin(time * 7) * 3;
+    ctx.fillStyle = '#071923';
+    ctx.beginPath(); ctx.moveTo(-21, -12); ctx.quadraticCurveTo(0, -29, 21, -12); ctx.lineTo(17, -5); ctx.quadraticCurveTo(0, -13, -17, -5); ctx.fill();
+    ctx.fillStyle = '#071923'; ctx.fillRect(-19, -4, 38, 17);
+    ctx.fillStyle = '#b7ffff';
+    ctx.beginPath(); ctx.moveTo(-15, -3); ctx.lineTo(-2, -1); ctx.lineTo(-7, 3); ctx.lineTo(-17, 1); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(15, -3); ctx.lineTo(2, -1); ctx.lineTo(7, 3); ctx.lineTo(17, 1); ctx.fill();
+    ctx.fillStyle = '#23f4df';
+    ctx.fillRect(-8, 8, 16, 2);
+    ctx.fillStyle = '#0ab8b7';
+    ctx.beginPath(); ctx.moveTo(-16, 13); ctx.quadraticCurveTo(-25, 18 + flutter, -29, 12 + flutter); ctx.lineTo(-20, 18 + flutter); ctx.lineTo(-13, 16); ctx.fill();
+    ctx.strokeStyle = '#73fff2'; ctx.lineWidth = 1.2;
+    ctx.shadowColor = '#31fff0'; ctx.shadowBlur = 7;
+    ctx.beginPath(); ctx.arc(0, 0, 19 + Math.sin(time * 3) * 1.2, -0.3, 0.5); ctx.stroke();
   }
   ctx.restore();
 }
