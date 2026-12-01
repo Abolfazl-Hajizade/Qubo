@@ -2239,8 +2239,11 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   ctx.scale(scaleX, scaleY);
   const endlessWorld = world.score >= 800;
   const rainbowEra = world.score >= 840;
-  if (activeCubeSkin > 0 || rainbowEra) {
-    // Face-only skins keep the original dark cube; only the expression changes.
+  if (activeCubeSkin > 0) {
+    // Match the in-game cube body to the selected emoji expression.
+    const skinName = cubeSkinCatalog[activeCubeSkin]?.[0] ?? '';
+    ctx.fillStyle = skinMoodColor(skinName);
+  } else if (rainbowEra) {
     ctx.fillStyle = '#05090e';
   } else if (endlessWorld) {
     const rainbowCube = ctx.createLinearGradient(-CUBE / 2, -CUBE / 2, CUBE / 2, CUBE / 2);
