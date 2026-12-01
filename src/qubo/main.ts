@@ -125,7 +125,8 @@ function ensureWorldThemesLoaded(): Promise<void> {
 function renderWorldThemeGallery() {
   if (!worldThemeModule) return;
   skinGalleryWorldGrid.replaceChildren();
-  worldThemeModule.WORLD_THEMES.forEach(({ id, name, colors }) => {
+  const themeModule = worldThemeModule;
+  themeModule.WORLD_THEMES.forEach(({ id, name }) => {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'skin-card world-theme-card' + (selectedWorldTheme === id ? ' is-selected' : '');
@@ -138,7 +139,7 @@ function renderWorldThemeGallery() {
     const previewContext = preview.getContext('2d');
     if (previewContext) {
       // Render the actual scene artwork in the gallery, not just its color palette.
-      worldThemeModule.drawWorldTheme(previewContext, preview.width, preview.height, performance.now() / 1000, id);
+      themeModule.drawWorldTheme(previewContext, preview.width, preview.height, performance.now() / 1000, id);
     }
     const label = document.createElement('span');
     label.className = 'skin-card-name';
