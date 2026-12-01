@@ -74,7 +74,7 @@ skinGalleryButton.id = 'skin-gallery-btn';
 skinGalleryButton.className = 'btn history-link skin-gallery-home-btn';
 skinGalleryButton.textContent = '🎨 Cube skins · 100 designs';
 skinGalleryButton.hidden = true;
-$('play-btn').parentElement?.append(skinGalleryButton);
+$('play-btn').parentElement?.after(skinGalleryButton);
 
 const skinGallery = $('skin-gallery');
 const skinGalleryGrid = $('skin-gallery-grid');
@@ -121,6 +121,12 @@ function closeSkinGallery() {
 }
 skinGalleryButton.addEventListener('click', openSkinGallery);
 skinGalleryBack.addEventListener('click', closeSkinGallery);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !skinGallery.hidden) {
+    event.preventDefault();
+    closeSkinGallery();
+  }
+});
 
 const screens = new Screens({ leaveGame: stopLoop, renderHome, renderHistory, renderRecords: loadLeaderboard });
 
