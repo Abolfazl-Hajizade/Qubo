@@ -1878,3 +1878,20 @@ body:has(#game:not([hidden]))[data-qubo-backdrop="21"] #game .board-frame {
   height: 100%;
   pointer-events: none;
 }
+
+
+/* Small in-game prototype skin switcher. */
+.qubo-skin-picker {
+  align-self: center;
+  margin: 0 auto 8px;
+  padding: 7px 14px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 999px;
+  background: rgba(15, 27, 38, .82);
+  color: #f5f8ff;
+  font: 700 .82rem/1.2 var(--pen-font, sans-serif);
+  box-shadow: 0 3px 12px rgba(0,0,0,.2);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.qubo-skin-picker:active { transform: scale(.97); }
