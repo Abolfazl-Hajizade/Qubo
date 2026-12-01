@@ -90,10 +90,8 @@ const backdropChoices = [
   ['Candy', ['#642d70', '#d66cae', '#ffc5d9']],
 ] as const;
 let selectedBackdrop = 0;
-try {
-  const savedBackdrop = Number(localStorage.getItem('qubo.custom-backdrop'));
-  if (Number.isInteger(savedBackdrop) && savedBackdrop >= 0 && savedBackdrop < backdropChoices.length) selectedBackdrop = savedBackdrop;
-} catch { /* local storage can be unavailable in embedded browsers */ }
+// Custom color palettes are disabled for every score; discard any previously saved selection.
+try { localStorage.setItem('qubo.custom-backdrop', '0'); } catch { /* optional preference */ }
 let selectedWorldTheme = 0;
 try {
   const savedTheme = Number(localStorage.getItem('qubo.world-theme'));
@@ -264,15 +262,15 @@ function syncOuterBackdrop() {
 
 function renderBackgroundGallery() {
   skinGalleryBackgroundGrid.replaceChildren();
-  backdropChoices.forEach(([name, colors], id) => {
-    const unlockScore = id < 2 ? 0 : id < 4 ? 369 : 840;
-    const locked = best < unlockScore;
+  backdropChoices.forEach(([name, colors]) => {
+    // All custom color palettes are permanently locked; only the game's original worlds remain active.
+    const locked = true;
     const card = document.createElement('button');
     card.type = 'button';
     card.disabled = locked;
-    card.className = 'skin-card backdrop-card' + (selectedBackdrop === id ? ' is-selected' : '') + (locked ? ' is-locked' : '');
-    card.setAttribute('aria-pressed', String(selectedBackdrop === id));
-    if (locked) card.setAttribute('aria-label', `${name}, locked until best score ${unlockScore}`);
+    card.className = 'skin-card backdrop-card is-locked';
+    card.setAttribute('aria-pressed', 'false');
+    card.setAttribute('aria-label', `${name}, unavailable`);
     const preview = document.createElement('span');
     preview.className = 'backdrop-card-preview';
     preview.style.background = `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})`;
@@ -281,22 +279,8 @@ function renderBackgroundGallery() {
     label.textContent = name;
     const state = document.createElement('span');
     state.className = 'skin-card-state';
-    state.textContent = locked ? `🔒 Unlock at ${unlockScore}` : selectedBackdrop === id ? 'Selected ✓' : 'Select';
-    if (locked) card.append(createLockBadge());
-    card.append(preview, label, state);
-    card.addEventListener('click', () => {
-      if (locked) return;
-      selectedBackdrop = id;
-      selectedWorldTheme = 0;
-      try {
-        localStorage.setItem('qubo.custom-backdrop', String(id));
-        localStorage.setItem('qubo.world-theme', '0');
-      } catch { /* optional preference */ }
-      renderWorldThemeGallery();
-      syncOuterBackdrop();
-      renderBackgroundGallery();
-      draw();
-    });
+    state.textContent = '🔒 Unavailable';
+    card.append(createLockBadge(), preview, label, state);
     skinGalleryBackgroundGrid.append(card);
   });
 }
@@ -305,10 +289,10 @@ function updateCustomizationLocks() {
   skinGallerySkinsTab.classList.toggle('is-locked', skinsLocked);
   skinGallerySkinsTab.textContent = skinsLocked ? '🔒 Face skins · 21' : '🙂 Face skins · 21';
   skinGallerySkinsTab.title = skinsLocked ? 'Unlock face skins at best score 369' : 'Face skins unlocked';
-  const backgroundsLocked = best < 369;
+  const backgroundsLocked = true;
   skinGalleryBackgroundTab.classList.toggle('is-locked', backgroundsLocked);
   skinGalleryBackgroundTab.textContent = backgroundsLocked ? '🔒 Background · 14' : '🌈 Background · 14';
-  skinGalleryBackgroundTab.title = backgroundsLocked ? 'Unlock the first four backgrounds at best score 369' : 'Background options unlocked';
+  skinGalleryBackgroundTab.title = 'All custom background colors are locked';
   const worldsLocked = best < 840;
   skinGalleryWorldTab.classList.toggle('is-locked', worldsLocked);
   skinGalleryWorldTab.textContent = worldsLocked ? '🔒 World Themes · 21' : '🌍 World Themes · 21';
@@ -363,10 +347,7 @@ const telegramWebApp = (window as Window & { Telegram?: { WebApp?: TelegramWebAp
 const hasTelegramIdentity = Boolean(telegramWebApp?.initData);
 let best = hasTelegramIdentity ? loadJSON<number>(BEST_KEY, 0) : 0;
 // Do not keep a previously saved premium palette active below the new 840-point unlock.
-if (best < 840 && selectedBackdrop >= 4) {
-  selectedBackdrop = 0;
-  try { localStorage.setItem('qubo.custom-backdrop', '0'); } catch { /* optional preference */ }
-}
+// Custom background colors remain disabled regardless of best score.
 const savedProgress = hasTelegramIdentity ? loadJSON<unknown>(PROGRESS_KEY, null) : null;
 let checkpoint = typeof savedProgress === 'number' && Number.isFinite(savedProgress)
   ? Math.max(0, Math.floor(savedProgress / CHECKPOINT_STEP) * CHECKPOINT_STEP)
