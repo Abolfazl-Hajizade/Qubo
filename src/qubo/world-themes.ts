@@ -1,0 +1,158 @@
+export const WORLD_THEMES = [
+  { id: 1, name: 'Cosmic Abyss', colors: ['#08051f','#34205f','#f18bd5'] },
+  { id: 2, name: 'Mushroom Kingdom', colors: ['#102d38','#286b61','#b5df8b'] },
+  { id: 3, name: 'Lava Planet', colors: ['#160c18','#65221f','#ff8a32'] },
+  { id: 4, name: 'Frozen Citadel', colors: ['#102a49','#4384a8','#d9f7ff'] },
+  { id: 5, name: 'Saturn Rings', colors: ['#090f2b','#354a7d','#e3b77b'] },
+  { id: 6, name: 'Fractured Dimension', colors: ['#170d32','#56327b','#7ff4e8'] },
+  { id: 7, name: 'Neon Megacity', colors: ['#080d27','#20275b','#f24fbd'] },
+  { id: 8, name: 'Alien Jungle', colors: ['#071f23','#17634d','#b3ed63'] },
+  { id: 9, name: 'Deep Sea Cathedral', colors: ['#031c36','#075b79','#52d9d2'] },
+  { id: 10, name: 'Floating Sky Islands', colors: ['#4c8db8','#a8d9ed','#ffe5b1'] },
+  { id: 11, name: 'Clockwork Realm', colors: ['#261b26','#80603e','#e5bd70'] },
+  { id: 12, name: 'Crystal Caverns', colors: ['#17153e','#494d9a','#a9f6f0'] },
+  { id: 13, name: 'Upside-Down City', colors: ['#20203e','#62517e','#e6a5bd'] },
+  { id: 14, name: 'Paper Universe', colors: ['#465d75','#9cb4c2','#f4e8cb'] },
+  { id: 15, name: 'Jellyfish Sky', colors: ['#151344','#4e4b91','#e5a9ee'] },
+  { id: 16, name: 'Magnetic Desert', colors: ['#3b1f37','#a45a4d','#f2ca78'] },
+  { id: 17, name: 'Mirror Maze', colors: ['#101d35','#52708a','#c5f5ee'] },
+  { id: 18, name: 'Floating Library', colors: ['#1e1937','#68517c','#e5c28a'] },
+  { id: 19, name: 'Candy Orbit', colors: ['#54265d','#b45c9e','#ffc6d9'] },
+  { id: 20, name: 'Ancient Colossus', colors: ['#242c35','#666b62','#d6b77d'] },
+  { id: 21, name: 'Bioluminescent Swamp', colors: ['#061f26','#164b48','#77dca2'] },
+] as const;
+
+type Ctx = CanvasRenderingContext2D;
+const TAU = Math.PI * 2;
+function path(ctx: Ctx, points: number[][], fill: string) {
+  ctx.fillStyle = fill; ctx.beginPath();
+  points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath(); ctx.fill();
+}
+function glowDot(ctx: Ctx,x:number,y:number,r:number,color:string) {
+  ctx.save();ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=18;
+  ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.restore();
+}
+function stars(ctx:Ctx,w:number,h:number,t:number,count=55,color='#fff') {
+  for(let i=0;i<count;i++){const x=(i*67.7)%w,y=(i*97.3)%h;ctx.globalAlpha=.35+.55*(.5+.5*Math.sin(t*1.3+i));ctx.fillStyle=i%7===0?'#b8f8ff':color;ctx.beginPath();ctx.arc(x,y,.7+(i%4)*.35,0,TAU);ctx.fill();}
+  ctx.globalAlpha=1;
+}
+function hill(ctx:Ctx,w:number,y:number,amp:number,color:string,t:number,phase=0) {
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,y);
+  for(let x=0;x<=w;x+=8)ctx.lineTo(x,y+Math.sin(x*.018+phase+t*.22)*amp+Math.sin(x*.041+phase)*amp*.3);
+  ctx.lineTo(w,500);ctx.lineTo(0,500);ctx.closePath();ctx.fill();
+}
+export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number) {
+  const theme=WORLD_THEMES[id-1]; if(!theme)return;
+  const g=ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,theme.colors[0]);g.addColorStop(.58,theme.colors[1]);g.addColorStop(1,theme.colors[2]);
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  ctx.save();
+  switch(id) {
+    case 1: { // a giant black-hole lens bending star streams
+      const neb=ctx.createRadialGradient(180,185,12,180,185,180);neb.addColorStop(0,'#090817');neb.addColorStop(.38,'rgba(91,44,150,.7)');neb.addColorStop(1,'rgba(20,8,50,0)');
+      ctx.fillStyle=neb;ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(180,175);ctx.rotate(time*.08);
+      for(let k=0;k<4;k++){ctx.strokeStyle=['#ff9bdf','#8beaff','#c6a0ff','#ffe4a8'][k];ctx.lineWidth=2+k;ctx.beginPath();ctx.ellipse(0,0,75+k*20,24+k*8,k*.3,0,TAU);ctx.stroke();}
+      ctx.fillStyle='#02020b';ctx.beginPath();ctx.arc(0,0,34,0,TAU);ctx.fill();ctx.restore();stars(ctx,w,h,time,95);
+      break;
+    }
+    case 2: { // enormous spotted caps and curled stems
+      for(let i=0;i<7;i++){const x=22+i*54,base=355+(i%3)*15,cap=75+(i%3)*14;
+        ctx.fillStyle='#e7d8b7';ctx.fillRect(x-5,base-cap,10,cap);
+        ctx.fillStyle=['#e95e77','#f2a64e','#a78be8'][i%3];ctx.beginPath();ctx.ellipse(x,base-cap,25+(i%2)*8,13,0,Math.PI,TAU);ctx.quadraticCurveTo(x+24,base-cap+17,x,base-cap+12);ctx.quadraticCurveTo(x-24,base-cap+17,x-25,base-cap);ctx.fill();
+        for(let d=0;d<5;d++)glowDot(ctx,x-15+d*7,base-cap-4+(d%2)*3,2,'#fff0c8');
+      }hill(ctx,w,375,12,'#123c3b',time);
+      break;
+    }
+    case 3: { // cracked volcanic moon with lava fissures
+      ctx.fillStyle='#211b28';ctx.beginPath();ctx.arc(185,260,175,Math.PI,TAU);ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.fill();
+      ctx.strokeStyle='#ff642e';ctx.shadowColor='#ff4b22';ctx.shadowBlur=22;ctx.lineWidth=8;
+      for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(30+i*68,420);ctx.lineTo(80+i*42,330);ctx.lineTo(55+i*58,270);ctx.lineTo(120+i*24,190);ctx.stroke();}
+      ctx.shadowBlur=0;for(let i=0;i<32;i++)glowDot(ctx,(i*53+time*8)%w,(i*71-time*(10+i%4)+600)%h,1.5+(i%3),'#ffb04a');
+      break;
+    }
+    case 4: { // angular ice palace and suspended icicles
+      for(let i=0;i<5;i++){const x=15+i*74;path(ctx,[[x,330],[x+18,125+(i%2)*40],[x+37,330]],i%2?'#a7e8f4':'#d9fbff');ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(x+15,175,5,120);}
+      for(let i=0;i<11;i++)path(ctx,[[i*36-5,0],[i*36+8,0],[i*36+2,30+(i%4)*18]],'rgba(219,250,255,.72)');
+      stars(ctx,w,h,time,30,'#dffcff');hill(ctx,w,360,9,'#285a80',time);
+      break;
+    }
+    case 5: { // huge striped ringed gas giant
+      ctx.save();ctx.translate(182,185);ctx.rotate(-.25);ctx.strokeStyle='#e9cf9b';ctx.lineWidth=13;ctx.beginPath();ctx.ellipse(0,0,145,42,0,0,TAU);ctx.stroke();ctx.strokeStyle='rgba(255,242,202,.65)';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,170,54,0,0,TAU);ctx.stroke();ctx.fillStyle='#d99c67';ctx.beginPath();ctx.arc(0,0,62,0,TAU);ctx.fill();ctx.fillStyle='#a96764';for(let y=-42;y<50;y+=17)ctx.fillRect(-50,y,100,7);ctx.restore();stars(ctx,w,h,time,100);
+      break;
+    }
+    case 6: { // impossible floating shards and a broken portal
+      ctx.save();ctx.translate(180,190);ctx.rotate(time*.12);for(let i=0;i<9;i++){ctx.rotate(TAU/9);path(ctx,[[0,-35],[14,-125],[42,-72],[25,-18]],i%2?'#7cf4df':'#bd82ff');}
+      ctx.restore();ctx.strokeStyle='#fff0ff';ctx.lineWidth=3;ctx.setLineDash([12,8]);ctx.beginPath();ctx.ellipse(180,205,105,145,.4,0,TAU);ctx.stroke();ctx.setLineDash([]);stars(ctx,w,h,time,60);
+      break;
+    }
+    case 7: { // dense skyscraper canyon and animated hologram bands
+      for(let i=0;i<15;i++){const x=i*25-5,hh=90+(i*47)%180;ctx.fillStyle=i%2?'#171d48':'#29204d';ctx.fillRect(x,360-hh,22,hh+60);ctx.fillStyle=i%3?'#49e7ff':'#ff65c8';for(let y=380-hh;y<410;y+=17)ctx.fillRect(x+6,y,3,7);}
+      for(let j=0;j<6;j++){const y=95+j*42+Math.sin(time*1.8+j)*6;ctx.strokeStyle=j%2?'#51eaff':'#ff55c8';ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}ctx.shadowBlur=0;
+      break;
+    }
+    case 8: { // giant alien leaves, eye-flowers and curling vines
+      for(let i=0;i<9;i++){const x=i*43-15,y=180+(i%3)*35;ctx.strokeStyle='#7edc68';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,430);ctx.bezierCurveTo(x-30,310,x+40,245,x,y);ctx.stroke();ctx.fillStyle=i%2?'#4ed69a':'#b0e65c';ctx.beginPath();ctx.ellipse(x+18,y+45,12,42,Math.sin(time+i)*.3,0,TAU);ctx.fill();glowDot(ctx,x,y,8,'#e8ff9b');ctx.fillStyle='#092b2b';ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();}
+      hill(ctx,w,380,15,'#0d403a',time);break;
+    }
+    case 9: { // submerged cathedral windows and giant drifting rays
+      ctx.fillStyle='rgba(25,190,205,.18)';for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(180,0);ctx.lineTo(i*90-25,330);ctx.lineTo(i*90+30,330);ctx.fill();}
+      for(let i=0;i<4;i++){const x=28+i*88;ctx.strokeStyle='#65e8e1';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,355);ctx.lineTo(x,150);ctx.quadraticCurveTo(x+27,95,x+54,150);ctx.lineTo(x+54,355);ctx.stroke();ctx.beginPath();ctx.arc(x+27,150,27,Math.PI,TAU);ctx.stroke();}
+      for(let i=0;i<18;i++){const x=(i*59+Math.sin(time+i)*12)%w,y=(i*83-time*9+500)%h;glowDot(ctx,x,y,2,'#a4fff2');}hill(ctx,w,385,8,'#06415b',time);break;
+    }
+    case 10: { // floating islands with dangling roots and tiny waterfalls
+      ctx.fillStyle='rgba(255,239,189,.9)';ctx.beginPath();ctx.arc(285,75,24,0,TAU);ctx.fill();
+      for(let i=0;i<4;i++){const x=22+i*94,y=170+(i%2)*75;ctx.fillStyle='#4b8c76';ctx.beginPath();ctx.ellipse(x,y,48,13,0,0,TAU);ctx.fill();path(ctx,[[x-34,y+3],[x+34,y+3],[x+10,y+65],[x-8,y+65]],'#725b55');ctx.strokeStyle='#7ce3f2';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+18,y+12);ctx.lineTo(x+20,y+65+Math.sin(time+i)*8);ctx.stroke();ctx.fillStyle='#5eae7a';ctx.beginPath();ctx.arc(x,y-12,22,Math.PI,TAU);ctx.fill();}
+      stars(ctx,w,h,time,25);break;
+    }
+    case 11: { // giant gears turning behind brass clock face
+      for(let i=0;i<6;i++){const x=55+(i%3)*125,y=120+Math.floor(i/3)*180,r=35+(i%2)*12;ctx.save();ctx.translate(x,y);ctx.rotate(time*(i%2?-.25:.25));ctx.strokeStyle='#e6bd70';ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();for(let a=0;a<12;a++){ctx.rotate(TAU/12);ctx.fillStyle='#b88a4d';ctx.fillRect(-4,-r-10,8,20);}ctx.restore();ctx.fillStyle='#362536';ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.fill();}
+      ctx.strokeStyle='#f6d88c';ctx.lineWidth=4;ctx.beginPath();ctx.arc(180,210,90,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(180,210);ctx.lineTo(180+Math.cos(time*.3)*62,210+Math.sin(time*.3)*62);ctx.stroke();break;
+    }
+    case 12: { // sharp luminous crystal clusters
+      for(let i=0;i<11;i++){const x=i*35-10,base=380+(i%3)*12,top=90+(i*47)%155;path(ctx,[[x-17,base],[x,top],[x+7,top+45],[x+21,base]],i%2?'#6bd8dc':'#a58cff');path(ctx,[[x,top],[x+7,top+45],[x+21,base],[x+3,base]],'rgba(235,255,255,.38)');}
+      for(let i=0;i<35;i++)glowDot(ctx,(i*43)%w,(i*71+time*4)%h,1.5,'#c7ffff');break;
+    }
+    case 13: { // inverted skyline hanging from the upper edge
+      for(let i=0;i<13;i++){const x=i*30,hh=90+(i*41)%150;ctx.fillStyle=i%2?'#39324f':'#56405f';ctx.fillRect(x,0,25,hh);ctx.fillStyle='#e9b5c8';for(let y=15;y<hh-8;y+=20)ctx.fillRect(x+7,y,4,7);}
+      ctx.strokeStyle='#f2d5e8';ctx.lineWidth=2;for(let i=0;i<8;i++){const x=i*52+12;ctx.beginPath();ctx.moveTo(x,hh=0);ctx.lineTo(x,100+(i%4)*22);ctx.stroke();}
+      hill(ctx,w,375,8,'#302b4d',time);break;
+    }
+    case 14: { // layered folded paper mountains and floating paper birds
+      for(let i=0;i<5;i++){const y=230+i*38;path(ctx,[[0,y+75],[70,y-35],[150,y+55],[235,y-60],[w,y+65],[w,500],[0,500]],['#d7c6a8','#b9d1d1','#8aaebd','#718ca6','#536d87'][i]);}
+      for(let i=0;i<7;i++){const x=(i*63+time*9)%w,y=95+(i*57)%115;ctx.strokeStyle='#fff5d8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x,y-6);ctx.lineTo(x+10,y);ctx.stroke();}
+      break;
+    }
+    case 15: { // giant jellyfish with trailing luminous tentacles
+      for(let i=0;i<6;i++){const x=28+i*61,y=120+(i%3)*60,r=20+(i%3)*8;ctx.save();ctx.shadowColor='#a9eaff';ctx.shadowBlur=20;ctx.fillStyle=i%2?'rgba(130,178,255,.65)':'rgba(242,151,255,.62)';ctx.beginPath();ctx.arc(x,y,r,Math.PI,TAU);ctx.lineTo(x+r,y+5);ctx.quadraticCurveTo(x,y+18,x-r,y+5);ctx.fill();ctx.strokeStyle='#d6d5ff';ctx.lineWidth=2;for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(x-r/2+k*r/3,y+4);ctx.bezierCurveTo(x-r+k*5,y+65,x+r,y+65,x-r/2+k*r/3+Math.sin(time+k)*10,y+100);ctx.stroke();}ctx.restore();}
+      stars(ctx,w,h,time,35);break;
+    }
+    case 16: { // wind-carved dunes crossed by levitating iron shards
+      for(let l=0;l<4;l++)hill(ctx,w,265+l*35,14+l*5,['#dca46e','#bd795d','#87566a','#533b58'][l],time,l*2);
+      for(let i=0;i<9;i++){const x=(i*51+time*7)%w,y=120+(i*43)%190;ctx.save();ctx.translate(x,y);ctx.rotate(time*.25+i);path(ctx,[[0,-24],[7,-5],[0,25],[-7,-5]],'#b8c9d1');ctx.restore();}
+      break;
+    }
+    case 17: { // repeated reflective glass corridors and floor reflections
+      for(let i=0;i<7;i++){const x=i*58-20;path(ctx,[[180,70],[x,0],[x+35,0],[180,70]],'rgba(188,241,245,.25)');ctx.strokeStyle='#c9f8f2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(180,360);ctx.stroke();ctx.beginPath();ctx.moveTo(x+35,0);ctx.lineTo(180,360);ctx.stroke();}
+      ctx.fillStyle='rgba(180,240,240,.12)';ctx.fillRect(0,355,w,65);for(let i=0;i<10;i++){ctx.strokeStyle='rgba(220,255,250,.35)';ctx.beginPath();ctx.moveTo(i*40,360);ctx.lineTo(180+(i-5)*65,420);ctx.stroke();}break;
+    }
+    case 18: { // floating books and a grand arched library
+      ctx.strokeStyle='#e8ca91';ctx.lineWidth=8;ctx.beginPath();ctx.arc(180,210,110,Math.PI,TAU);ctx.lineTo(290,380);ctx.moveTo(70,210);ctx.lineTo(70,380);ctx.stroke();
+      for(let i=0;i<8;i++){const x=(i*57+time*7)%w,y=80+(i*61)%250;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time+i)*.18);ctx.fillStyle=i%2?'#bd8a55':'#7c6eae';ctx.fillRect(-17,-12,34,24);ctx.fillStyle='#f4dba4';ctx.fillRect(-12,-8,24,2);ctx.restore();}break;
+    }
+    case 19: { // candy-colored orbiting planets and lollipop stems
+      ctx.save();ctx.translate(180,190);for(let i=0;i<5;i++){ctx.rotate(TAU/5+time*.04);ctx.fillStyle=['#ff8fc8','#8ee8ed','#ffe18e','#b9a1ff','#a6ec9a'][i];ctx.beginPath();ctx.arc(100,0,19,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.moveTo(100,18);ctx.lineTo(110,55);ctx.stroke();}ctx.fillStyle='#ffe0ef';ctx.beginPath();ctx.arc(0,0,42,0,TAU);ctx.fill();ctx.restore();stars(ctx,w,h,time,24,'#ffe9fa');break;
+    }
+    case 20: { // ancient giant stone face emerging from ruins
+      for(let i=0;i<7;i++){const x=i*57-5,hh=60+(i*37)%95;ctx.fillStyle='#777b70';ctx.fillRect(x,355-hh,42,hh+65);ctx.fillStyle='#b6a77e';ctx.fillRect(x-4,350-hh,50,8);}
+      ctx.fillStyle='#a59b83';ctx.beginPath();ctx.ellipse(180,205,74,112,0,0,TAU);ctx.fill();ctx.fillStyle='#343b3c';ctx.beginPath();ctx.ellipse(150,185,12,7,0,0,TAU);ctx.ellipse(210,185,12,7,0,0,TAU);ctx.fill();ctx.strokeStyle='#45413a';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(150,245);ctx.quadraticCurveTo(180,265,210,245);ctx.stroke();break;
+    }
+    case 21: { // glowing swamp pools, twisted roots and fireflies
+      for(let i=0;i<8;i++){const x=i*52-20;ctx.strokeStyle='#315d4c';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+35,110,x-35,230,x+15,420);ctx.stroke();ctx.fillStyle='#387d5d';ctx.beginPath();ctx.ellipse(x+18,160,25,9,Math.sin(time+i),0,TAU);ctx.fill();}
+      hill(ctx,w,340,15,'#123d3b',time);ctx.fillStyle='rgba(53,255,190,.35)';for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(i*82+25,380,34,8,0,0,TAU);ctx.fill();}
+      for(let i=0;i<32;i++)glowDot(ctx,(i*73+Math.sin(time+i)*14)%w,(i*53-time*(3+i%3)+500)%h,1.5+(i%2),'#a6ff9c');break;
+    }
+  }
+  ctx.restore();
+  const vignette=ctx.createLinearGradient(0,h*.55,0,h);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.2)');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
+}
