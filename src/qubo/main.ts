@@ -47,7 +47,7 @@ const frame = canvas.parentElement!;
 const endDialog = $<HTMLDialogElement>('end-dialog');
 
 // 100 face-only skins: the original Qubo face plus 99 emoji expressions.
-const cubeSkinCatalog = [["Qubo","👀"],["Happy","😊"],["Laughing","😂"],["Tears of Joy","🤣"],["Big Grin","😁"],["Love","😍"],["Winking","😉"],["Playful","😜"],["Mischievous","😈"],["Silly","🤪"],["Sad","😢"],["Crying","😭"],["Angry","😡"],["Furious","🤬"],["Surprised","😲"],["Shocked","😱"],["Confused","😕"],["Thinking","🤔"],["Sleepy","😴"],["Cool","😎"]];
+const cubeSkinCatalog = [["Qubo","👀"],["Happy","😊"],["Laughing","😂"],["Tears of Joy","🤣"],["Big Grin","😁"],["Love","😍"],["Winking","😉"],["Playful","😜"],["Mischievous","😈"],["Silly","🤪"],["Sad","😢"],["Crying","😭"],["Angry","😡"],["Furious","🤬"],["Surprised","😲"],["Shocked","😱"],["Confused","😕"],["Thinking","🤔"],["Sleepy","😴"],["Cool","😎"],["Poker Face","😐"]];
 const cubeSkinNames = cubeSkinCatalog.map(([name]) => name);
 let selectedCubeSkin = 0;
 try {
