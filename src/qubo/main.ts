@@ -198,6 +198,7 @@ function saveSelectedSkin(id: number) {
   draw();
 }
 function skinMoodColor(name: string): string {
+  if (/gray cube/i.test(name)) return '#858b91';
   if (/heart|love|kiss|angel|pleading|hugging|blush|flushed/i.test(name)) return '#8d456e';
   if (/angry|rage|swearing|triumph|hot/i.test(name)) return '#8e3f42';
   if (/sad|cry|sob|disappoint|downcast|frown|worried|anxious|fear|scream|cold|sweat/i.test(name)) return '#365d83';
