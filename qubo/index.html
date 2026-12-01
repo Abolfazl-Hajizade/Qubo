@@ -39,21 +39,33 @@
         </div>
       </section>
 
-      <!-- 100-skin gallery, unlocked by a best score of 700. -->
+      <!-- Customization gallery, unlocked by a best score of 700. -->
       <section id="skin-gallery" class="screen skin-gallery-screen" hidden>
         <header class="topbar">
           <button id="skin-gallery-back" class="icon-btn" type="button" aria-label="Back to menu">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
-          <div class="meta"><b>Qubo</b><span>Cube skin collection</span></div>
+          <div class="meta"><b>Qubo</b><span>Customize your game</span></div>
           <span class="icon-btn" aria-hidden="true"></span>
         </header>
         <div class="home-inner skin-gallery-inner">
           <div class="skin-gallery-heading">
-            <h1>Choose your cube</h1>
-            <p>100 original designs · Tap a skin to equip it</p>
+            <h1>Customize Qubo</h1>
+            <p>Choose your face and your favorite game background</p>
           </div>
-          <div id="skin-gallery-grid" class="skin-gallery-grid" aria-label="100 cube skins"></div>
+          <div class="skin-gallery-tabs" role="group" aria-label="Customization options">
+            <button id="skin-gallery-skins-tab" class="skin-gallery-tab is-active" type="button" aria-pressed="true">🙂 Face skins · 21</button>
+            <button id="skin-gallery-background-tab" class="skin-gallery-tab" type="button" aria-pressed="false">🌈 Background</button>
+          </div>
+          <section id="skin-gallery-skins-section" class="skin-gallery-section">
+            <h2 class="skin-gallery-section-title">Choose your face</h2>
+            <div id="skin-gallery-grid" class="skin-gallery-grid" aria-label="21 face skins"></div>
+          </section>
+          <section id="skin-gallery-background-section" class="skin-gallery-section" hidden>
+            <h2 class="skin-gallery-section-title">Choose your background</h2>
+            <p class="skin-gallery-section-note">Your selected colors will be used in every game world.</p>
+            <div id="skin-gallery-background-grid" class="skin-gallery-grid backdrop-gallery-grid" aria-label="Background choices"></div>
+          </section>
         </div>
       </section>
 
