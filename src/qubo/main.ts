@@ -2471,17 +2471,19 @@ function drawTower(w: number, len: number, isRound = false) {
 // A distinct outline color for each environment, blended with the same visual transition as the backdrop.
 const cubeOutlineColors = ["#70d7ff","#ffd166","#8ee6a1","#55d9e8","#f4b56b","#8bb8ff","#d8efff","#ff784e","#ffd27a","#55eaff","#b99aff","#ff9fcf","#c7a7ff","#f1d6a4","#ff8fb4","#b6c9ff","#79f1e1","#79ffad","#e5a8ff","#c8d9ff","#ffe1a0","#d8efff","#a6dfff","#d6e1f0","#f5e9c8","#ffd18a"];
 function currentCubeOutlineColor() {
-  if (world.score >= 800) return '#ff8fcf';
   const original = [190, 205, 216];
-  const colorAt = (index: number) => index === 0
-    ? original
-    : index === 26
-      ? [20, 86, 160]
-      : index === 27
-        ? [255, 139, 120]
-        : index === 29
-          ? [255, 255, 255]
-          : [1, 3, 5].map((i) => Number.parseInt((cubeOutlineColors[index] ?? cubeOutlineColors[0]).slice(i, i + 2), 16));
+  const colorAt = (index: number) => {
+    if (index === 0) return original;
+    if (index === 26) return [20, 86, 160];
+    if (index === 27) return [255, 139, 120];
+    if (index === 29) return [225, 232, 236];
+    if (index >= 30 && index <= 50) {
+      const themeColors = worldThemeModule?.WORLD_THEMES[index - 30]?.colors;
+      const accent = themeColors?.[2] ?? '#d9c8ff';
+      return [1, 3, 5].map((i) => Number.parseInt(accent.slice(i, i + 2), 16));
+    }
+    return [1, 3, 5].map((i) => Number.parseInt((cubeOutlineColors[index] ?? cubeOutlineColors[0]).slice(i, i + 2), 16));
+  };
   if (previousBackdropIndex === 0 && backdropIndex === 0) return 'rgba(190, 205, 216, 0.72)';
   const from = colorAt(previousBackdropIndex);
   const to = colorAt(backdropIndex);
@@ -2579,14 +2581,10 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     ctx.fillRect(-half, -half, CUBE, CUBE);
     ctx.restore();
   }
-  if (rainbowEra) {
-    const rainbowOutline = ctx.createLinearGradient(-CUBE / 2, -CUBE / 2, CUBE / 2, CUBE / 2);
-    const colors = ['#ff3158', '#ff9c35', '#ffe45c', '#54e879', '#36d9ff', '#5478ff', '#c66bff'];
-    colors.forEach((color, i) => rainbowOutline.addColorStop(i / (colors.length - 1), color));
-    ctx.strokeStyle = rainbowOutline;
-  } else {
-    ctx.strokeStyle = endlessWorld ? '#ff8fcf' : currentCubeOutlineColor();
-  }
+  // From score 840, match the cube's outline band to the active world's accent color.
+  ctx.strokeStyle = world.score >= 840
+    ? currentCubeOutlineColor()
+    : endlessWorld ? '#ff8fcf' : currentCubeOutlineColor();
   ctx.lineWidth = 1.8;
   ctx.stroke();
   if (activeCubeSkin === 0 || isColorCubeSkin) {
