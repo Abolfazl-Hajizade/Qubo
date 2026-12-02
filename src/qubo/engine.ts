@@ -20,9 +20,9 @@ const ACC_LEAN = 0.9; // gentler acceleration as the tower leans
 const FALL_AT = 82; // degrees: past this the cube slides off with the tower
 const SHORT_TOWER_LAUNCH_ANGLE = 22; // short platforms must bend this far before a forward jump
 
-export interface Tower { x: number; w: number; top: number; isRound?: boolean; tipStart: number; tipAccel: number; leanAccel: number; rhythm: number; moveOrigin?: number; moveAmplitude?: number; moveSpeed?: number; movePhase?: number; moveTime?: number; moveTopOrigin?: number; isShort?: boolean }
+export interface Tower { x: number; w: number; top: number; baseY?: number; isRound?: boolean; tipStart: number; tipAccel: number; leanAccel: number; rhythm: number; moveOrigin?: number; moveAmplitude?: number; moveSpeed?: number; movePhase?: number; moveTime?: number; moveTopOrigin?: number; isShort?: boolean }
 /** A tower left behind: either it is carried out of view during a jump, or it topples after a fall. */
-export interface Fallen { pivot: number; w: number; len: number; angle: number; vel: number; fixed?: boolean; isRound?: boolean }
+export interface Fallen { pivot: number; w: number; len: number; baseY?: number; angle: number; vel: number; fixed?: boolean; isRound?: boolean }
 export type Phase = 'wait' | 'air' | 'scroll' | 'rescue' | 'drop' | 'over';
 
 export interface World {
@@ -55,7 +55,8 @@ const rad = (d: number) => (d * Math.PI) / 180;
 const leanSpeedMultiplier = (score: number) => score >= 20 && score < 30 ? 1.08 : 1;
 
 export const pivotX = (t: Tower) => t.x + t.w / 2;
-export const towerLen = (t: Tower) => H - t.top;
+export const towerBaseY = (t: Tower) => t.baseY ?? H;
+export const towerLen = (t: Tower) => towerBaseY(t) - t.top;
 
 function nextTower(from: Tower, rng: () => number, score: number): Tower {
   // From score 30, occasionally generate a narrower landing platform.
@@ -69,10 +70,16 @@ function nextTower(from: Tower, rng: () => number, score: number): Tower {
   const challengeMode = score < 70 ? -1 : Math.floor(((endlessWorld ? 800 : score) - 70) / 3) % 3;
   const intensity = endlessWorld ? 1.05 : 1;
   const heightSwing = (45 + (challengeMode === 0 ? 17 : 0)) * intensity;
-  const generatedTop = Math.max(MIN_TOP, Math.min(MAX_TOP, from.top + between(rng, -heightSwing, heightSwing)));
+  // From score 840, columns sit on a genuinely uneven ground profile.
+  // Each new foothold eases up/down from the previous one; the platform moves
+  // with its base so tower height and the existing tipping physics stay coherent.
+  const baseY = score >= 840
+    ? Math.max(H - 34, Math.min(H + 24, towerBaseY(from) + between(rng, -18, 18)))
+    : H;
+  const generatedTop = Math.max(MIN_TOP + (baseY - H), Math.min(MAX_TOP + (baseY - H), from.top + (baseY - towerBaseY(from)) + between(rng, -heightSwing, heightSwing)));
   // From score 300, occasionally create a platform about 25% shorter; avoid consecutive short platforms.
   const isShort = score >= 300 && !from.isShort && rng() < (0.12 + (endlessWorld ? 0.05 : 0));
-  const top = isShort ? H - (H - generatedTop) * 0.75 : generatedTop;
+  const top = isShort ? baseY - (baseY - generatedTop) * 0.75 : generatedTop;
   // From stage 570 onward, occasional rounded landing caps demand an immediate jump.
   const isRound = score >= 1000 && !from.isRound && rng() < 0.10;
 
@@ -94,7 +101,7 @@ function nextTower(from: Tower, rng: () => number, score: number): Tower {
   const movesSideways = score >= 100 && movementRoll < movementChance;
   const movesVertically = score >= 200 && movementRoll >= movementChance && movementRoll < movementChance * 2;
   return {
-    x, w, top,
+    x, w, top, baseY,
     ...(isShort ? { isShort: true } : {}),
     ...(isRound ? { isRound: true } : {}),
     ...(movesSideways ? { moveOrigin: x, moveAmplitude: between(rng, 10, 16) * intensity, moveSpeed: between(rng, 0.65, 0.9) * intensity, movePhase: between(rng, 0, Math.PI * 2), moveTime: 0 } : {}),
@@ -111,7 +118,7 @@ function seat(w: World) {
   const t = w.towers[0];
   const a = rad(w.angle);
   const tipX = pivotX(t) + towerLen(t) * Math.sin(a) + w.offset * Math.cos(a);
-  const tipY = H - towerLen(t) * Math.cos(a) + w.offset * Math.sin(a);
+  const tipY = towerBaseY(t) - towerLen(t) * Math.cos(a) + w.offset * Math.sin(a);
   // The cube is positioned by its centre: move half its width along the tower-top normal.
   w.cubeX = tipX + (CUBE / 2) * Math.sin(a) - CUBE / 2;
   w.cubeY = tipY - (CUBE / 2) * Math.cos(a) + CUBE / 2;
@@ -120,7 +127,7 @@ function seat(w: World) {
 
 /** Create a world at the locally saved checkpoint; this score is not a leaderboard submission. */
 export function createWorld(rng: () => number = Math.random, initialScore = 0): World {
-  const a: Tower = { x: START_RIGHT - 44, w: 44, top: 270, tipStart: 3.5, tipAccel: 0.9, leanAccel: 0.85, rhythm: 0.94 };
+  const a: Tower = { x: START_RIGHT - 44, w: 44, top: 270, baseY: H, tipStart: 3.5, tipAccel: 0.9, leanAccel: 0.85, rhythm: 0.94 };
   const b = nextTower(a, rng, initialScore);
   const towers = [a, b];
   while (towers.length < 6) towers.push(nextTower(towers[towers.length - 1], rng, initialScore));
@@ -173,7 +180,7 @@ export function launch(w: World, options: LaunchOptions = {}) {
 
   // A stationary balance hop keeps the current platform in place; a forward
   // jump retires the tower being left as usual.
-  if (!inPlace) w.fallen.push({ pivot: pivotX(t), w: t.w, len: towerLen(t), angle: w.angle, vel: 0, fixed: true, isRound: t.isRound });
+  if (!inPlace) w.fallen.push({ pivot: pivotX(t), w: t.w, len: towerLen(t), baseY: towerBaseY(t), angle: w.angle, vel: 0, fixed: true, isRound: t.isRound });
 
   if (rescue) {
     // Keep the same platform under the cube during a balance-saving hop.
@@ -438,7 +445,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       const currentCubeAngle = rad(w.cubeAngle);
       const currentSupport = half * (Math.abs(Math.sin(currentCubeAngle - a)) + Math.abs(Math.cos(currentCubeAngle - a)));
       const tipX = pivotX(landedTower) + towerLen(landedTower) * Math.sin(a);
-      const tipY = H - towerLen(landedTower) * Math.cos(a);
+      const tipY = towerBaseY(landedTower) - towerLen(landedTower) * Math.cos(a);
       const centerX = tipX + w.offset * Math.cos(a) + currentSupport * Math.sin(a);
       const centerY = tipY + w.offset * Math.sin(a) - currentSupport * Math.cos(a);
       w.cubeX = centerX - half;
@@ -506,7 +513,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
       const a = rad(w.angle), cs = Math.cos(a), sn = Math.sin(a);
       const local = (cx: number, cy: number, angle: number) => {
         const oldA = rad(angle), oldCos = Math.cos(oldA), oldSin = Math.sin(oldA);
-        const dx = cx - pivotX(t), dy = cy - H;
+        const dx = cx - pivotX(t), dy = cy - towerBaseY(t);
         return { x: dx * oldCos + dy * oldSin, y: -dx * oldSin + dy * oldCos };
       };
       const half = CUBE / 2;
@@ -523,7 +530,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         // Place the cube on the same sloped top using its actual rotated support.
         const localY = -len - support;
         const worldX = pivotX(t) + current.x * cs - localY * sn;
-        const worldY = H + current.x * sn + localY * cs;
+        const worldY = towerBaseY(t) + current.x * sn + localY * cs;
         w.cubeX = worldX - half;
         w.cubeY = worldY + half;
         w.offset = current.x;
@@ -541,7 +548,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         // On a failed in-place recovery, keep the same tower in the scene;
         // the cube continues falling past the visible platforms until game over.
         if (!w.rescueInPlace) {
-          w.fallen.push({ pivot: pivotX(t), w: t.w, len, angle: w.angle, vel: w.vel, isRound: t.isRound });
+          w.fallen.push({ pivot: pivotX(t), w: t.w, len, baseY: towerBaseY(t), angle: w.angle, vel: w.vel, isRound: t.isRound });
         }
         w.phase = 'drop';
       }
