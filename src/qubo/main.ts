@@ -1852,7 +1852,7 @@ function draw() {
     // during recovery hops made the front columns flicker as the phase changed.
     if (i === 0 && world.phase !== 'wait') return; // the previous tower continues out of frame in world.fallen
     ctx.save();
-    ctx.translate(pivotX(t), H);
+    ctx.translate(pivotX(t), t.baseY ?? H);
     if (i === 0 && world.phase === 'wait') ctx.rotate(rad(world.angle));
     else if ((world.phase === 'scroll' || world.phase === 'rescue' || (world.phase === 'drop' && (world.rescueAvailable || world.rescueInPlace))) && i === world.landed) ctx.rotate(rad(world.angle));
     const len = towerLen(t);
@@ -1864,7 +1864,7 @@ function draw() {
 
   for (const f of world.fallen) {
     ctx.save();
-    ctx.translate(f.pivot, H);
+    ctx.translate(f.pivot, f.baseY ?? H);
     ctx.rotate(rad(f.angle));
     drawTower(f.w, f.len, f.isRound);
     ctx.restore();
