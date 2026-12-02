@@ -273,7 +273,7 @@ export function step(w: World, dt: number, rng: () => number = Math.random) {
         // Falling from either edge follows the tower's motion and the cube's slide.
         const t = w.towers[0];
         const a = rad(w.angle);
-        w.fallen.push({ pivot: pivotX(t), w: t.w, len: towerLen(t), angle: w.angle, vel: w.vel, isRound: t.isRound });
+        w.fallen.push({ pivot: pivotX(t), w: t.w, len: towerLen(t), baseY: towerBaseY(t), angle: w.angle, vel: w.vel, isRound: t.isRound });
         w.vx = (towerLen(t) * rad(w.vel) + w.slide) * Math.cos(a);
         w.vy = (towerLen(t) * rad(w.vel) + w.slide) * Math.sin(a);
         w.phase = 'drop';
