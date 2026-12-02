@@ -1846,35 +1846,13 @@ function draw() {
   ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
   ctx.shadowBlur = 3;
   ctx.fillStyle = p.sheet;
-  // From score 840, connect the column footholds into a continuous rolling ground.
-  // The terrain is drawn behind the structures; each platform's actual baseY
-  // also drives its world-space height in the physics engine.
-  if (world.score >= 840 && world.towers.length > 1) {
-    const points = world.towers.map(t => ({ x: t.x + t.w / 2, y: t.baseY ?? H }));
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(points[0].x - 90, points[0].y);
-    for (const point of points) ctx.lineTo(point.x, point.y);
-    ctx.lineTo(points[points.length - 1].x + 90, points[points.length - 1].y);
-    ctx.lineTo(points[points.length - 1].x + 90, H + 90);
-    ctx.lineTo(points[0].x - 90, H + 90);
-    ctx.closePath();
-    ctx.fillStyle = p.sheet;
-    ctx.globalAlpha = 0.72;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.strokeStyle = p.ink;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
-  }
   // The tower the cube stands on tips over from the middle of its base; the next one stands still.
   world.towers.forEach((t, i) => {
     // Keep every generated tower rendered in every phase. Hiding distant towers
     // during recovery hops made the front columns flicker as the phase changed.
     if (i === 0 && world.phase !== 'wait') return; // the previous tower continues out of frame in world.fallen
     ctx.save();
-    ctx.translate(pivotX(t), t.baseY ?? H);
+    ctx.translate(pivotX(t), H);
     if (i === 0 && world.phase === 'wait') ctx.rotate(rad(world.angle));
     else if ((world.phase === 'scroll' || world.phase === 'rescue' || (world.phase === 'drop' && (world.rescueAvailable || world.rescueInPlace))) && i === world.landed) ctx.rotate(rad(world.angle));
     const len = towerLen(t);
@@ -1886,7 +1864,7 @@ function draw() {
 
   for (const f of world.fallen) {
     ctx.save();
-    ctx.translate(f.pivot, f.baseY ?? H);
+    ctx.translate(f.pivot, H);
     ctx.rotate(rad(f.angle));
     drawTower(f.w, f.len, f.isRound);
     ctx.restore();
