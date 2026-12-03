@@ -5,7 +5,7 @@ export const WORLD_THEMES = [
   { id: 4, name: 'Frozen Citadel', colors: ['#102a49','#4384a8','#d9f7ff'] },
   { id: 5, name: 'Saturn Rings', colors: ['#090f2b','#354a7d','#e3b77b'] },
   { id: 6, name: 'Fractured Dimension', colors: ['#170d32','#56327b','#7ff4e8'] },
-  { id: 7, name: 'Neon Megacity', colors: ['#071c2b','#174b61','#8df7e8'] },
+  { id: 7, name: 'Squid Game', colors: ['#090d18','#243c3b','#f05a91'] },
   { id: 8, name: 'Alien Jungle', colors: ['#071f23','#17634d','#b3ed63'] },
   { id: 9, name: 'Deep Sea Cathedral', colors: ['#031c36','#075b79','#52d9d2'] },
   { id: 10, name: 'Floating Sky Islands', colors: ['#4c8db8','#a8d9ed','#ffe5b1'] },
@@ -47,7 +47,7 @@ export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number)
   const g=ctx.createLinearGradient(0,0,0,h);
   g.addColorStop(0,theme.colors[0]);g.addColorStop(.58,theme.colors[1]);g.addColorStop(1,theme.colors[2]);
   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-  if (id === 3) {
+  if (id === 3 || id === 7) {
     // Squid Game-inspired playground: pastel stairway, pink guards, and geometric symbols.
     const haze=ctx.createRadialGradient(180,155,8,180,155,230);
     haze.addColorStop(0,'rgba(255,87,155,.22)');haze.addColorStop(1,'rgba(0,0,0,0)');
