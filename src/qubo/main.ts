@@ -1882,7 +1882,7 @@ function draw() {
     : 0;
   const scaleX = 1 + impact * 0.17 - takeoff * 0.07 - rising * 0.035;
   const scaleY = 1 - impact * 0.2 + takeoff * 0.12 + rising * 0.09;
-  drawCube(world.cubeX, world.cubeY, world.cubeAngle, isSupported ? world.angle : 0, scaleX, scaleY, isSupported);
+  drawCube(world.cubeX, world.cubeY, world.cubeAngle, isSupported ? world.angle : 0, scaleX, scaleY, world.phase === 'wait' || world.phase === 'scroll');
   ctx.restore();
 
   // A single understated ground line remains beneath the towers.
@@ -2463,7 +2463,7 @@ function currentCubeOutlineColor() {
 }
 
 /** The cube, with a pair of eyes looking ahead. */
-function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1, isSupported = true) {
+function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1, isOnPlatform = true) {
   const p = palette;
   // Face skins unlock from best score 369 onward.
   const activeCubeSkin = best >= 369 ? selectedCubeSkin : 0;
@@ -2487,7 +2487,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   const circleSupport = half * Math.hypot(scaleX * Math.sin(supportDelta), scaleY * Math.cos(supportDelta));
   // Apply shape-to-hitbox alignment only while standing on a platform.
   // In flight, every shape rotates freely around the same centre as the cube.
-  const supportCorrection = isSupported
+  const supportCorrection = isOnPlatform
     ? triangleEra
       ? squareSupport - triangleSupport
       : circleEra
