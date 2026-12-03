@@ -2566,8 +2566,6 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     : endlessWorld ? '#ff8fcf' : currentCubeOutlineColor();
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  const triangleEra = world.score >= 930 && world.score <= 959;
-  const circleEra = world.score >= 960 && world.score <= 989;
   if (triangleEra || circleEra || activeCubeSkin === 0 || isColorCubeSkin) {
     // Special Squid Game characters have one eye (triangle) or two eyes (circle).
     const eyeTime = performance.now() / 1000;
