@@ -66,8 +66,12 @@ function nextTower(from: Tower, rng: () => number, score: number): Tower {
   const w = from.w >= CUBE && rng() < narrowChance ? Math.round(CUBE * 0.6) : CUBE;
   // After 70 points, rotate the focus of the challenge every three points:
   // height variation, tower speed, then jump distance.
-  const challengeMode = score < 70 ? -1 : Math.floor(((endlessWorld ? 800 : score) - 70) / 3) % 3;
-  const intensity = endlessWorld ? 1.05 : 1;
+  // Keep the three-part challenge rotation running through endless mode.
+  const challengeMode = score < 70 ? -1 : Math.floor((score - 70) / 3) % 3;
+  // Gradually raise the overall challenge every 150 points after 800,
+  // with a cap so late-game difficulty remains demanding but fair.
+  const endlessLevel = endlessWorld ? Math.floor((score - 800) / 150) : 0;
+  const intensity = endlessWorld ? Math.min(1.2, 1.05 + endlessLevel * 0.03) : 1;
   const heightSwing = (45 + (challengeMode === 0 ? 17 : 0)) * intensity;
   const generatedTop = Math.max(MIN_TOP, Math.min(MAX_TOP, from.top + between(rng, -heightSwing, heightSwing)));
   // From score 300, occasionally create a platform about 25% shorter; avoid consecutive short platforms.
