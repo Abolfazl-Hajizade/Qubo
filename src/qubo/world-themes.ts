@@ -1,7 +1,7 @@
 export const WORLD_THEMES = [
   { id: 1, name: 'Cosmic Abyss', colors: ['#08051f','#34205f','#f18bd5'] },
   { id: 2, name: 'Mushroom Kingdom', colors: ['#102d38','#286b61','#b5df8b'] },
-  { id: 3, name: 'Lava Planet', colors: ['#080d18','#263443','#f7a64b'] },
+  { id: 3, name: 'Squid Game', colors: ['#090d18','#243c3b','#f05a91'] },
   { id: 4, name: 'Frozen Citadel', colors: ['#102a49','#4384a8','#d9f7ff'] },
   { id: 5, name: 'Saturn Rings', colors: ['#090f2b','#354a7d','#e3b77b'] },
   { id: 6, name: 'Fractured Dimension', colors: ['#170d32','#56327b','#7ff4e8'] },
@@ -47,6 +47,35 @@ export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number)
   const g=ctx.createLinearGradient(0,0,0,h);
   g.addColorStop(0,theme.colors[0]);g.addColorStop(.58,theme.colors[1]);g.addColorStop(1,theme.colors[2]);
   ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  if (id === 3) {
+    // Squid Game-inspired playground: pastel stairway, pink guards, and geometric symbols.
+    const haze=ctx.createRadialGradient(180,155,8,180,155,230);
+    haze.addColorStop(0,'rgba(255,87,155,.22)');haze.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=haze;ctx.fillRect(0,0,w,h);
+    // Distant stacked pastel playground blocks.
+    const blocks=[['#e9a4bb',-18,248,112,178],['#f0c77e',76,216,105,210],['#9b8acb',222,235,156,190]];
+    blocks.forEach(([color,x,y,bw,bh])=>{ctx.fillStyle=String(color);ctx.fillRect(Number(x),Number(y),Number(bw),Number(bh));ctx.fillStyle='rgba(255,255,255,.13)';ctx.fillRect(Number(x)+8,Number(y)+8,Number(bw)-16,8);});
+    // Long candy-colored stairway receding into the distance.
+    ctx.save();ctx.translate(180,300);ctx.rotate(-.08);
+    for(let i=0;i<8;i++){const y=i*17;ctx.fillStyle=i%2?'#e7a5bc':'#f1c987';ctx.fillRect(-120+i*8,y,240-i*16,13);ctx.fillStyle='rgba(20,18,35,.28)';ctx.fillRect(-120+i*8,y+11,240-i*16,3);}
+    ctx.restore();
+    // Guard silhouettes in pink uniforms with black geometric masks.
+    for(let i=0;i<3;i++){const x=48+i*132+(i===1?10:0),y=170+(i%2)*18;
+      ctx.fillStyle='#ed4b83';ctx.fillRect(x-13,y+24,26,63);ctx.fillStyle='#f06a98';ctx.beginPath();ctx.arc(x,y+12,15,0,TAU);ctx.fill();
+      ctx.fillStyle='#10121b';ctx.fillRect(x-10,y+5,20,13);
+      ctx.strokeStyle='#f7d8e5';ctx.lineWidth=2;ctx.strokeRect(x-5,y+8,10,7);
+      ctx.fillStyle='#10121b';ctx.beginPath();if(i===0){ctx.arc(x,y+12,5,0,TAU);}else if(i===1){ctx.moveTo(x,y+6);ctx.lineTo(x-6,y+17);ctx.lineTo(x+6,y+17);ctx.closePath();}else{ctx.fillRect(x-5,y+7,10,10);}ctx.fill();
+    }
+    // Floating circle, triangle and square emblems.
+    ctx.save();ctx.globalAlpha=.9;ctx.strokeStyle='#ff9bbb';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(180,82,17,0,TAU);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(132,128);ctx.lineTo(151,94);ctx.lineTo(170,128);ctx.closePath();ctx.stroke();
+    ctx.strokeRect(203,97,30,30);ctx.restore();
+    // Tiny overhead lights.
+    for(let i=0;i<7;i++){const x=22+i*53;ctx.strokeStyle='rgba(255,225,236,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,35);ctx.stroke();glowDot(ctx,x,38,3,'#ffd9e7');}
+    ctx.restore();
+    return;
+  }
   ctx.save();
   switch(id) {
     case 1: { // a giant black-hole lens bending star streams
