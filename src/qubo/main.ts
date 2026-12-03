@@ -2467,7 +2467,8 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   const p = palette;
   // Face skins unlock from best score 369 onward.
   const activeCubeSkin = best >= 369 ? selectedCubeSkin : 0;
-  const surfaceGap = 2.5; // keep the cube's lower edge visually distinct from the tower top
+  // The triangle's flat base should touch the platform; the cube keeps its subtle visual gap.
+  const surfaceGap = world.score >= 930 && world.score <= 959 ? 0 : 2.5;
   ctx.save();
   ctx.translate(
     x + CUBE / 2 + surfaceGap * Math.sin(rad(supportAngle)),
