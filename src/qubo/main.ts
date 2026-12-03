@@ -2420,7 +2420,8 @@ function drawTower(w: number, len: number, isRound = false) {
     ctx.moveTo(-w / 2, e); ctx.lineTo(w / 2, e);
     flip = !flip;
   }
-  const customThemeTower = best >= 840 && (selectedWorldTheme === 3 || selectedWorldTheme === 7);
+  const activeTowerThemeId = backdropIndex >= 30 && backdropIndex <= 50 ? backdropIndex - 29 : 0;
+  const customThemeTower = activeTowerThemeId === 3 || activeTowerThemeId === 7;
   if (customThemeTower) {
     // Draw a solid pink under-stroke first so the halo is always visible, then the black tower lines.
     ctx.save();
