@@ -2498,7 +2498,16 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     ctx.fillStyle = '#05090e';
   }
   ctx.beginPath();
-  if (activeCubeSkin > 0) {
+  const triangleEra = world.score >= 930 && world.score <= 959;
+  const circleEra = world.score >= 960 && world.score <= 989;
+  if (triangleEra) {
+    ctx.moveTo(0, -CUBE / 2);
+    ctx.lineTo(CUBE / 2, CUBE / 2);
+    ctx.lineTo(-CUBE / 2, CUBE / 2);
+    ctx.closePath();
+  } else if (circleEra) {
+    ctx.arc(0, 0, CUBE / 2, 0, Math.PI * 2);
+  } else if (activeCubeSkin > 0) {
     // Emoji skins soften only the cube's corners; the original black body stays unchanged.
     const half = CUBE / 2;
     const radius = Math.min(7, CUBE * 0.14);
@@ -2557,24 +2566,28 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     : endlessWorld ? '#ff8fcf' : currentCubeOutlineColor();
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  if (activeCubeSkin === 0 || isColorCubeSkin) {
-    // Original Qubo face: pupils glance around and the eyes blink in every world.
+  const triangleEra = world.score >= 930 && world.score <= 959;
+  const circleEra = world.score >= 960 && world.score <= 989;
+  if (triangleEra || circleEra || activeCubeSkin === 0 || isColorCubeSkin) {
+    // Special Squid Game characters have one eye (triangle) or two eyes (circle).
     const eyeTime = performance.now() / 1000;
     const blinkPhase = eyeTime % 4.6;
     const blink = Math.max(0, 1 - Math.abs(blinkPhase - 0.12) / 0.11);
     const gazeX = Math.sin(eyeTime * 1.35) * 1.15;
     const gazeY = Math.sin(eyeTime * 0.85 + 0.8) * 0.55;
-    const eyeWhite = rainbowEra ? '#ffffff' : endlessWorld ? '#36a9ff' : p.paper;
-    const pupil = rainbowEra ? '#05090e' : endlessWorld ? '#eaf8ff' : '#05090e';
-    for (const ex of [CUBE / 2 - 20, CUBE / 2 - 8]) {
+    const eyeWhite = triangleEra ? '#fff1df' : circleEra ? '#eaffff' : rainbowEra ? '#ffffff' : endlessWorld ? '#36a9ff' : p.paper;
+    const pupil = '#10121b';
+    const eyePositions = triangleEra ? [0] : circleEra ? [-9, 9] : [CUBE / 2 - 20, CUBE / 2 - 8];
+    const eyeY = triangleEra ? 5 : circleEra ? -2 : -CUBE / 2 + 12;
+    for (const ex of eyePositions) {
       ctx.fillStyle = eyeWhite;
       ctx.beginPath();
-      ctx.ellipse(ex, -CUBE / 2 + 12, 5.2, Math.max(0.45, 5.2 * (1 - blink)), 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, eyeY, 5.2, Math.max(0.45, 5.2 * (1 - blink)), 0, 0, Math.PI * 2);
       ctx.fill();
       if (blink < 0.82) {
         ctx.fillStyle = pupil;
         ctx.beginPath();
-        ctx.arc(ex + 1.8 + gazeX, -CUBE / 2 + 12.5 + gazeY, 2, 0, Math.PI * 2);
+        ctx.arc(ex + 1.2 + gazeX * .45, eyeY + .5 + gazeY * .45, 2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
