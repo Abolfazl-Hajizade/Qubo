@@ -2467,12 +2467,26 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   const p = palette;
   // Face skins unlock from best score 369 onward.
   const activeCubeSkin = best >= 369 ? selectedCubeSkin : 0;
-  // The triangle's flat base should touch the platform; the cube keeps its subtle visual gap.
-  const surfaceGap = world.score >= 930 && world.score <= 959 ? 0 : 2.5;
+  const triangleEra = world.score >= 930 && world.score <= 959;
+  const circleEra = world.score >= 960 && world.score <= 989;
+  const half = CUBE / 2;
+  const surfaceGap = triangleEra ? 0 : 2.5;
+  // Physics always uses the original square hitbox. When the triangle rotates,
+  // shift its drawing so its actual lowest point matches that same square support.
+  // This is visual-only: landing, collision, gravity and movement remain unchanged.
+  const supportDelta = rad(tilt - supportAngle);
+  const triangleHeight = Math.sqrt(3) * half;
+  const triangleSupport = Math.max(
+    -half * scaleX * Math.sin(supportDelta) + half * scaleY * Math.cos(supportDelta),
+    half * scaleX * Math.sin(supportDelta) + half * scaleY * Math.cos(supportDelta),
+    (half - triangleHeight) * scaleY * Math.cos(supportDelta),
+  );
+  const squareSupport = half * (Math.abs(Math.sin(supportDelta)) + Math.abs(Math.cos(supportDelta)));
+  const supportCorrection = triangleEra ? squareSupport - triangleSupport : 0;
   ctx.save();
   ctx.translate(
-    x + CUBE / 2 + surfaceGap * Math.sin(rad(supportAngle)),
-    bottom - CUBE / 2 - surfaceGap * Math.cos(rad(supportAngle)),
+    x + CUBE / 2 + (surfaceGap - supportCorrection) * Math.sin(rad(supportAngle)),
+    bottom - CUBE / 2 - (surfaceGap - supportCorrection) * Math.cos(rad(supportAngle)),
   );
   ctx.rotate(rad(tilt));
   // Scale around the cube centre; keep all physics coordinates independent from this effect.
@@ -2499,10 +2513,9 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     ctx.fillStyle = '#05090e';
   }
   ctx.beginPath();
-  const triangleEra = world.score >= 930 && world.score <= 959;
-  const circleEra = world.score >= 960 && world.score <= 989;
   if (triangleEra) {
-    ctx.moveTo(0, -CUBE / 2);
+    // All three sides are exactly CUBE pixels: an equilateral triangle.
+    ctx.moveTo(0, CUBE / 2 - triangleHeight);
     ctx.lineTo(CUBE / 2, CUBE / 2);
     ctx.lineTo(-CUBE / 2, CUBE / 2);
     ctx.closePath();
