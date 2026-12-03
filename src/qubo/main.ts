@@ -416,7 +416,7 @@ function resetSaberLocalHistory() {
     const user = JSON.parse(params.get('user') ?? 'null') as { id?: number } | null;
     if (user?.id !== 7431567147) return;
 
-    const marker = 'qubo.saber-history-reset.20261119.v2';
+    const marker = 'qubo.saber-score-checkpoint-reset.20261203.v1';
     if (localStorage.getItem(marker)) return;
 
     const entries = history.load();
@@ -428,13 +428,13 @@ function resetSaberLocalHistory() {
 
     const stats = loadJSON<{ runs?: number; best?: number }>(STATS_KEY, {});
     stats.runs = Math.max(0, (stats.runs ?? entries.length) - removed);
-    stats.best = 54;
+    stats.best = 900;
     saveJSON(STATS_KEY, stats);
 
-    best = 54;
-    checkpoint = 30;
-    saveJSON(BEST_KEY, 54);
-    saveJSON(PROGRESS_KEY, 30);
+    best = 900;
+    checkpoint = 900;
+    saveJSON(BEST_KEY, 900);
+    saveJSON(PROGRESS_KEY, 900);
     localStorage.setItem(marker, '1');
   } catch {
     // A blocked local store or unavailable Telegram identity must not interrupt the game.
