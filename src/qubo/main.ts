@@ -2482,7 +2482,14 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     (half - triangleHeight) * scaleY * Math.cos(supportDelta),
   );
   const squareSupport = half * (Math.abs(Math.sin(supportDelta)) + Math.abs(Math.cos(supportDelta)));
-  const supportCorrection = triangleEra ? squareSupport - triangleSupport : 0;
+  // A circle has a constant radius, while the physics hitbox remains square.
+  // Match its rendered lowest point to the square's support at every rotation.
+  const circleSupport = half * Math.hypot(scaleX * Math.sin(supportDelta), scaleY * Math.cos(supportDelta));
+  const supportCorrection = triangleEra
+    ? squareSupport - triangleSupport
+    : circleEra
+      ? squareSupport - circleSupport
+      : 0;
   ctx.save();
   ctx.translate(
     x + CUBE / 2 + (surfaceGap - supportCorrection) * Math.sin(rad(supportAngle)),
