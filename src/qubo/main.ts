@@ -2424,13 +2424,18 @@ function drawTower(w: number, len: number, isRound = false) {
   if (customThemeTower) {
     // Draw a solid pink under-stroke first so the halo is always visible, then the black tower lines.
     ctx.save();
-    ctx.strokeStyle = '#ff168f';
-    ctx.lineWidth = 16;
+    // Layer a soft pink glow beneath a crisp pink rim and the dark tower structure.
+    ctx.strokeStyle = 'rgba(255, 22, 143, 0.72)';
+    ctx.lineWidth = 22;
     ctx.shadowColor = '#ff168f';
+    ctx.shadowBlur = 22;
+    ctx.stroke();
     ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#ff168f';
+    ctx.lineWidth = 13;
     ctx.stroke();
     ctx.strokeStyle = '#050308';
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 7;
     ctx.stroke();
     ctx.restore();
   } else {
@@ -2452,12 +2457,18 @@ function drawTower(w: number, len: number, isRound = false) {
     if (customThemeTower) {
       // Apply the same visible pink under-stroke to rounded tower caps.
       ctx.save();
-      ctx.strokeStyle = '#ff168f';
-      ctx.lineWidth = 16;
+      // Keep the rounded cap consistent with the pink column halo.
+      ctx.strokeStyle = 'rgba(255, 22, 143, 0.72)';
+      ctx.lineWidth = 22;
+      ctx.shadowColor = '#ff168f';
+      ctx.shadowBlur = 22;
+      ctx.stroke();
       ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#ff168f';
+      ctx.lineWidth = 13;
       ctx.stroke();
       ctx.strokeStyle = '#050308';
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 7;
       ctx.stroke();
       ctx.restore();
     } else {
