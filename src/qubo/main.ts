@@ -1882,7 +1882,7 @@ function draw() {
     : 0;
   const scaleX = 1 + impact * 0.17 - takeoff * 0.07 - rising * 0.035;
   const scaleY = 1 - impact * 0.2 + takeoff * 0.12 + rising * 0.09;
-  drawCube(world.cubeX, world.cubeY, world.cubeAngle, isSupported ? world.angle : 0, scaleX, scaleY);
+  drawCube(world.cubeX, world.cubeY, world.cubeAngle, isSupported ? world.angle : 0, scaleX, scaleY, isSupported);
   ctx.restore();
 
   // A single understated ground line remains beneath the towers.
@@ -2463,14 +2463,14 @@ function currentCubeOutlineColor() {
 }
 
 /** The cube, with a pair of eyes looking ahead. */
-function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1) {
+function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1, isSupported = true) {
   const p = palette;
   // Face skins unlock from best score 369 onward.
   const activeCubeSkin = best >= 369 ? selectedCubeSkin : 0;
   const triangleEra = world.score >= 930 && world.score <= 959;
   const circleEra = world.score >= 960 && world.score <= 989;
   const half = CUBE / 2;
-  const surfaceGap = triangleEra ? 0 : 2.5;
+  const surfaceGap = 2.5;
   // Physics always uses the original square hitbox. When the triangle rotates,
   // shift its drawing so its actual lowest point matches that same square support.
   // This is visual-only: landing, collision, gravity and movement remain unchanged.
@@ -2485,11 +2485,15 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   // A circle has a constant radius, while the physics hitbox remains square.
   // Match its rendered lowest point to the square's support at every rotation.
   const circleSupport = half * Math.hypot(scaleX * Math.sin(supportDelta), scaleY * Math.cos(supportDelta));
-  const supportCorrection = triangleEra
-    ? squareSupport - triangleSupport
-    : circleEra
-      ? squareSupport - circleSupport
-      : 0;
+  // Apply shape-to-hitbox alignment only while standing on a platform.
+  // In flight, every shape rotates freely around the same centre as the cube.
+  const supportCorrection = isSupported
+    ? triangleEra
+      ? squareSupport - triangleSupport
+      : circleEra
+        ? squareSupport - circleSupport
+        : 0
+    : 0;
   ctx.save();
   ctx.translate(
     x + CUBE / 2 + (surfaceGap - supportCorrection) * Math.sin(rad(supportAngle)),
