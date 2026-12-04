@@ -4,15 +4,15 @@ export const WORLD_THEMES = [
   { id: 3, name: 'Squid Game', colors: ['#090d18','#243c3b','#f05a91'] },
   { id: 4, name: 'Squid Game — Triangle Guard', colors: ['#0d111b','#1b2636','#34445a'] },
   { id: 5, name: 'Squid Game — Circle Guard', colors: ['#24364a','#3a536d','#5a7895'] },
-  { id: 6, name: 'Fractured Dimension', colors: ['#170d32','#56327b','#7ff4e8'] },
-  { id: 7, name: 'Neon Megacity', colors: ['#071c2b','#174b61','#8df7e8'] },
-  { id: 8, name: 'Alien Jungle', colors: ['#071f23','#17634d','#b3ed63'] },
-  { id: 9, name: 'Deep Sea Cathedral', colors: ['#031c36','#075b79','#52d9d2'] },
-  { id: 10, name: 'Floating Sky Islands', colors: ['#4c8db8','#a8d9ed','#ffe5b1'] },
-  { id: 11, name: 'Clockwork Realm', colors: ['#261b26','#80603e','#e5bd70'] },
-  { id: 12, name: 'Crystal Caverns', colors: ['#17153e','#494d9a','#a9f6f0'] },
-  { id: 13, name: 'Upside-Down City', colors: ['#20203e','#62517e','#e6a5bd'] },
-  { id: 14, name: 'Paper Universe', colors: ['#465d75','#9cb4c2','#f4e8cb'] },
+  { id: 6, name: 'Stranger Things', colors: ['#100b1b','#54202b','#d94b3d'] },
+  { id: 7, name: 'Game of Thrones', colors: ['#101b2a','#344b60','#b8c5ce'] },
+  { id: 8, name: 'Money Heist', colors: ['#250d16','#70212c','#d84b3f'] },
+  { id: 9, name: 'The Walking Dead', colors: ['#171b19','#45483c','#a99a70'] },
+  { id: 10, name: 'Wednesday', colors: ['#100f1c','#30253f','#8a6da8'] },
+  { id: 11, name: 'Breaking Bad', colors: ['#252a18','#68733a','#d2ad54'] },
+  { id: 12, name: 'The Mandalorian', colors: ['#101b24','#405765','#b1a58a'] },
+  { id: 13, name: 'Peaky Blinders', colors: ['#17191b','#41484a','#9a8061'] },
+  { id: 14, name: 'Alice in Borderland', colors: ['#071c29','#17465a','#e34c68'] },
   { id: 15, name: 'Jellyfish Sky', colors: ['#151344','#4e4b91','#e5a9ee'] },
   { id: 16, name: 'Magnetic Desert', colors: ['#3b1f37','#a45a4d','#f2ca78'] },
   { id: 17, name: 'Mirror Maze', colors: ['#101d35','#52708a','#c5f5ee'] },
@@ -161,62 +161,81 @@ export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number)
       for(let i=0;i<18;i++)glowDot(ctx,(i*47)%w,(i*71+time*7)%h,2,'#c0d8ee');
       break;
     }
-    case 6: { // impossible floating shards and a broken portal
-      ctx.save();ctx.translate(180,190);ctx.rotate(time*.12);for(let i=0;i<9;i++){ctx.rotate(TAU/9);path(ctx,[[0,-35],[14,-125],[42,-72],[25,-18]],i%2?'#7cf4df':'#bd82ff');}
-      ctx.restore();ctx.strokeStyle='#fff0ff';ctx.lineWidth=3;ctx.setLineDash([12,8]);ctx.beginPath();ctx.ellipse(180,205,105,145,.4,0,TAU);ctx.stroke();ctx.setLineDash([]);stars(ctx,w,h,time,60);
-      break;
-    }
-    case 7: { // top-down neon metropolis: luminous road circuits, transit loops and hologram plazas
-      ctx.fillStyle='#0a1c2a';ctx.fillRect(0,0,w,h);
-      for(let i=0;i<8;i++){const x=22+i*48;
-        ctx.strokeStyle=i%2?'#2a9fae':'#467f9a';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x-24,125,x+28,245,x,420);ctx.stroke();
-        ctx.strokeStyle='#9af8e8';ctx.lineWidth=1.5;ctx.setLineDash([5,12]);ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x-24,125,x+28,245,x,420);ctx.stroke();ctx.setLineDash([]);
-      }
-      for(let i=0;i<6;i++){const y=35+i*72+Math.sin(time+i)*5;
-        ctx.strokeStyle='#277b9a';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(100,y-20,250,y+22,w,y);ctx.stroke();
-        ctx.strokeStyle='#d2fff5';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(100,y-20,250,y+22,w,y);ctx.stroke();
-      }
-      for(let i=0;i<9;i++){const x=18+(i*79)%w,y=28+(i*113)%h,r=10+(i%3)*5;
-        ctx.save();ctx.translate(x,y);ctx.rotate(time*.25+i);
-        ctx.strokeStyle=i%2?'#6df5e5':'#e4a4ff';ctx.lineWidth=2;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=13;
-        ctx.beginPath();ctx.rect(-r,-r,r*2,r*2);ctx.stroke();ctx.beginPath();ctx.arc(0,0,r*.48,0,TAU);ctx.stroke();
-        ctx.restore();
-      }
-      for(let i=0;i<24;i++)glowDot(ctx,(i*61)%w,(i*97+time*12)%h,1.8,'#b7fff2');
-      break;
-    }
-    case 8: { // giant alien leaves, eye-flowers and curling vines
-      for(let i=0;i<9;i++){const x=i*43-15,y=180+(i%3)*35;ctx.strokeStyle='#7edc68';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,430);ctx.bezierCurveTo(x-30,310,x+40,245,x,y);ctx.stroke();ctx.fillStyle=i%2?'#4ed69a':'#b0e65c';ctx.beginPath();ctx.ellipse(x+18,y+45,12,42,Math.sin(time+i)*.3,0,TAU);ctx.fill();glowDot(ctx,x,y,8,'#e8ff9b');ctx.fillStyle='#092b2b';ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();}
-      hill(ctx,w,380,15,'#0d403a',time);break;
-    }
-    case 9: { // submerged cathedral windows and giant drifting rays
-      ctx.fillStyle='rgba(25,190,205,.18)';for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(180,0);ctx.lineTo(i*90-25,330);ctx.lineTo(i*90+30,330);ctx.fill();}
-      for(let i=0;i<4;i++){const x=28+i*88;ctx.strokeStyle='#65e8e1';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,355);ctx.lineTo(x,150);ctx.quadraticCurveTo(x+27,95,x+54,150);ctx.lineTo(x+54,355);ctx.stroke();ctx.beginPath();ctx.arc(x+27,150,27,Math.PI,TAU);ctx.stroke();}
-      for(let i=0;i<18;i++){const x=(i*59+Math.sin(time+i)*12)%w,y=(i*83-time*9+500)%h;glowDot(ctx,x,y,2,'#a4fff2');}hill(ctx,w,385,8,'#06415b',time);break;
-    }
-    case 10: { // floating islands with dangling roots and tiny waterfalls
-      ctx.fillStyle='rgba(255,239,189,.9)';ctx.beginPath();ctx.arc(285,75,24,0,TAU);ctx.fill();
-      for(let i=0;i<4;i++){const x=22+i*94,y=170+(i%2)*75;ctx.fillStyle='#4b8c76';ctx.beginPath();ctx.ellipse(x,y,48,13,0,0,TAU);ctx.fill();path(ctx,[[x-34,y+3],[x+34,y+3],[x+10,y+65],[x-8,y+65]],'#725b55');ctx.strokeStyle='#7ce3f2';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+18,y+12);ctx.lineTo(x+20,y+65+Math.sin(time+i)*8);ctx.stroke();ctx.fillStyle='#5eae7a';ctx.beginPath();ctx.arc(x,y-12,22,Math.PI,TAU);ctx.fill();}
-      stars(ctx,w,h,time,25);break;
-    }
-    case 11: { // giant gears turning behind brass clock face
-      for(let i=0;i<6;i++){const x=55+(i%3)*125,y=120+Math.floor(i/3)*180,r=35+(i%2)*12;ctx.save();ctx.translate(x,y);ctx.rotate(time*(i%2?-.25:.25));ctx.strokeStyle='#e6bd70';ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke();for(let a=0;a<12;a++){ctx.rotate(TAU/12);ctx.fillStyle='#b88a4d';ctx.fillRect(-4,-r-10,8,20);}ctx.restore();ctx.fillStyle='#362536';ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.fill();}
-      ctx.strokeStyle='#f6d88c';ctx.lineWidth=4;ctx.beginPath();ctx.arc(180,210,90,0,TAU);ctx.stroke();ctx.beginPath();ctx.moveTo(180,210);ctx.lineTo(180+Math.cos(time*.3)*62,210+Math.sin(time*.3)*62);ctx.stroke();break;
-    }
-    case 12: { // sharp luminous crystal clusters
-      for(let i=0;i<11;i++){const x=i*35-10,base=380+(i%3)*12,top=90+(i*47)%155;path(ctx,[[x-17,base],[x,top],[x+7,top+45],[x+21,base]],i%2?'#6bd8dc':'#a58cff');path(ctx,[[x,top],[x+7,top+45],[x+21,base],[x+3,base]],'rgba(235,255,255,.38)');}
-      for(let i=0;i<35;i++)glowDot(ctx,(i*43)%w,(i*71+time*4)%h,1.5,'#c7ffff');break;
-    }
-    case 13: { // inverted skyline hanging from the upper edge
-      for(let i=0;i<13;i++){const x=i*30,hh=90+(i*41)%150;ctx.fillStyle=i%2?'#39324f':'#56405f';ctx.fillRect(x,0,25,hh);ctx.fillStyle='#e9b5c8';for(let y=15;y<hh-8;y+=20)ctx.fillRect(x+7,y,4,7);}
-      ctx.strokeStyle='#f2d5e8';ctx.lineWidth=2;for(let i=0;i<8;i++){const x=i*52+12;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,100+(i%4)*22);ctx.stroke();}
-      hill(ctx,w,375,8,'#302b4d',time);break;
-    }
-    case 14: { // layered folded paper mountains and floating paper birds
-      for(let i=0;i<5;i++){const y=230+i*38;path(ctx,[[0,y+75],[70,y-35],[150,y+55],[235,y-60],[w,y+65],[w,500],[0,500]],['#d7c6a8','#b9d1d1','#8aaebd','#718ca6','#536d87'][i]);}
-      for(let i=0;i<7;i++){const x=(i*63+time*9)%w,y=95+(i*57)%115;ctx.strokeStyle='#fff5d8';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x,y-6);ctx.lineTo(x+10,y);ctx.stroke();}
-      break;
-    }
+    case 6: { // Stranger Things: a stormy red rift, dark pines and a strange parallel-world glow
+          const rift=ctx.createRadialGradient(180,205,8,180,205,205);
+          rift.addColorStop(0,'rgba(230,55,48,.42)');rift.addColorStop(1,'rgba(12,7,18,0)');
+          ctx.fillStyle=rift;ctx.fillRect(0,0,w,h);
+          for(let i=0;i<13;i++){const x=i*31-8,hh=90+(i*47)%150;ctx.fillStyle=i%2?'#171a25':'#20202a';ctx.beginPath();ctx.moveTo(x-17,390);ctx.lineTo(x,390-hh);ctx.lineTo(x+17,390);ctx.fill();}
+          ctx.strokeStyle='#c7433d';ctx.lineWidth=3;ctx.shadowColor='#e43e38';ctx.shadowBlur=18;
+          ctx.beginPath();ctx.moveTo(180,0);for(let y=0;y<=390;y+=18)ctx.lineTo(180+Math.sin(y*.045+time)*42,y);ctx.stroke();ctx.shadowBlur=0;
+          for(let i=0;i<7;i++){const x=28+i*51;ctx.strokeStyle='rgba(236,82,70,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,25);ctx.lineTo(x,62);ctx.stroke();glowDot(ctx,x,66,3,'#ff7463');}
+          stars(ctx,w,h,time,30,'#f3c6b7');break;
+        }
+    case 7: { // Game of Thrones: distant ice wall, rugged castles and a cold northern sky
+          const moon=ctx.createRadialGradient(285,85,5,285,85,60);moon.addColorStop(0,'#e6edf0');moon.addColorStop(1,'rgba(190,215,230,0)');
+          ctx.fillStyle=moon;ctx.fillRect(0,0,w,h);
+          path(ctx,[[0,270],[35,185],[72,245],[118,135],[155,255],[210,160],[255,245],[310,175],[360,260],[360,420],[0,420]],'#26394a');
+          ctx.fillStyle='#8296a4';ctx.fillRect(0,295,w,105);
+          for(let i=0;i<6;i++){const x=18+i*61,hh=75+(i%3)*27;ctx.fillStyle='#172633';ctx.fillRect(x,300-hh,43,hh);ctx.fillRect(x-5,295-hh,53,9);for(let j=0;j<3;j++)ctx.fillRect(x+5+j*15,286-hh,7,12);}
+          ctx.strokeStyle='rgba(221,238,245,.75)';ctx.lineWidth=2;for(let i=0;i<28;i++){const x=(i*47+time*8)%w,y=(i*71+time*13)%h;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y+12);ctx.stroke();}
+          break;
+        }
+    case 8: { // Money Heist: red-lit vault corridor, bank columns and a theatrical mask motif
+          ctx.fillStyle='rgba(210,35,48,.18)';ctx.fillRect(0,0,w,h);
+          for(let i=0;i<6;i++){const x=18+i*65;ctx.fillStyle=i%2?'#4b2029':'#642630';ctx.fillRect(x,95,42,270);ctx.fillStyle='#a94a4b';ctx.fillRect(x+7,105,5,245);}
+          ctx.fillStyle='#160f17';ctx.fillRect(0,325,w,95);
+          ctx.strokeStyle='#ef6258';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,325);ctx.lineTo(w,325);ctx.stroke();
+          ctx.save();ctx.translate(180,185);ctx.fillStyle='#d9c6a9';ctx.beginPath();ctx.ellipse(0,0,43,57,0,0,TAU);ctx.fill();
+          ctx.fillStyle='#211a1b';ctx.beginPath();ctx.ellipse(-15,-8,7,11,0,0,TAU);ctx.ellipse(15,-8,7,11,0,0,TAU);ctx.fill();
+          ctx.strokeStyle='#6b3434';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-15,25);ctx.quadraticCurveTo(0,34,15,25);ctx.stroke();ctx.restore();
+          for(let i=0;i<5;i++){ctx.fillStyle='rgba(255,83,75,.22)';ctx.fillRect(i*82,0,22,h);}
+          break;
+        }
+    case 9: { // The Walking Dead: abandoned city skyline, cracked road and drifting ash
+          ctx.fillStyle='#252a26';ctx.fillRect(0,0,w,h);
+          for(let i=0;i<9;i++){const x=i*43-5,hh=90+(i*59)%170;ctx.fillStyle=i%2?'#353b36':'#41443c';ctx.fillRect(x,285-hh,35,hh);ctx.fillStyle='#171d1a';for(let y=300-hh;y<280;y+=24)for(let xx=x+7;xx<x+30;xx+=13)ctx.fillRect(xx,y,5,9);}
+          ctx.fillStyle='#202522';ctx.beginPath();ctx.moveTo(0,420);ctx.lineTo(125,300);ctx.lineTo(235,300);ctx.lineTo(w,420);ctx.fill();
+          ctx.strokeStyle='#8c8a75';ctx.lineWidth=3;ctx.setLineDash([18,16]);ctx.beginPath();ctx.moveTo(180,330);ctx.lineTo(180,420);ctx.stroke();ctx.setLineDash([]);
+          for(let i=0;i<28;i++){const x=(i*61+Math.sin(time+i)*13)%w,y=(i*79+time*6)%h;glowDot(ctx,x,y,1.3,'#c2b89a');}
+          break;
+        }
+    case 10: { // Wednesday: gothic academy, violet moon and pointed iron gates
+          const moon=ctx.createRadialGradient(180,110,5,180,110,95);moon.addColorStop(0,'rgba(190,166,220,.45)');moon.addColorStop(1,'rgba(70,48,90,0)');
+          ctx.fillStyle=moon;ctx.fillRect(0,0,w,h);
+          for(let i=0;i<7;i++){const x=10+i*55,hh=120+(i%3)*45;ctx.fillStyle='#201a2c';ctx.fillRect(x,340-hh,38,hh);path(ctx,[[x-5,340-hh],[x+19,300-hh],[x+43,340-hh]],'#34283f');}
+          ctx.strokeStyle='#8f78a9';ctx.lineWidth=3;for(let i=0;i<9;i++){const x=15+i*42;ctx.beginPath();ctx.moveTo(x,250);ctx.lineTo(x,390);ctx.stroke();path(ctx,[[x-6,250],[x,232],[x+6,250]],'#8f78a9');}
+          ctx.fillStyle='#171320';ctx.fillRect(0,390,w,30);stars(ctx,w,h,time,45,'#d7c6ec');break;
+        }
+    case 11: { // Breaking Bad: desert mesa, distant industrial tanks and a hazy chemical glow
+          const sun=ctx.createRadialGradient(280,155,8,280,155,115);sun.addColorStop(0,'rgba(225,187,86,.48)');sun.addColorStop(1,'rgba(120,115,48,0)');
+          ctx.fillStyle=sun;ctx.fillRect(0,0,w,h);
+          hill(ctx,w,270,24,'#555b38',time,.8);hill(ctx,w,320,18,'#39432d',time,2);
+          for(let i=0;i<5;i++){const x=22+i*78,y=250+(i%2)*18;ctx.fillStyle='#8b9360';ctx.fillRect(x,y,30,95);ctx.beginPath();ctx.ellipse(x+15,y,15,6,0,0,TAU);ctx.fill();ctx.strokeStyle='#c4b56d';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+15,y+10);ctx.lineTo(x+15,y+82);ctx.stroke();}
+          ctx.strokeStyle='rgba(224,195,103,.5)';ctx.lineWidth=2;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(0,365+i*9);ctx.lineTo(w,365+i*9);ctx.stroke();}
+          break;
+        }
+    case 12: { // The Mandalorian: twin suns over a desert planet and a distant starship silhouette
+          for(let i=0;i<2;i++){const x=250+i*55,y=100+i*24;const sun=ctx.createRadialGradient(x,y,4,x,y,60);sun.addColorStop(0,'#f4d7a1');sun.addColorStop(1,'rgba(210,155,95,0)');ctx.fillStyle=sun;ctx.fillRect(x-65,y-65,130,130);}
+          hill(ctx,w,280,20,'#655b4b',time,.4);hill(ctx,w,335,15,'#343c40',time,2);
+          ctx.fillStyle='#171f26';ctx.beginPath();ctx.moveTo(75,175);ctx.lineTo(145,162);ctx.lineTo(180,145);ctx.lineTo(215,162);ctx.lineTo(285,175);ctx.lineTo(250,187);ctx.lineTo(110,187);ctx.closePath();ctx.fill();
+          ctx.fillRect(169,135,22,18);ctx.strokeStyle='#9caeb2';ctx.lineWidth=2;ctx.stroke();
+          for(let i=0;i<20;i++)glowDot(ctx,(i*67)%w,(i*83)%210,1.2,'#d7e1df');break;
+        }
+    case 13: { // Peaky Blinders: foggy industrial Birmingham rooftops, brick chimneys and gas lamps
+          ctx.fillStyle='rgba(190,195,188,.12)';ctx.fillRect(0,0,w,h);
+          for(let i=0;i<10;i++){const x=i*38-4,hh=100+(i*37)%120;ctx.fillStyle=i%2?'#30383a':'#3c4140';ctx.fillRect(x,320-hh,34,hh);ctx.fillStyle='#20282a';ctx.fillRect(x+5,300-hh,8,28);ctx.fillRect(x+22,290-hh,7,34);}
+          ctx.strokeStyle='#a28c6b';ctx.lineWidth=3;for(let i=0;i<4;i++){const x=45+i*92;ctx.beginPath();ctx.moveTo(x,190);ctx.lineTo(x,330);ctx.stroke();glowDot(ctx,x,198,5,'#e5c58b');}
+          hill(ctx,w,360,7,'#222b2e',time);
+          for(let i=0;i<18;i++){const x=(i*59+time*3)%w,y=(i*47)%h;ctx.fillStyle='rgba(215,220,215,.12)';ctx.beginPath();ctx.arc(x,y,8+(i%3)*4,0,TAU);ctx.fill();}
+          break;
+        }
+    case 14: { // Alice in Borderland: deserted neon Tokyo crossing and a giant glowing playing card
+          ctx.fillStyle='#071824';ctx.fillRect(0,0,w,h);
+          for(let i=0;i<8;i++){const x=i*49-8,hh=110+(i*43)%150;ctx.fillStyle=i%2?'#123246':'#1a3b4d';ctx.fillRect(x,300-hh,39,hh);for(let y=310-hh;y<290;y+=22)ctx.fillStyle='#64a7b3',ctx.fillRect(x+8,y,5,8);}
+          ctx.strokeStyle='rgba(91,204,218,.65)';ctx.lineWidth=7;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(0,330+i*13);ctx.lineTo(w,330+i*13);ctx.stroke();}
+          ctx.save();ctx.translate(180,175);ctx.rotate(-.08);ctx.fillStyle='#d9e3df';ctx.fillRect(-28,-43,56,86);ctx.fillStyle='#d84c68';ctx.font='bold 30px sans-serif';ctx.fillText('♥',-14,12);ctx.restore();
+          for(let i=0;i<12;i++)glowDot(ctx,(i*71+time*8)%w,(i*53)%260,2,'#83eaf0');break;
+        }
     case 15: { // giant jellyfish with trailing luminous tentacles
       for(let i=0;i<6;i++){const x=28+i*61,y=120+(i%3)*60,r=20+(i%3)*8;ctx.save();ctx.shadowColor='#a9eaff';ctx.shadowBlur=20;ctx.fillStyle=i%2?'rgba(130,178,255,.65)':'rgba(242,151,255,.62)';ctx.beginPath();ctx.arc(x,y,r,Math.PI,TAU);ctx.lineTo(x+r,y+5);ctx.quadraticCurveTo(x,y+18,x-r,y+5);ctx.fill();ctx.strokeStyle='#d6d5ff';ctx.lineWidth=2;for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(x-r/2+k*r/3,y+4);ctx.bezierCurveTo(x-r+k*5,y+65,x+r,y+65,x-r/2+k*r/3+Math.sin(time+k)*10,y+100);ctx.stroke();}ctx.restore();}
       stars(ctx,w,h,time,35);break;
