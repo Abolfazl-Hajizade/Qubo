@@ -135,8 +135,8 @@ const lockedWorldPalettes = [
 ];
 function renderWorldThemeGallery() {
   skinGalleryWorldGrid.replaceChildren();
-  if (best < 1470 || !worldThemeModule) {
-    const lockedUntil1470 = best < 1470;
+  if (best < 1500 || !worldThemeModule) {
+    const lockedUntil1500 = best < 1500;
     for (let id = 1; id <= 21; id++) {
       const card = document.createElement('div');
       card.className = 'skin-card world-theme-card is-locked';
@@ -149,7 +149,7 @@ function renderWorldThemeGallery() {
       label.textContent = `World ${String(id).padStart(2, '0')}`;
       const state = document.createElement('span');
       state.className = 'skin-card-state';
-      state.textContent = lockedUntil1470 ? '🔒 Unlock at 1470' : 'Loading themes…';
+      state.textContent = lockedUntil1500 ? '🔒 Unlock at 1500' : 'Loading themes…';
       card.append(preview, createLockBadge(), label, state);
       skinGalleryWorldGrid.append(card);
     }
@@ -265,14 +265,14 @@ function syncOuterBackdrop() {
 function renderBackgroundGallery() {
   skinGalleryBackgroundGrid.replaceChildren();
   backdropChoices.forEach(([name, colors]) => {
-    // Custom color palettes unlock when the best score reaches 1470.
-    const locked = best < 1470;
+    // Custom color palettes unlock when the best score reaches 1500.
+    const locked = best < 1500;
     const card = document.createElement('button');
     card.type = 'button';
     card.disabled = locked;
     card.className = 'skin-card backdrop-card' + (locked ? ' is-locked' : '');
     card.setAttribute('aria-pressed', String(!locked && selectedBackdrop === backdropChoices.findIndex(([choice]) => choice === name)));
-    card.setAttribute('aria-label', locked ? `${name}, locked until 1470` : `${name}, select background`);
+    card.setAttribute('aria-label', locked ? `${name}, locked until 1500` : `${name}, select background`);
     const preview = document.createElement('span');
     preview.className = 'backdrop-card-preview';
     preview.style.background = `linear-gradient(145deg, ${colors[0]}, ${colors[1]} 58%, ${colors[2]})`;
@@ -281,7 +281,7 @@ function renderBackgroundGallery() {
     label.textContent = name;
     const state = document.createElement('span');
     state.className = 'skin-card-state';
-    state.textContent = locked ? '🔒 Unlock at 1470' : 'Select';
+    state.textContent = locked ? '🔒 Unlock at 1500' : 'Select';
     if (locked) card.append(createLockBadge());
     card.append(preview, label, state);
     card.addEventListener('click', () => {
@@ -300,14 +300,14 @@ function updateCustomizationLocks() {
   skinGallerySkinsTab.classList.toggle('is-locked', skinsLocked);
   skinGallerySkinsTab.textContent = skinsLocked ? '🔒 Face skins · 21' : '🙂 Face skins · 21';
   skinGallerySkinsTab.title = skinsLocked ? 'Unlock face skins at best score 369' : 'Face skins unlocked';
-  const backgroundsLocked = best < 1470;
+  const backgroundsLocked = best < 1500;
   skinGalleryBackgroundTab.classList.toggle('is-locked', backgroundsLocked);
   skinGalleryBackgroundTab.textContent = backgroundsLocked ? '🔒 Background · 14' : '🌈 Background · 14';
-  skinGalleryBackgroundTab.title = backgroundsLocked ? 'Unlock background colors at best score 1470' : 'Background colors unlocked';
-  const worldsLocked = best < 1470;
+  skinGalleryBackgroundTab.title = backgroundsLocked ? 'Unlock background colors at best score 1500' : 'Background colors unlocked';
+  const worldsLocked = best < 1500;
   skinGalleryWorldTab.classList.toggle('is-locked', worldsLocked);
   skinGalleryWorldTab.textContent = worldsLocked ? '🔒 World Themes · 21' : '🌍 World Themes · 21';
-  skinGalleryWorldTab.title = worldsLocked ? 'Unlock world themes at best score 1470' : 'World themes unlocked';
+  skinGalleryWorldTab.title = worldsLocked ? 'Unlock world themes at best score 1500' : 'World themes unlocked';
 }
 function showGallerySection(section: 'skins' | 'backgrounds' | 'worlds') {
   updateCustomizationLocks();
@@ -916,7 +916,7 @@ function renderHistory() {
 
 // Give the 30–60 world a gradual night → dawn → daylight progression.
 function backdropForScore(score: number) {
-  // The 21 added worlds run from 840 through 1469; from 1470 onward use the permanent grey endless world.
+  // The 21 added worlds run from 840 through 1469; from 1500 onward use the permanent grey endless world.
   if (score >= 1500) return 29;
   if (score >= 840) return 30 + Math.floor((score - 840) / 30);
   if (score >= 800) return 28;
