@@ -244,7 +244,7 @@ function renderSkinGallery() {
   });
 }
 function syncOuterBackdrop() {
-  const activeThemeId = backdropIndex >= 30 && backdropIndex <= 50 ? backdropIndex - 29 : 0;
+  const activeThemeId = backdropIndex >= 30 && backdropIndex <= 51 ? backdropIndex - 29 : 0;
   if (activeThemeId > 0 && worldThemeModule) {
     const colors = worldThemeModule.WORLD_THEMES[activeThemeId - 1].colors;
     document.body.style.setProperty('--qubo-outer-gradient', `linear-gradient(180deg, ${colors[0]} 0%, ${colors[1]} 62%, ${colors[2]} 100%)`);
@@ -1975,9 +1975,9 @@ function drawBackdrop(index: number, time: number) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 
-  // From score 840 onward, the 21 new worlds enter the normal 30-point rotation.
+  // From score 840 onward, the 22 new worlds enter the normal 30-point rotation.
   // While their lazy-loaded module is arriving, keep the requested neutral grey fallback.
-  if (index >= 30 && index <= 50) {
+  if (index >= 30 && index <= 51) {
     if (worldThemeModule) worldThemeModule.drawWorldTheme(ctx, W, H, time, index - 29);
     return;
   }
@@ -2468,7 +2468,7 @@ function currentCubeOutlineColor() {
     if (index === 26) return [20, 86, 160];
     if (index === 27) return [255, 139, 120];
     if (index === 29) return [225, 232, 236];
-    if (index >= 30 && index <= 50) {
+    if (index >= 30 && index <= 51) {
       const themeColors = worldThemeModule?.WORLD_THEMES[index - 30]?.colors;
       const accent = themeColors?.[2] ?? '#d9c8ff';
       return [1, 3, 5].map((i) => Number.parseInt(accent.slice(i, i + 2), 16));
