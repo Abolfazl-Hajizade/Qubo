@@ -2488,11 +2488,11 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   const p = palette;
   // Face skins unlock from best score 369 onward.
   const activeCubeSkin = best >= 369 ? selectedCubeSkin : 0;
-  const triangleEra = world.score >= 930 && world.score <= 959;
+  const triangleEra = false; // The 930–959 character is restored to the original cube.
   const circleEra = world.score >= 960 && world.score <= 989;
   const half = CUBE / 2;
   // Slightly enlarge only the triangle and circle character eras; physics stays 42x42.
-  const characterScale = triangleEra || circleEra ? 1.12 : 1;
+  const characterScale = circleEra ? 1.12 : 1;
   scaleX *= characterScale;
   scaleY *= characterScale;
   const surfaceGap = 2.5;
