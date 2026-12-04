@@ -2471,10 +2471,13 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   const circleEra = world.score >= 960 && world.score <= 989;
   const half = CUBE / 2;
   const surfaceGap = 2.5;
-  // Physics always uses the original square hitbox. When the triangle rotates,
-  // shift its drawing so its actual lowest point matches that same square support.
-  // This is visual-only: landing, collision, gravity and movement remain unchanged.
-  const supportDelta = rad(tilt - supportAngle);
+  // While supported, keep the triangle's flat base parallel to the platform.
+  // Its square hitbox and all physics rotation remain unchanged; in the air it
+  // still uses the freely rotating physics angle like the original cube.
+  const renderTilt = triangleEra && isOnPlatform ? supportAngle : tilt;
+  // Physics always uses the original square hitbox. Align the rendered shape's
+  // lowest point with that same support without changing collision or movement.
+  const supportDelta = rad(renderTilt - supportAngle);
   const triangleHeight = Math.sqrt(3) * half;
   const triangleSupport = Math.max(
     -half * scaleX * Math.sin(supportDelta) + half * scaleY * Math.cos(supportDelta),
@@ -2499,7 +2502,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     x + CUBE / 2 + (surfaceGap - supportCorrection) * Math.sin(rad(supportAngle)),
     bottom - CUBE / 2 - (surfaceGap - supportCorrection) * Math.cos(rad(supportAngle)),
   );
-  ctx.rotate(rad(tilt));
+  ctx.rotate(rad(renderTilt));
   // Scale around the cube centre; keep all physics coordinates independent from this effect.
   ctx.scale(scaleX, scaleY);
   const endlessWorld = world.score >= 800;
