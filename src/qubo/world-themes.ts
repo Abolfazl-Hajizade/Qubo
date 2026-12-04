@@ -13,13 +13,14 @@ export const WORLD_THEMES = [
   { id: 12, name: 'The Mandalorian', colors: ['#101b24','#405765','#b1a58a'] },
   { id: 13, name: 'Peaky Blinders', colors: ['#17191b','#41484a','#9a8061'] },
   { id: 14, name: 'Alice in Borderland', colors: ['#071c29','#17465a','#e34c68'] },
-  { id: 15, name: 'Jellyfish Sky', colors: ['#151344','#4e4b91','#e5a9ee'] },
-  { id: 16, name: 'Magnetic Desert', colors: ['#3b1f37','#a45a4d','#f2ca78'] },
-  { id: 17, name: 'Mirror Maze', colors: ['#101d35','#52708a','#c5f5ee'] },
-  { id: 18, name: 'Floating Library', colors: ['#1e1937','#68517c','#e5c28a'] },
-  { id: 19, name: 'Candy Orbit', colors: ['#54265d','#b45c9e','#ffc6d9'] },
-  { id: 20, name: 'Ancient Colossus', colors: ['#242c35','#666b62','#d6b77d'] },
-  { id: 21, name: 'Bioluminescent Swamp', colors: ['#061f26','#164b48','#77dca2'] },
+  { id: 15, name: 'Interstellar', colors: ['#080d20','#263e68','#d5b9a0'] },
+  { id: 16, name: 'The Matrix', colors: ['#020d0a','#073b27','#36c878'] },
+  { id: 17, name: 'Avatar', colors: ['#061b2b','#14516a','#69d9c4'] },
+  { id: 18, name: 'Dune', colors: ['#39251b','#9b6840','#e8c58a'] },
+  { id: 19, name: 'Harry Potter', colors: ['#101526','#35435c','#c69b57'] },
+  { id: 20, name: 'Jurassic Park', colors: ['#101d18','#31513b','#a6a05d'] },
+  { id: 21, name: 'Tron: Legacy', colors: ['#061426','#123c68','#e18a45'] },
+  { id: 22, name: 'Pirates of the Caribbean', colors: ['#071c2b','#174b61','#c18b52'] },
 ] as const;
 
 type Ctx = CanvasRenderingContext2D;
@@ -236,35 +237,69 @@ export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number)
           ctx.save();ctx.translate(180,175);ctx.rotate(-.08);ctx.fillStyle='#d9e3df';ctx.fillRect(-28,-43,56,86);ctx.fillStyle='#d84c68';ctx.font='bold 30px sans-serif';ctx.fillText('♥',-14,12);ctx.restore();
           for(let i=0;i<12;i++)glowDot(ctx,(i*71+time*8)%w,(i*53)%260,2,'#83eaf0');break;
         }
-    case 15: { // giant jellyfish with trailing luminous tentacles
-      for(let i=0;i<6;i++){const x=28+i*61,y=120+(i%3)*60,r=20+(i%3)*8;ctx.save();ctx.shadowColor='#a9eaff';ctx.shadowBlur=20;ctx.fillStyle=i%2?'rgba(130,178,255,.65)':'rgba(242,151,255,.62)';ctx.beginPath();ctx.arc(x,y,r,Math.PI,TAU);ctx.lineTo(x+r,y+5);ctx.quadraticCurveTo(x,y+18,x-r,y+5);ctx.fill();ctx.strokeStyle='#d6d5ff';ctx.lineWidth=2;for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(x-r/2+k*r/3,y+4);ctx.bezierCurveTo(x-r+k*5,y+65,x+r,y+65,x-r/2+k*r/3+Math.sin(time+k)*10,y+100);ctx.stroke();}ctx.restore();}
-      stars(ctx,w,h,time,35);break;
+    case 15: { // Interstellar: immense black hole, warped accretion rings and distant stars
+      stars(ctx,w,h,time,85,'#d7e8ff');
+      const halo=ctx.createRadialGradient(180,190,25,180,190,155);
+      halo.addColorStop(0,'#02030a');halo.addColorStop(.34,'#080b19');halo.addColorStop(.58,'rgba(226,173,120,.7)');halo.addColorStop(1,'rgba(30,55,100,0)');
+      ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
+      ctx.save();ctx.translate(180,190);ctx.rotate(time*.06);
+      for(let i=0;i<4;i++){ctx.strokeStyle=['#e7c39a','#8db9e8','#f0dfc7','#719bd0'][i];ctx.lineWidth=3+i;ctx.beginPath();ctx.ellipse(0,0,85+i*17,20+i*8,.18*i,0,TAU);ctx.stroke();}
+      ctx.fillStyle='#010207';ctx.beginPath();ctx.arc(0,0,39,0,TAU);ctx.fill();ctx.restore();break;
     }
-    case 16: { // wind-carved dunes crossed by levitating iron shards
-      for(let l=0;l<4;l++)hill(ctx,w,265+l*35,14+l*5,['#dca46e','#bd795d','#87566a','#533b58'][l],time,l*2);
-      for(let i=0;i<9;i++){const x=(i*51+time*7)%w,y=120+(i*43)%190;ctx.save();ctx.translate(x,y);ctx.rotate(time*.25+i);path(ctx,[[0,-24],[7,-5],[0,25],[-7,-5]],'#b8c9d1');ctx.restore();}
-      break;
+    case 16: { // The Matrix: cascading green code columns and a digital grid
+      ctx.fillStyle='#010906';ctx.fillRect(0,0,w,h);
+      ctx.font='16px monospace';ctx.textAlign='center';
+      for(let i=0;i<19;i++){const x=i*20+5,offset=(time*48+i*37)%470;ctx.fillStyle=i%3?'rgba(42,220,116,.65)':'rgba(190,255,210,.85)';for(let j=0;j<7;j++)ctx.fillText(['0','1','ア','7'][((i+j)%4)],x,(offset+j*27)%470);}
+      ctx.strokeStyle='rgba(47,220,125,.22)';ctx.lineWidth=1;for(let y=285;y<430;y+=22){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}break;
     }
-    case 17: { // repeated reflective glass corridors and floor reflections
-      for(let i=0;i<7;i++){const x=i*58-20;path(ctx,[[180,70],[x,0],[x+35,0],[180,70]],'rgba(188,241,245,.25)');ctx.strokeStyle='#c9f8f2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(180,360);ctx.stroke();ctx.beginPath();ctx.moveTo(x+35,0);ctx.lineTo(180,360);ctx.stroke();}
-      ctx.fillStyle='rgba(180,240,240,.12)';ctx.fillRect(0,355,w,65);for(let i=0;i<10;i++){ctx.strokeStyle='rgba(220,255,250,.35)';ctx.beginPath();ctx.moveTo(i*40,360);ctx.lineTo(180+(i-5)*65,420);ctx.stroke();}break;
+    case 17: { // Avatar: glowing alien forest, floating mountains and bioluminescent plants
+      const moon=ctx.createRadialGradient(270,95,5,270,95,90);moon.addColorStop(0,'rgba(108,210,255,.55)');moon.addColorStop(1,'rgba(30,90,150,0)');
+      ctx.fillStyle=moon;ctx.fillRect(0,0,w,h);
+      for(let i=0;i<5;i++){const x=15+i*78,y=155+(i%2)*45;path(ctx,[[x-38,y+25],[x-15,y-35],[x+5,y-8],[x+30,y-50],[x+42,y+25]],i%2?'#164a65':'#203f68');}
+      for(let i=0;i<9;i++){const x=i*43+8;ctx.strokeStyle='#287b76';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,420);ctx.quadraticCurveTo(x-25,285,x+Math.sin(time+i)*15,205);ctx.stroke();glowDot(ctx,x+Math.sin(time+i)*15,205,5,i%2?'#6df5cf':'#8bdcff');}
+      stars(ctx,w,h,time,28,'#a8eaff');break;
     }
-    case 18: { // floating books and a grand arched library
-      ctx.strokeStyle='#e8ca91';ctx.lineWidth=8;ctx.beginPath();ctx.arc(180,210,110,Math.PI,TAU);ctx.lineTo(290,380);ctx.moveTo(70,210);ctx.lineTo(70,380);ctx.stroke();
-      for(let i=0;i<8;i++){const x=(i*57+time*7)%w,y=80+(i*61)%250;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time+i)*.18);ctx.fillStyle=i%2?'#bd8a55':'#7c6eae';ctx.fillRect(-17,-12,34,24);ctx.fillStyle='#f4dba4';ctx.fillRect(-12,-8,24,2);ctx.restore();}break;
+    case 18: { // Dune: monumental desert dunes, distant rock spires and a vast sun
+      const sun=ctx.createRadialGradient(270,115,8,270,115,105);sun.addColorStop(0,'#ffe0a2');sun.addColorStop(1,'rgba(230,151,78,0)');
+      ctx.fillStyle=sun;ctx.fillRect(0,0,w,h);
+      hill(ctx,w,245,24,'#b17b4e',time,.5);hill(ctx,w,305,28,'#87563c',time,2);hill(ctx,w,365,16,'#4e3932',time,4);
+      for(let i=0;i<5;i++){const x=22+i*79;path(ctx,[[x,280],[x+17,145+(i%2)*30],[x+29,280]],'#463b37');}
+      for(let i=0;i<18;i++)glowDot(ctx,(i*61+time*11)%w,(i*37+time*3)%h,1.3,'#f1d2a1');break;
     }
-    case 19: { // candy-colored orbiting planets and lollipop stems
-      ctx.save();ctx.translate(180,190);for(let i=0;i<5;i++){ctx.rotate(TAU/5+time*.04);ctx.fillStyle=['#ff8fc8','#8ee8ed','#ffe18e','#b9a1ff','#a6ec9a'][i];ctx.beginPath();ctx.arc(100,0,19,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.moveTo(100,18);ctx.lineTo(110,55);ctx.stroke();}ctx.fillStyle='#ffe0ef';ctx.beginPath();ctx.arc(0,0,42,0,TAU);ctx.fill();ctx.restore();stars(ctx,w,h,time,24,'#ffe9fa');break;
+    case 19: { // Harry Potter: Hogwarts silhouette, enchanted towers and warm windows
+      const moon=ctx.createRadialGradient(275,82,5,275,82,65);moon.addColorStop(0,'#e5d7b4');moon.addColorStop(1,'rgba(190,180,150,0)');
+      ctx.fillStyle=moon;ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#172238';ctx.fillRect(0,275,w,145);
+      for(let i=0;i<7;i++){const x=8+i*52,hh=105+(i%3)*38;ctx.fillRect(x,300-hh,42,hh);path(ctx,[[x-7,300-hh],[x+21,245-hh],[x+49,300-hh]],'#26334a');ctx.fillStyle='#e7bd72';for(let j=0;j<3;j++)ctx.fillRect(x+8+j*12,260-hh+30,5,12);ctx.fillStyle='#172238';}
+      for(let i=0;i<8;i++){const x=i*47+12;ctx.strokeStyle='rgba(210,205,185,.65)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-18,40);ctx.stroke();glowDot(ctx,x-18,42,2,'#d8d1b3');}stars(ctx,w,h,time,25);break;
     }
-    case 20: { // ancient giant stone face emerging from ruins
-      for(let i=0;i<7;i++){const x=i*57-5,hh=60+(i*37)%95;ctx.fillStyle='#777b70';ctx.fillRect(x,355-hh,42,hh+65);ctx.fillStyle='#b6a77e';ctx.fillRect(x-4,350-hh,50,8);}
-      ctx.fillStyle='#a59b83';ctx.beginPath();ctx.ellipse(180,205,74,112,0,0,TAU);ctx.fill();ctx.fillStyle='#343b3c';ctx.beginPath();ctx.ellipse(150,185,12,7,0,0,TAU);ctx.ellipse(210,185,12,7,0,0,TAU);ctx.fill();ctx.strokeStyle='#45413a';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(150,245);ctx.quadraticCurveTo(180,265,210,245);ctx.stroke();break;
+    case 20: { // Jurassic Park: dense jungle, a monumental gate and dinosaur-like silhouettes
+      for(let i=0;i<10;i++){const x=i*39-8;ctx.strokeStyle=i%2?'#234b35':'#31583b';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(x,420);ctx.bezierCurveTo(x-18,280,x+28,145,x+5,0);ctx.stroke();}
+      ctx.fillStyle='#182d22';ctx.fillRect(0,275,w,145);
+      ctx.strokeStyle='#b49b62';ctx.lineWidth=9;ctx.strokeRect(72,155,216,160);ctx.beginPath();ctx.arc(180,155,108,Math.PI,TAU);ctx.stroke();
+      ctx.fillStyle='#b49b62';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.fillText('JURASSIC',180,238);ctx.fillText('PARK',180,260);
+      for(let i=0;i<22;i++)glowDot(ctx,(i*59)%w,(i*71+time*4)%h,1.5,'#b9d47a');break;
     }
-    case 21: { // glowing swamp pools, twisted roots and fireflies
-      for(let i=0;i<8;i++){const x=i*52-20;ctx.strokeStyle='#315d4c';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+35,110,x-35,230,x+15,420);ctx.stroke();ctx.fillStyle='#387d5d';ctx.beginPath();ctx.ellipse(x+18,160,25,9,Math.sin(time+i),0,TAU);ctx.fill();}
-      hill(ctx,w,340,15,'#123d3b',time);ctx.fillStyle='rgba(53,255,190,.35)';for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(i*82+25,380,34,8,0,0,TAU);ctx.fill();}
-      for(let i=0;i<32;i++)glowDot(ctx,(i*73+Math.sin(time+i)*14)%w,(i*53-time*(3+i%3)+500)%h,1.5+(i%2),'#a6ff9c');break;
+    case 21: { // Tron: Legacy: luminous circuit lanes and a futuristic neon grid
+      ctx.fillStyle='#050d1a';ctx.fillRect(0,0,w,h);
+      ctx.save();ctx.translate(180,240);ctx.strokeStyle='#4abaff';ctx.lineWidth=3;
+      for(let i=0;i<7;i++){ctx.beginPath();ctx.moveTo(-210+i*70,-260);ctx.lineTo(-110+i*37,170);ctx.stroke();}
+      ctx.strokeStyle='#f18a45';ctx.lineWidth=2;for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(-180,40+i*22);ctx.lineTo(180,40+i*22);ctx.stroke();}
+      ctx.strokeStyle='rgba(93,190,255,.55)';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(0,-95,95,28,0,0,TAU);ctx.stroke();ctx.restore();
+      for(let i=0;i<12;i++)glowDot(ctx,(i*67)%w,(i*53)%h,2,'#7bdcff');break;
     }
+    case 22: { // Pirates of the Caribbean: moonlit sea, tropical island and a pirate ship
+      const moon=ctx.createRadialGradient(275,80,5,275,80,72);moon.addColorStop(0,'#f3d9a5');moon.addColorStop(1,'rgba(210,177,120,0)');
+      ctx.fillStyle=moon;ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#102c3b';ctx.fillRect(0,255,w,165);
+      for(let i=0;i<6;i++){const y=280+i*24;ctx.strokeStyle=i%2?'rgba(105,183,194,.35)':'rgba(204,177,125,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y+Math.sin(time+i)*4);ctx.quadraticCurveTo(180,y-8,360,y+Math.sin(time+i+1)*4);ctx.stroke();}
+      hill(ctx,w,300,18,'#31513f',time,1);
+      ctx.save();ctx.translate(180,215);ctx.fillStyle='#111923';ctx.beginPath();ctx.moveTo(-82,18);ctx.lineTo(82,18);ctx.lineTo(58,43);ctx.lineTo(-58,43);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#1b2025';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,-92);ctx.lineTo(0,18);ctx.moveTo(-45,-60);ctx.lineTo(-45,18);ctx.stroke();
+      ctx.fillStyle='#d9d0b8';ctx.beginPath();ctx.moveTo(4,-83);ctx.lineTo(58,-18);ctx.lineTo(4,-18);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(-49,-54);ctx.lineTo(-8,-5);ctx.lineTo(-49,-5);ctx.closePath();ctx.fill();ctx.restore();
+      stars(ctx,w,h,time,35,'#f5e5c3');break;
+    }
+
   }
   ctx.restore();
   const vignette=ctx.createLinearGradient(0,h*.55,0,h);vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.2)');ctx.fillStyle=vignette;ctx.fillRect(0,0,w,h);
