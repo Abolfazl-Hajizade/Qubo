@@ -1838,47 +1838,6 @@ function stormBackdropAlpha() {
   return 0;
 }
 
-function drawStormCubeRain(time: number) {
-  const alpha = stormBackdropAlpha();
-  if (alpha <= 0) return;
-  const half = CUBE / 2;
-  ctx.save();
-  // Use an explicit local clip path so rain strokes cannot replace the cube's outline path.
-  ctx.beginPath();
-  ctx.rect(-half, -half, CUBE, CUBE);
-  ctx.clip();
-  ctx.globalAlpha *= alpha * 0.9;
-  ctx.lineCap = 'round';
-  // Irregular diagonal streaks with different speeds and lengths, rather than evenly spaced dashes.
-  for (let i = 0; i < 12; i++) {
-    const speed = 26 + (i % 5) * 11;
-    const travel = (time * speed + i * 17.9) % (CUBE + 13);
-    const x = -half + 3 + ((i * 11.7 + time * (7 + (i % 4) * 2)) % (CUBE - 6));
-    const y = -half - 5 + travel;
-    const length = 4.5 + (i % 4) * 1.7;
-    ctx.strokeStyle = i % 4 === 0 ? 'rgba(238,249,255,.94)' : 'rgba(145,198,226,.7)';
-    ctx.lineWidth = i % 4 === 0 ? 1.25 : 0.8;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.quadraticCurveTo(x - 1.1, y + length * .55, x - 2.4, y + length);
-    ctx.stroke();
-    if (i % 3 === 0) {
-      ctx.fillStyle = 'rgba(225,244,255,.78)';
-      ctx.beginPath();
-      ctx.ellipse(x - 2.4, y + length, .8, 1.25, -.25, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  // Fine wet sheen catches light across the dark cube surface.
-  const sheen = ctx.createLinearGradient(-half, -half, half, half);
-  sheen.addColorStop(0, 'rgba(220,242,255,.10)');
-  sheen.addColorStop(.42, 'rgba(220,242,255,0)');
-  sheen.addColorStop(1, 'rgba(125,181,212,.12)');
-  ctx.fillStyle = sheen;
-  ctx.fillRect(-half, -half, CUBE, CUBE);
-  ctx.restore();
-}
-
 function drawStormForeground(time: number) {
   const alpha = stormBackdropAlpha();
   if (alpha <= 0) return;
