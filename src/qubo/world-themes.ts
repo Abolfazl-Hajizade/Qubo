@@ -2,8 +2,8 @@ export const WORLD_THEMES = [
   { id: 1, name: 'Cosmic Abyss', colors: ['#08051f','#34205f','#f18bd5'] },
   { id: 2, name: 'Mushroom Kingdom', colors: ['#102d38','#286b61','#b5df8b'] },
   { id: 3, name: 'Squid Game', colors: ['#090d18','#243c3b','#f05a91'] },
-  { id: 4, name: 'Squid Game — Triangle Guard', colors: ['#260d20','#8d294e','#ffb36b'] },
-  { id: 5, name: 'Squid Game — Circle Guard', colors: ['#071d2b','#176c78','#8ee8d7'] },
+  { id: 4, name: 'Squid Game — Triangle Guard', colors: ['#0d111b','#1b2636','#34445a'] },
+  { id: 5, name: 'Squid Game — Circle Guard', colors: ['#0b121d','#172637','#30465b'] },
   { id: 6, name: 'Fractured Dimension', colors: ['#170d32','#56327b','#7ff4e8'] },
   { id: 7, name: 'Neon Megacity', colors: ['#071c2b','#174b61','#8df7e8'] },
   { id: 8, name: 'Alien Jungle', colors: ['#071f23','#17634d','#b3ed63'] },
@@ -61,7 +61,7 @@ export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number)
     ctx.restore();
     // Guard silhouettes in pink uniforms with black geometric masks.
     for(let i=0;i<3;i++){const x=48+i*132+(i===1?10:0),y=170+(i%2)*18;
-      ctx.fillStyle='#ed4b83';ctx.fillRect(x-13,y+24,26,63);ctx.fillStyle='#f06a98';ctx.beginPath();ctx.arc(x,y+12,15,0,TAU);ctx.fill();
+      ctx.fillStyle='#ed4b83';ctx.fillRect(x-13,y+24,26,63);ctx.fillStyle='#53647a';ctx.beginPath();ctx.arc(x,y+12,15,0,TAU);ctx.fill();
       ctx.fillStyle='#10121b';ctx.fillRect(x-10,y+5,20,13);
       ctx.strokeStyle='#f7d8e5';ctx.lineWidth=2;ctx.strokeRect(x-5,y+8,10,7);
       ctx.fillStyle='#10121b';ctx.beginPath();if(i===0){ctx.arc(x,y+12,5,0,TAU);}else if(i===1){ctx.moveTo(x,y+6);ctx.lineTo(x-6,y+17);ctx.lineTo(x+6,y+17);ctx.closePath();}else{ctx.fillRect(x-5,y+7,10,10);}ctx.fill();
@@ -111,54 +111,54 @@ export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number)
       ctx.shadowBlur=0;stars(ctx,w,h,time,38,'#f7d8b0');break;
     }
     case 4: { // triangle-guard playground: warm coral staircases and angular arena walls
-      ctx.fillStyle='#351326';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#101522';ctx.fillRect(0,0,w,h);
       const glow=ctx.createRadialGradient(180,170,8,180,170,220);
-      glow.addColorStop(0,'rgba(255,151,91,.30)');glow.addColorStop(1,'rgba(0,0,0,0)');
+      glow.addColorStop(0,'rgba(125,145,170,.08)');glow.addColorStop(1,'rgba(0,0,0,0)');
       ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
       for(let i=0;i<6;i++){
         const x=-25+i*72, y=115+(i%2)*35;
-        path(ctx,[[x,350],[x+22,y],[x+48,y+28],[x+70,350]],i%2?'#a83b61':'#e56c72');
+        path(ctx,[[x,350],[x+22,y],[x+48,y+28],[x+70,350]],i%2?'#29364a':'#3b4a60');
         ctx.fillStyle='rgba(255,220,190,.18)';ctx.fillRect(x+23,y+42,5,170);
       }
       ctx.save();ctx.translate(180,270);ctx.rotate(-.12);
       for(let i=0;i<9;i++){
-        ctx.fillStyle=i%2?'#f3a56e':'#d94f78';
+        ctx.fillStyle=i%2?'#46566d':'#303d53';
         ctx.fillRect(-130+i*9,i*17,260-i*18,13);
         ctx.fillStyle='rgba(35,10,27,.35)';ctx.fillRect(-130+i*9,i*17+11,260-i*18,3);
       }
       ctx.restore();
       // Single-triangle insignia and angular guard silhouettes.
-      ctx.strokeStyle='#ffd2a3';ctx.lineWidth=4;
+      ctx.strokeStyle='#71829a';ctx.lineWidth=4;
       for(let i=0;i<3;i++){const x=65+i*112;ctx.beginPath();ctx.moveTo(x,65);ctx.lineTo(x-17,96);ctx.lineTo(x+17,96);ctx.closePath();ctx.stroke();}
-      for(let i=0;i<5;i++){const x=22+i*78;ctx.fillStyle='#ee477b';ctx.fillRect(x,325,24,76);ctx.fillStyle='#11121a';ctx.beginPath();ctx.arc(x+12,315,14,0,TAU);ctx.fill();ctx.strokeStyle='#ffcfdf';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+12,308);ctx.lineTo(x+4,322);ctx.lineTo(x+20,322);ctx.closePath();ctx.stroke();}
-      for(let i=0;i<12;i++)glowDot(ctx,(i*59)%w,(i*83+time*5)%h,1.8,'#ffc28e');
+      for(let i=0;i<5;i++){const x=22+i*78;ctx.fillStyle='#3b4b63';ctx.fillRect(x,325,24,76);ctx.fillStyle='#11121a';ctx.beginPath();ctx.arc(x+12,315,14,0,TAU);ctx.fill();ctx.strokeStyle='#8998ad';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+12,308);ctx.lineTo(x+4,322);ctx.lineTo(x+20,322);ctx.closePath();ctx.stroke();}
+      for(let i=0;i<12;i++)glowDot(ctx,(i*59)%w,(i*83+time*5)%h,1.8,'#667b96');
       break;
     }
     case 5: { // circle-guard arena: cool teal corridors, round portals and soft cyan lights
-      ctx.fillStyle='#071b2b';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#0d1521';ctx.fillRect(0,0,w,h);
       const pool=ctx.createRadialGradient(180,205,12,180,205,230);
-      pool.addColorStop(0,'rgba(91,238,213,.30)');pool.addColorStop(1,'rgba(0,0,0,0)');
+      pool.addColorStop(0,'rgba(111,151,178,.07)');pool.addColorStop(1,'rgba(0,0,0,0)');
       ctx.fillStyle=pool;ctx.fillRect(0,0,w,h);
       for(let i=0;i<5;i++){
         const x=35+i*78,y=145+(i%2)*72;
-        ctx.strokeStyle=i%2?'#2a9c9b':'#70d9c8';ctx.lineWidth=12;
+        ctx.strokeStyle=i%2?'#293f53':'#354d63';ctx.lineWidth=12;
         ctx.beginPath();ctx.arc(x,y,34+(i%2)*9,0,TAU);ctx.stroke();
-        ctx.strokeStyle='rgba(222,255,247,.7)';ctx.lineWidth=2;
+        ctx.strokeStyle='rgba(163,184,205,.28)';ctx.lineWidth=2;
         ctx.beginPath();ctx.arc(x,y,34+(i%2)*9,0,TAU);ctx.stroke();
       }
       // Layered circular arena platforms and luminous round guard marks.
       for(let i=0;i<4;i++){
         const y=295+i*29;
-        ctx.fillStyle=i%2?'#14576a':'#207d82';
+        ctx.fillStyle=i%2?'#1b2c40':'#26394e';
         ctx.beginPath();ctx.ellipse(180,y,190-i*24,25,0,0,TAU);ctx.fill();
-        ctx.strokeStyle='#8debd9';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(180,y,190-i*24,25,0,0,TAU);ctx.stroke();
+        ctx.strokeStyle='#536b83';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(180,y,190-i*24,25,0,0,TAU);ctx.stroke();
       }
       for(let i=0;i<7;i++){
         const x=25+i*52;
         ctx.fillStyle='#f06a98';ctx.beginPath();ctx.arc(x,78+(i%2)*18,8,0,TAU);ctx.fill();
-        ctx.strokeStyle='#ffe0eb';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,78+(i%2)*18,14,0,TAU);ctx.stroke();
+        ctx.strokeStyle='#8495aa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,78+(i%2)*18,14,0,TAU);ctx.stroke();
       }
-      for(let i=0;i<18;i++)glowDot(ctx,(i*47)%w,(i*71+time*7)%h,2,'#bafff0');
+      for(let i=0;i<18;i++)glowDot(ctx,(i*47)%w,(i*71+time*7)%h,2,'#728ba5');
       break;
     }
     case 6: { // impossible floating shards and a broken portal
