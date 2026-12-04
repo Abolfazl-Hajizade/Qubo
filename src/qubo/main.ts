@@ -1882,7 +1882,28 @@ function draw() {
     : 0;
   const scaleX = 1 + impact * 0.17 - takeoff * 0.07 - rising * 0.035;
   const scaleY = 1 - impact * 0.2 + takeoff * 0.12 + rising * 0.09;
-  drawCube(world.cubeX, world.cubeY, world.cubeAngle, isSupported ? world.angle : 0, scaleX, scaleY, world.phase === 'wait' || world.phase === 'scroll');
+  // Ease the triangle toward the landing platform only during the final part of descent.
+  // This prevents its smaller silhouette from appearing to hover above the square physics hitbox.
+  let triangleLandingBlend = 0;
+  if (world.score >= 930 && world.score <= 959 && world.phase === 'air' && world.vy > 0) {
+    const centerX = world.cubeX + CUBE / 2;
+    const targetIndex = world.towers.length > 2 && centerX > (pivotX(world.towers[1]) + pivotX(world.towers[2])) / 2 ? 2 : 1;
+    const target = world.towers[targetIndex];
+    const surfaceY = H - towerLen(target);
+    const gap = surfaceY - world.cubeY;
+    const overlapsPlatform = centerX + CUBE / 2 > pivotX(target) - target.w / 2
+      && centerX - CUBE / 2 < pivotX(target) + target.w / 2;
+    if (overlapsPlatform && gap >= 0 && gap < 28) {
+      triangleLandingBlend = 1 - gap / 28;
+    }
+  }
+  drawCube(
+    world.cubeX, world.cubeY, world.cubeAngle,
+    isSupported ? world.angle : 0,
+    scaleX, scaleY,
+    world.phase === 'wait' || world.phase === 'scroll',
+    triangleLandingBlend,
+  );
   ctx.restore();
 
   // A single understated ground line remains beneath the towers.
@@ -2463,18 +2484,28 @@ function currentCubeOutlineColor() {
 }
 
 /** The cube, with a pair of eyes looking ahead. */
-function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1, isOnPlatform = true) {
+function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, scaleX = 1, scaleY = 1, isOnPlatform = true, landingBlend = 0) {
   const p = palette;
   // Face skins unlock from best score 369 onward.
   const activeCubeSkin = best >= 369 ? selectedCubeSkin : 0;
   const triangleEra = world.score >= 930 && world.score <= 959;
   const circleEra = world.score >= 960 && world.score <= 989;
   const half = CUBE / 2;
+  // Slightly enlarge only the triangle and circle character eras; physics stays 42x42.
+  const characterScale = triangleEra || circleEra ? 1.12 : 1;
+  scaleX *= characterScale;
+  scaleY *= characterScale;
   const surfaceGap = 2.5;
-  // While supported, keep the triangle's flat base parallel to the platform.
-  // Its square hitbox and all physics rotation remain unchanged; in the air it
-  // still uses the freely rotating physics angle like the original cube.
-  const renderTilt = triangleEra && isOnPlatform ? supportAngle : tilt;
+  // Keep the triangle's flat base parallel to the platform while supported.
+  // During the final 28px of descent, ease its visual angle toward the landing
+  // surface so the smaller silhouette meets the platform at the same moment
+  // as the unchanged square hitbox, without affecting its free-flight spin.
+  const landingAngleDelta = ((supportAngle - tilt + 540) % 360) - 180;
+  const renderTilt = triangleEra && isOnPlatform
+    ? supportAngle
+    : triangleEra
+      ? tilt + landingAngleDelta * Math.max(0, Math.min(1, landingBlend))
+      : tilt;
   // Physics always uses the original square hitbox. Align the rendered shape's
   // lowest point with that same support without changing collision or movement.
   const supportDelta = rad(renderTilt - supportAngle);
