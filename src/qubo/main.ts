@@ -2834,7 +2834,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     drawCharacterCubeDetails(performance.now() / 1000);
   }
   // Draw rain last: its temporary paths must not overwrite the cube's fill/outline paths.
-  if (stormBackdropAlpha() > 0) drawStormCubeRain(performance.now() / 1000);
+  // Storm rain is intentionally disabled on the cube; tower rain and splash effects remain.
   ctx.restore();
 }
 
