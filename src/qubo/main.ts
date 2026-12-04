@@ -1829,6 +1829,110 @@ function resize() {
   draw();
 }
 
+function stormBackdropAlpha() {
+  if (selectedBackdrop > 0) return 0;
+  if (backdropIndex === 0) {
+    return previousBackdropIndex === 0 || backdropTransitionAge >= 1 ? 1 : backdropTransitionAge;
+  }
+  if (previousBackdropIndex === 0 && backdropTransitionAge < 1) return 1 - backdropTransitionAge;
+  return 0;
+}
+
+function drawStormCubeRain(time: number) {
+  const alpha = stormBackdropAlpha();
+  if (alpha <= 0) return;
+  const half = CUBE / 2;
+  ctx.save();
+  ctx.clip();
+  ctx.globalAlpha *= alpha * 0.82;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const x = -half + 5 + ((i * 13.7 + time * (18 + (i % 3) * 5)) % (CUBE - 10));
+    const y = -half + ((i * 19.3 + time * (34 + (i % 4) * 7)) % (CUBE + 8)) - 4;
+    const length = 4 + (i % 3) * 1.8;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(230,246,255,.92)' : 'rgba(139,190,218,.78)';
+    ctx.lineWidth = i % 3 === 0 ? 1.35 : 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 1.5, y + length);
+    ctx.stroke();
+    if (i % 2 === 0) {
+      ctx.fillStyle = 'rgba(225,244,255,.72)';
+      ctx.beginPath();
+      ctx.arc(x - 1.5, y + length, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawStormForeground(time: number) {
+  const alpha = stormBackdropAlpha();
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.lineCap = 'round';
+
+  // Brief water bursts when Qubo takes off or lands; visual-only, with no physics changes.
+  const burstAge = takeoffAgeVisual < 0.55 ? takeoffAgeVisual
+    : landingAgeVisual < 0.38 ? landingAgeVisual
+      : Infinity;
+  if (Number.isFinite(burstAge)) {
+    const progress = Math.max(0, Math.min(1, burstAge / 0.55));
+    const cx = world.cubeX - world.cam + CUBE / 2;
+    const cy = world.cubeY - CUBE / 2;
+    ctx.save();
+    ctx.globalAlpha *= (1 - progress) * 0.9;
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2 + (i % 2) * 0.12;
+      const distance = 8 + progress * (22 + (i % 4) * 4);
+      const x = cx + Math.cos(angle) * distance;
+      const y = cy + Math.sin(angle) * distance;
+      const tail = 3 + (i % 3) * 1.7;
+      ctx.strokeStyle = i % 3 === 0 ? 'rgba(236,249,255,.95)' : 'rgba(137,197,225,.86)';
+      ctx.lineWidth = 1.2 + (i % 2) * 0.35;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(angle) * tail, y + Math.sin(angle) * tail);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(218,242,255,.9)';
+      ctx.beginPath();
+      ctx.arc(x, y, 1.1 + (i % 3) * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Subtle water beads and rivulets at the screen edges, like rain on glass.
+  ctx.strokeStyle = 'rgba(207,231,245,.2)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(2, 0); ctx.lineTo(2, H);
+  ctx.moveTo(W - 2, 0); ctx.lineTo(W - 2, H);
+  ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    const side = i % 2 === 0 ? 0 : W;
+    const y = (i * 67 + time * (8 + (i % 3) * 3)) % (H + 36) - 18;
+    const x = side === 0 ? 5 + (i % 3) * 2 : W - 5 - (i % 3) * 2;
+    const drift = Math.sin(time * 1.2 + i * 2) * 2.2;
+    ctx.strokeStyle = 'rgba(207,232,248,.24)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 10);
+    ctx.bezierCurveTo(x + drift, y - 3, x - drift, y + 5, x + drift * .35, y + 12);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(224,243,255,.34)';
+    ctx.beginPath();
+    ctx.ellipse(x + drift * .35, y + 13, 1.8, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    ctx.beginPath();
+    ctx.arc(x - .5, y + 12, .65, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function draw() {
   if (!canvas.width) return;
   const p = palette;
@@ -1913,6 +2017,7 @@ function draw() {
   ctx.moveTo(0, H - 1);
   ctx.lineTo(W, H - 1);
   ctx.stroke();
+  drawStormForeground(performance.now() / 1000);
 }
 
 /** Twenty-six animated worlds, changing every thirty points with a soft crossfade. */
@@ -2583,6 +2688,7 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     ctx.rect(-CUBE / 2, -CUBE / 2, CUBE, CUBE);
   }
   ctx.fill();
+  if (stormBackdropAlpha() > 0) drawStormCubeRain(performance.now() / 1000);
   if (isColorCubeSkin) {
     // Give the special cubes a deep, wet oil-slick finish with iridescent reflections.
     ctx.save();
