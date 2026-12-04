@@ -1843,6 +1843,9 @@ function drawStormCubeRain(time: number) {
   if (alpha <= 0) return;
   const half = CUBE / 2;
   ctx.save();
+  // Use an explicit local clip path so rain strokes cannot replace the cube's outline path.
+  ctx.beginPath();
+  ctx.rect(-half, -half, CUBE, CUBE);
   ctx.clip();
   ctx.globalAlpha *= alpha * 0.82;
   ctx.lineCap = 'round';
@@ -2688,7 +2691,6 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
     ctx.rect(-CUBE / 2, -CUBE / 2, CUBE, CUBE);
   }
   ctx.fill();
-  if (stormBackdropAlpha() > 0) drawStormCubeRain(performance.now() / 1000);
   if (isColorCubeSkin) {
     // Give the special cubes a deep, wet oil-slick finish with iridescent reflections.
     ctx.save();
@@ -2757,6 +2759,8 @@ function drawCube(x: number, bottom: number, tilt: number, supportAngle = 0, sca
   } else if (!isColorCubeSkin) {
     drawCharacterCubeDetails(performance.now() / 1000);
   }
+  // Draw rain last: its temporary paths must not overwrite the cube's fill/outline paths.
+  if (stormBackdropAlpha() > 0) drawStormCubeRain(performance.now() / 1000);
   ctx.restore();
 }
 
