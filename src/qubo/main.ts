@@ -917,7 +917,7 @@ function renderHistory() {
 // Give the 30–60 world a gradual night → dawn → daylight progression.
 function backdropForScore(score: number) {
   // The 21 added worlds run from 840 through 1469; from 1470 onward use the permanent grey endless world.
-  if (score >= 1470) return 29;
+  if (score >= 1500) return 29;
   if (score >= 840) return 30 + Math.floor((score - 840) / 30);
   if (score >= 800) return 28;
   const worldIndex = Math.floor(score / 30) % 26;
