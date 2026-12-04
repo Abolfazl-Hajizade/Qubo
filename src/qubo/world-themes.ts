@@ -3,7 +3,7 @@ export const WORLD_THEMES = [
   { id: 2, name: 'Mushroom Kingdom', colors: ['#102d38','#286b61','#b5df8b'] },
   { id: 3, name: 'Squid Game', colors: ['#090d18','#243c3b','#f05a91'] },
   { id: 4, name: 'Squid Game — Triangle Guard', colors: ['#0d111b','#1b2636','#34445a'] },
-  { id: 5, name: 'Squid Game — Circle Guard', colors: ['#182638','#2b425a','#49647d'] },
+  { id: 5, name: 'Squid Game — Circle Guard', colors: ['#24364a','#3a536d','#5a7895'] },
   { id: 6, name: 'Fractured Dimension', colors: ['#170d32','#56327b','#7ff4e8'] },
   { id: 7, name: 'Neon Megacity', colors: ['#071c2b','#174b61','#8df7e8'] },
   { id: 8, name: 'Alien Jungle', colors: ['#071f23','#17634d','#b3ed63'] },
@@ -135,30 +135,30 @@ export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number)
       break;
     }
     case 5: { // circle-guard arena: brighter slate-blue corridors, round portals and soft cyan lights
-      ctx.fillStyle='#182638';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#24364a';ctx.fillRect(0,0,w,h);
       const pool=ctx.createRadialGradient(180,205,12,180,205,230);
-      pool.addColorStop(0,'rgba(151,184,211,.14)');pool.addColorStop(1,'rgba(0,0,0,0)');
+      pool.addColorStop(0,'rgba(165,198,225,.19)');pool.addColorStop(1,'rgba(0,0,0,0)');
       ctx.fillStyle=pool;ctx.fillRect(0,0,w,h);
       for(let i=0;i<5;i++){
         const x=35+i*78,y=145+(i%2)*72;
-        ctx.strokeStyle=i%2?'#3c5872':'#4a6680';ctx.lineWidth=12;
+        ctx.strokeStyle=i%2?'#4c6882':'#587792';ctx.lineWidth=12;
         ctx.beginPath();ctx.arc(x,y,34+(i%2)*9,0,TAU);ctx.stroke();
-        ctx.strokeStyle='rgba(163,184,205,.28)';ctx.lineWidth=2;
+        ctx.strokeStyle='rgba(190,210,229,.38)';ctx.lineWidth=2;
         ctx.beginPath();ctx.arc(x,y,34+(i%2)*9,0,TAU);ctx.stroke();
       }
       // Layered circular arena platforms and luminous round guard marks.
       for(let i=0;i<4;i++){
         const y=295+i*29;
-        ctx.fillStyle=i%2?'#2a4058':'#354d66';
+        ctx.fillStyle=i%2?'#354f69':'#405e79';
         ctx.beginPath();ctx.ellipse(180,y,190-i*24,25,0,0,TAU);ctx.fill();
-        ctx.strokeStyle='#718da8';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(180,y,190-i*24,25,0,0,TAU);ctx.stroke();
+        ctx.strokeStyle='#8ba7c2';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(180,y,190-i*24,25,0,0,TAU);ctx.stroke();
       }
       for(let i=0;i<7;i++){
         const x=25+i*52;
         ctx.fillStyle='#f06a98';ctx.beginPath();ctx.arc(x,78+(i%2)*18,8,0,TAU);ctx.fill();
-        ctx.strokeStyle='#a5b8cc';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,78+(i%2)*18,14,0,TAU);ctx.stroke();
+        ctx.strokeStyle='#bfd0e1';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,78+(i%2)*18,14,0,TAU);ctx.stroke();
       }
-      for(let i=0;i<18;i++)glowDot(ctx,(i*47)%w,(i*71+time*7)%h,2,'#a1bad3');
+      for(let i=0;i<18;i++)glowDot(ctx,(i*47)%w,(i*71+time*7)%h,2,'#c0d8ee');
       break;
     }
     case 6: { // impossible floating shards and a broken portal
