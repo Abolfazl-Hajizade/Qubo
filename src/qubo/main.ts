@@ -1847,25 +1847,35 @@ function drawStormCubeRain(time: number) {
   ctx.beginPath();
   ctx.rect(-half, -half, CUBE, CUBE);
   ctx.clip();
-  ctx.globalAlpha *= alpha * 0.82;
+  ctx.globalAlpha *= alpha * 0.9;
   ctx.lineCap = 'round';
-  for (let i = 0; i < 7; i++) {
-    const x = -half + 5 + ((i * 13.7 + time * (18 + (i % 3) * 5)) % (CUBE - 10));
-    const y = -half + ((i * 19.3 + time * (34 + (i % 4) * 7)) % (CUBE + 8)) - 4;
-    const length = 4 + (i % 3) * 1.8;
-    ctx.strokeStyle = i % 3 === 0 ? 'rgba(230,246,255,.92)' : 'rgba(139,190,218,.78)';
-    ctx.lineWidth = i % 3 === 0 ? 1.35 : 0.9;
+  // Irregular diagonal streaks with different speeds and lengths, rather than evenly spaced dashes.
+  for (let i = 0; i < 12; i++) {
+    const speed = 26 + (i % 5) * 11;
+    const travel = (time * speed + i * 17.9) % (CUBE + 13);
+    const x = -half + 3 + ((i * 11.7 + time * (7 + (i % 4) * 2)) % (CUBE - 6));
+    const y = -half - 5 + travel;
+    const length = 4.5 + (i % 4) * 1.7;
+    ctx.strokeStyle = i % 4 === 0 ? 'rgba(238,249,255,.94)' : 'rgba(145,198,226,.7)';
+    ctx.lineWidth = i % 4 === 0 ? 1.25 : 0.8;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x - 1.5, y + length);
+    ctx.quadraticCurveTo(x - 1.1, y + length * .55, x - 2.4, y + length);
     ctx.stroke();
-    if (i % 2 === 0) {
-      ctx.fillStyle = 'rgba(225,244,255,.72)';
+    if (i % 3 === 0) {
+      ctx.fillStyle = 'rgba(225,244,255,.78)';
       ctx.beginPath();
-      ctx.arc(x - 1.5, y + length, 1, 0, Math.PI * 2);
+      ctx.ellipse(x - 2.4, y + length, .8, 1.25, -.25, 0, Math.PI * 2);
       ctx.fill();
     }
   }
+  // Fine wet sheen catches light across the dark cube surface.
+  const sheen = ctx.createLinearGradient(-half, -half, half, half);
+  sheen.addColorStop(0, 'rgba(220,242,255,.10)');
+  sheen.addColorStop(.42, 'rgba(220,242,255,0)');
+  sheen.addColorStop(1, 'rgba(125,181,212,.12)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(-half, -half, CUBE, CUBE);
   ctx.restore();
 }
 
@@ -1884,23 +1894,41 @@ function drawStormForeground(time: number) {
     const progress = Math.max(0, Math.min(1, burstAge / 0.55));
     const cx = world.cubeX - world.cam + CUBE / 2;
     const cy = world.cubeY - CUBE / 2;
+    const isLanding = landingAgeVisual < 0.38 && takeoffAgeVisual >= 0.55;
+    const originX = cx;
+    const originY = isLanding ? cy + CUBE * .38 : cy + CUBE * .28;
     ctx.save();
-    ctx.globalAlpha *= (1 - progress) * 0.9;
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2 + (i % 2) * 0.12;
-      const distance = 8 + progress * (22 + (i % 4) * 4);
-      const x = cx + Math.cos(angle) * distance;
-      const y = cy + Math.sin(angle) * distance;
-      const tail = 3 + (i % 3) * 1.7;
-      ctx.strokeStyle = i % 3 === 0 ? 'rgba(236,249,255,.95)' : 'rgba(137,197,225,.86)';
-      ctx.lineWidth = 1.2 + (i % 2) * 0.35;
+    ctx.globalAlpha *= Math.pow(1 - progress, 1.35) * 0.95;
+    for (let i = 0; i < 18; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const spread = .38 + (i % 6) * .19;
+      const angle = isLanding
+        ? -Math.PI / 2 + side * spread
+        : Math.PI / 2 + side * spread;
+      const speed = 13 + (i % 5) * 5;
+      const distance = 3 + progress * speed;
+      const x = originX + Math.cos(angle) * distance;
+      const y = originY + Math.sin(angle) * distance + progress * progress * (isLanding ? 7 : 12);
+      const tail = 2.5 + (i % 4) * 1.8;
+      ctx.strokeStyle = i % 5 === 0 ? 'rgba(244,251,255,.98)' : 'rgba(139,198,229,.82)';
+      ctx.lineWidth = i % 3 === 0 ? 1.45 : .9;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + Math.cos(angle) * tail, y + Math.sin(angle) * tail);
+      ctx.quadraticCurveTo(x + side * 1.5, y + tail * .4, x + Math.cos(angle) * tail, y + Math.sin(angle) * tail);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(218,242,255,.9)';
+      ctx.fillStyle = 'rgba(222,243,255,.9)';
       ctx.beginPath();
-      ctx.arc(x, y, 1.1 + (i % 3) * 0.35, 0, Math.PI * 2);
+      ctx.ellipse(x, y, .9 + (i % 3) * .35, 1.4 + (i % 2) * .45, angle, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // A few heavier drops lag behind the fine spray.
+    for (let i = 0; i < 4; i++) {
+      const side = i % 2 ? 1 : -1;
+      const x = originX + side * (8 + progress * (12 + i * 3));
+      const y = originY + (isLanding ? -1 : 1) * progress * (5 + i * 2) + progress * progress * 9;
+      ctx.fillStyle = 'rgba(226,245,255,.82)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 1.25, 2.1, side * -.3, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -2538,6 +2566,51 @@ function drawClouds(time: number, color: string) {
   ctx.restore();
 }
 
+function drawStormTowerRain(width: number, length: number, time: number) {
+  const alpha = stormBackdropAlpha();
+  if (alpha <= 0 || width <= 0 || length <= 0) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-width / 2, -length, width, length);
+  ctx.clip();
+  ctx.globalAlpha *= alpha * .78;
+  ctx.lineCap = 'round';
+
+  const count = Math.max(5, Math.min(22, Math.ceil(length / 15)));
+  for (let i = 0; i < count; i++) {
+    const speed = 58 + (i % 5) * 17;
+    const y = -length + ((i * 31.7 + time * speed) % (length + 14));
+    const x = -width / 2 + 2 + ((i * 17.3 + time * (8 + i % 3 * 3)) % Math.max(4, width - 4));
+    const streak = 5 + (i % 4) * 2;
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(226,244,255,.82)' : 'rgba(125,177,207,.58)';
+    ctx.lineWidth = i % 5 === 0 ? 1.1 : .7;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 2.1, y + streak);
+    ctx.stroke();
+  }
+
+  // Small beads gather along the top lip and occasionally spill over the edge.
+  for (let i = 0; i < Math.max(3, Math.floor(width / 5)); i++) {
+    const x = -width / 2 + 3 + ((i * 9.7 + time * (2.5 + i % 3)) % Math.max(5, width - 6));
+    const pulse = .65 + .35 * Math.sin(time * 2.4 + i * 1.8);
+    ctx.fillStyle = `rgba(205,235,250,${.38 + pulse * .32})`;
+    ctx.beginPath();
+    ctx.ellipse(x, -length + 1.5, .8 + pulse * .45, 1.3 + pulse * .8, -.2, 0, Math.PI * 2);
+    ctx.fill();
+    if (i % 3 === 0) {
+      const drip = (time * (14 + i * 2) + i * 11) % 18;
+      ctx.strokeStyle = 'rgba(190,226,245,.56)';
+      ctx.lineWidth = .8;
+      ctx.beginPath();
+      ctx.moveTo(x, -length + 2);
+      ctx.quadraticCurveTo(x - 1, -length + 5 + drip * .4, x - 1.5, -length + 5 + drip);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 /** A lattice tower standing up from the origin: crossed braces in each square bay. */
 function drawTower(w: number, len: number, isRound = false) {
   ctx.beginPath();
@@ -2565,6 +2638,7 @@ function drawTower(w: number, len: number, isRound = false) {
     ctx.lineWidth = 7;
     ctx.stroke();
   }
+  drawStormTowerRain(w, len, performance.now() / 1000);
 }
 
 // A distinct outline color for each environment, blended with the same visual transition as the backdrop.
