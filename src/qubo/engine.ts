@@ -18,7 +18,7 @@ const FRICTION = 0.16; // lower kinetic/static friction for quicker, more natura
 const ACC = 8; // quicker tower acceleration leaves a tighter timing window
 const ACC_LEAN = 0.9; // gentler acceleration as the tower leans
 const FALL_AT = 82; // degrees: past this the cube slides off with the tower
-const SHORT_TOWER_LAUNCH_ANGLE = 22; // short platforms must bend this far before a forward jump
+const SHORT_TOWER_LAUNCH_ANGLE = 15; // short platforms must bend this far before a forward jump
 
 export interface Tower { x: number; w: number; top: number; isRound?: boolean; tipStart: number; tipAccel: number; leanAccel: number; rhythm: number; moveOrigin?: number; moveAmplitude?: number; moveSpeed?: number; movePhase?: number; moveTime?: number; moveTopOrigin?: number; isShort?: boolean }
 /** A tower left behind: either it is carried out of view during a jump, or it topples after a fall. */
