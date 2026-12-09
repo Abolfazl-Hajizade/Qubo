@@ -1839,6 +1839,8 @@ function stormBackdropAlpha() {
 }
 
 function drawStormForeground(time: number) {
+  // Keep the extra splash and wet-glass details for the later Storm return at 780+.
+  if (world.score < 780) return;
   const alpha = stormBackdropAlpha();
   if (alpha <= 0) return;
   ctx.save();
@@ -2526,6 +2528,8 @@ function drawClouds(time: number, color: string) {
 }
 
 function drawStormTowerRain(width: number, length: number, time: number) {
+  // Tower-surface rain is reserved for the later Storm return at 780+.
+  if (world.score < 780) return;
   const alpha = stormBackdropAlpha();
   if (alpha <= 0 || width <= 0 || length <= 0) return;
   ctx.save();
