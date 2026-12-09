@@ -90,7 +90,7 @@ function nextTower(from: Tower, rng: () => number, score: number): Tower {
     : Math.max(minGap + 8, Math.min(162, 140 + heightDelta * 0.38 + gapBoost));
   const gap = between(rng, minGap, maxGap) * intensity;
 
-  const speedBoost = challengeMode === 1;
+  const speedBoost = score >= 1200 && challengeMode === 1;
   const x = from.x + from.w + gap;
   // From score 100, platforms may drift sideways; from 200, some move vertically instead.
   const movementRoll = rng();
