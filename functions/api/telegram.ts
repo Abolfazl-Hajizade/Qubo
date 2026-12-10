@@ -323,18 +323,19 @@ export async function onRequestPost({
   const senderId = message?.from?.id;
   const text = message?.text?.trim() ?? "";
 
-  // Identify the admin's private chat before handling /start.
-  const isAdminPrivateChat =
+  // Keep AI conversations private and isolated per Telegram user.
+  const isPrivateChat =
     message?.chat?.type === "private" &&
     senderId !== undefined &&
-    String(senderId) === ADMIN_TELEGRAM_ID &&
     chatId !== undefined &&
-    String(chatId) === ADMIN_TELEGRAM_ID;
+    String(chatId) === String(senderId);
+  const isAdminPrivateChat =
+    isPrivateChat && String(senderId) === ADMIN_TELEGRAM_ID;
 
   // Handle /start before AI pause checks so the bot can always be restarted.
   if (chatId !== undefined && /^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
-    if (isAdminPrivateChat && env.AI_DB) {
-      await resumeAi(env.AI_DB, ADMIN_TELEGRAM_ID);
+    if (isPrivateChat && env.AI_DB) {
+      await resumeAi(env.AI_DB, String(senderId));
     }
     const telegramResponse = await fetch(
       "https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage",
@@ -385,23 +386,23 @@ export async function onRequestPost({
     return new Response("ok");
   }
 
-  // Admin-only conversation controls and AI chat. Only this private admin chat is persisted.
-  if (isAdminPrivateChat && /^\/newchat(?:@\w+)?(?:\s|$)/i.test(text)) {
+  // Private-chat conversation controls and AI chat. Each user has an isolated history.
+  if (isPrivateChat && /^\/newchat(?:@\w+)?(?:\s|$)/i.test(text)) {
     if (!env.AI_DB) {
       await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال حافظهٔ هوش مصنوعی هنوز تنظیم نشده است.");
       return new Response("AI database is not configured", { status: 503 });
     }
-    await createAiConversation(env.AI_DB, ADMIN_TELEGRAM_ID);
+    await createAiConversation(env.AI_DB, String(senderId));
     await sendTelegramMessage(env.BOT_TOKEN, chatId, "گفت‌وگوی تازه ساخته شد. از این پیام به بعد حافظهٔ مکالمه از نو شروع می‌شود.");
     return new Response("ok");
   }
 
-  if (isAdminPrivateChat && /^\/history(?:@\w+)?(?:\s|$)/i.test(text)) {
+  if (isPrivateChat && /^\/history(?:@\w+)?(?:\s|$)/i.test(text)) {
     if (!env.AI_DB) {
       await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال حافظهٔ هوش مصنوعی هنوز تنظیم نشده است.");
       return new Response("AI database is not configured", { status: 503 });
     }
-    const conversations = await listAiConversations(env.AI_DB, ADMIN_TELEGRAM_ID);
+    const conversations = await listAiConversations(env.AI_DB, String(senderId));
     const lines = conversations.length
       ? conversations.map((item, index) =>
           (index + 1) + ". " + safeText(item.title, "گفتگوی جدید") +
@@ -414,23 +415,24 @@ export async function onRequestPost({
   }
 
   if (
-    isAdminPrivateChat &&
+    isPrivateChat &&
     text.length > 0 &&
     !text.startsWith("/")
   ) {
+    const telegramUserId = String(senderId);
     if (!env.AI_DB) {
       return new Response("AI database is not configured", { status: 503 });
     }
 
     // Once an AI error occurs, stop processing further chat messages silently.
     // /start above is the explicit recovery command.
-    if (await isAiPaused(env.AI_DB, ADMIN_TELEGRAM_ID)) {
+    if (await isAiPaused(env.AI_DB, telegramUserId)) {
       return new Response("AI is paused after a previous error");
     }
 
     const aiService = env.AI_SERVICE;
     if (!aiService) {
-      await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, "AI_SERVICE binding is not configured");
+      await pauseAi(env.AI_DB, telegramUserId, "AI_SERVICE binding is not configured");
       await sendTelegramMessage(env.BOT_TOKEN, chatId, "فعلاً نمی‌تونم جواب بدم، یکم بعد دوباره امتحان کن");
       return new Response("Workers AI service binding is not configured", { status: 503 });
     }
@@ -441,7 +443,7 @@ export async function onRequestPost({
     }
 
     try {
-      const conversationId = await getActiveAiConversation(env.AI_DB, ADMIN_TELEGRAM_ID);
+      const conversationId = await getActiveAiConversation(env.AI_DB, telegramUserId);
       const historyResult = await env.AI_DB.prepare(
         "SELECT role, content FROM ai_messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 12"
       ).bind(conversationId).all<AiMessageRow>();
@@ -466,7 +468,7 @@ export async function onRequestPost({
       if (!aiResponse.ok) {
         const errorBody = (await aiResponse.text()).slice(0, 900);
         console.error("Workers AI service error", aiResponse.status, errorBody);
-        await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, "Workers AI " + aiResponse.status + ": " + errorBody);
+        await pauseAi(env.AI_DB, telegramUserId, "Workers AI " + aiResponse.status + ": " + errorBody);
         await sendTelegramMessage(
           env.BOT_TOKEN,
           chatId,
@@ -494,7 +496,7 @@ export async function onRequestPost({
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       console.error("AI conversation integration error", detail);
-      await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, detail);
+      await pauseAi(env.AI_DB, telegramUserId, detail);
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
