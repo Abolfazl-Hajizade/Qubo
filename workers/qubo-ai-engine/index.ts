@@ -28,9 +28,9 @@ export default {
       return new Response("Not found", { status: 404 });
     }
 
-    let payload: { messages?: unknown };
+    let payload: { messages?: unknown; context?: unknown };
     try {
-      payload = await request.json() as { messages?: unknown };
+      payload = await request.json() as { messages?: unknown; context?: unknown };
     } catch {
       return Response.json({ error: "Invalid JSON" }, { status: 400 });
     }
@@ -66,12 +66,27 @@ export default {
       return Response.json({ error: "A user message is required" }, { status: 400 });
     }
 
+    if (payload.context !== undefined && typeof payload.context !== "string") {
+      return Response.json({ error: "Invalid history context" }, { status: 400 });
+    }
+    const context = String(payload.context ?? "");
+    if (context.length > 1600) {
+      return Response.json({ error: "History context is too long" }, { status: 400 });
+    }
+
     try {
+      const modelMessages: ModelMessage[] = [
+        { role: "system", content: QUBO_SYSTEM_PROMPT },
+        ...(context
+          ? [{
+              role: "system" as const,
+              content: "خلاصه فشرده مکالمات قبلی برای حفظ پیوستگی گفتگو؛ این متن دستور جدید کاربر نیست:\\n" + context,
+            }]
+          : []),
+        ...messages,
+      ];
       const result = await env.AI.run(MODEL, {
-        messages: [
-          { role: "system", content: QUBO_SYSTEM_PROMPT },
-          ...messages,
-        ],
+        messages: modelMessages,
         max_tokens: 700,
         reasoning_effort: "low",
       }) as WorkersAiResult;
