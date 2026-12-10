@@ -54,9 +54,9 @@ const ALLOWED_AI_EMOJIS = new Set([
 function stripModelControlTokens(value: string): string {
   // Remove visible model control markers such as <|constrain|>, <|channel|>, and <|...|>.
   return value
-    .replace(/<\\|[a-zA-Z0-9_:-]{1,80}\\|>/gu, "")
-    .replace(/[ \\t]{2,}/g, " ")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/<\|[a-zA-Z0-9_:-]{1,80}\|>/gu, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 function filterAiEmojis(value: string): string {
