@@ -44,6 +44,21 @@ type DeletionRow = {
   deleted_by: string; deleted_sections: string; deleted_at: string;
 };
 
+const ALLOWED_AI_EMOJIS = new Set([
+  "😂", "🤣", "😑", "😕", "😡", "😭", "😒", "❤️", "🥹", "😈",
+  "🔪", "🤮", "🫤", "💋", "🥲", "😍", "🙂", "🥺", "🥱", "🫶",
+  "👍", "🖕", "👀", "🫦", "🙊", "🌷", "🌹", "🌸", "🥀", "❤️‍🩹",
+  "💔", "🤍", "💜",
+]);
+
+function filterAiEmojis(value: string): string {
+  const segmenter = new Intl.Segmenter("fa", { granularity: "grapheme" });
+  return Array.from(segmenter.segment(value), ({ segment }) => {
+    const isEmoji = /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(segment) || segment.includes("\u20e3");
+    return isEmoji && !ALLOWED_AI_EMOJIS.has(segment) ? "" : segment;
+  }).join("").replace(/[ \t]{2,}/g, " ").replace(/ +([،؛؟!])/g, "$1");
+}
+
 function splitTelegramText(lines: string[], maxLength = 3500): string[] {
   const chunks: string[] = [];
   let current = "";
@@ -408,12 +423,14 @@ export async function onRequestPost({
       const aiData = await aiResponse.json() as {
         output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
       };
-      const answer = (aiData.output ?? [])
+      const rawAnswer = (aiData.output ?? [])
         .flatMap(item => item.content ?? [])
         .filter(item => item.type === "output_text" && typeof item.text === "string")
         .map(item => item.text ?? "")
         .join("\n")
         .trim();
+      // Enforce the user's emoji allowlist in code, not only through model instructions.
+      const answer = filterAiEmojis(rawAnswer);
 
       if (!answer) {
         await sendTelegramMessage(env.BOT_TOKEN, chatId, "این بار پاسخی دریافت نکردم؛ لطفاً دوباره پیام بده.");
