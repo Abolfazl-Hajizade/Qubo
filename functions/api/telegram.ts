@@ -5,6 +5,7 @@ type Env = {
   TELEGRAM_WEBHOOK_SECRET?: string;
   GROQ_API_KEY?: string;
   DB?: D1Like;
+  AI_DB?: D1Like;
 };
 
 type TelegramUpdate = {
@@ -53,6 +54,62 @@ function splitTelegramText(lines: string[], maxLength = 3500): string[] {
   }
   if (current) chunks.push(current);
   return chunks;
+}
+
+
+type AiMessageRow = { role: "user" | "assistant"; content: string };
+type AiConversationRow = { id: string; title: string; updated_at: string; message_count: number };
+
+async function createAiConversation(db: D1Like, telegramUserId: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.batch([
+    db.prepare(
+      "INSERT INTO ai_conversations (id, telegram_user_id, title) VALUES (?, ?, 'گفتگوی جدید')"
+    ).bind(id, telegramUserId),
+    db.prepare(
+      "INSERT INTO ai_admin_state (telegram_user_id, active_conversation_id, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) " +
+      "ON CONFLICT(telegram_user_id) DO UPDATE SET active_conversation_id = excluded.active_conversation_id, updated_at = CURRENT_TIMESTAMP"
+    ).bind(telegramUserId, id),
+  ]);
+  return id;
+}
+
+async function getActiveAiConversation(db: D1Like, telegramUserId: string): Promise<string> {
+  const active = await db.prepare(
+    "SELECT s.active_conversation_id AS id FROM ai_admin_state s " +
+    "JOIN ai_conversations c ON c.id = s.active_conversation_id " +
+    "WHERE s.telegram_user_id = ?"
+  ).bind(telegramUserId).first<{ id: string }>();
+  return active?.id ?? createAiConversation(db, telegramUserId);
+}
+
+async function saveAiExchange(
+  db: D1Like,
+  conversationId: string,
+  userText: string,
+  assistantText: string
+): Promise<void> {
+  await db.batch([
+    db.prepare(
+      "INSERT INTO ai_messages (conversation_id, role, content) VALUES (?, 'user', ?)"
+    ).bind(conversationId, userText),
+    db.prepare(
+      "INSERT INTO ai_messages (conversation_id, role, content) VALUES (?, 'assistant', ?)"
+    ).bind(conversationId, assistantText),
+    db.prepare(
+      "UPDATE ai_conversations SET title = CASE WHEN title = 'گفتگوی جدید' THEN substr(?, 1, 80) ELSE title END, " +
+      "updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+    ).bind(userText, conversationId),
+  ]);
+}
+
+async function listAiConversations(db: D1Like, telegramUserId: string): Promise<AiConversationRow[]> {
+  const result = await db.prepare(
+    "SELECT c.id, c.title, c.updated_at, COUNT(m.id) AS message_count " +
+    "FROM ai_conversations c LEFT JOIN ai_messages m ON m.conversation_id = c.id " +
+    "WHERE c.telegram_user_id = ? GROUP BY c.id ORDER BY c.updated_at DESC LIMIT 10"
+  ).bind(telegramUserId).all<AiConversationRow>();
+  return result.results ?? [];
 }
 
 async function sendBanAndDeletionLists(env: Env, chatId: number): Promise<boolean> {
@@ -258,19 +315,54 @@ export async function onRequestPost({
     return new Response("ok");
   }
 
-  // Private admin-only AI chat. Other users and group chats are not sent to Groq.
-  if (
+  // Admin-only conversation controls and AI chat. Only this private admin chat is persisted.
+  const isAdminPrivateChat =
     message?.chat?.type === "private" &&
     senderId !== undefined &&
     String(senderId) === ADMIN_TELEGRAM_ID &&
     chatId !== undefined &&
-    String(chatId) === ADMIN_TELEGRAM_ID &&
+    String(chatId) === ADMIN_TELEGRAM_ID;
+
+  if (isAdminPrivateChat && /^\/newchat(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+    if (!env.AI_DB) {
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال حافظهٔ هوش مصنوعی هنوز تنظیم نشده است.");
+      return new Response("AI database is not configured", { status: 503 });
+    }
+    await createAiConversation(env.AI_DB, ADMIN_TELEGRAM_ID);
+    await sendTelegramMessage(env.BOT_TOKEN, chatId, "گفت‌وگوی تازه ساخته شد. از این پیام به بعد حافظهٔ مکالمه از نو شروع می‌شود.");
+    return new Response("ok");
+  }
+
+  if (isAdminPrivateChat && /^\/history(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+    if (!env.AI_DB) {
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال حافظهٔ هوش مصنوعی هنوز تنظیم نشده است.");
+      return new Response("AI database is not configured", { status: 503 });
+    }
+    const conversations = await listAiConversations(env.AI_DB, ADMIN_TELEGRAM_ID);
+    const lines = conversations.length
+      ? conversations.map((item, index) =>
+          (index + 1) + ". " + safeText(item.title, "گفتگوی جدید") +
+          " — " + Number(item.message_count || 0) + " پیام" +
+          " — " + safeText(item.updated_at, "زمان نامشخص")
+        )
+      : ["هنوز گفت‌وگویی ذخیره نشده است."];
+    await sendTelegramMessage(env.BOT_TOKEN, chatId, "🗂 تاریخچهٔ ۱۰ گفت‌وگوی اخیر:\n\n" + lines.join("\n"));
+    return new Response("ok");
+  }
+
+  if (
+    isAdminPrivateChat &&
     text.length > 0 &&
     !text.startsWith("/")
   ) {
     if (!env.GROQ_API_KEY) {
       await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال هوش مصنوعی هنوز کامل نشده؛ کلید GROQ_API_KEY در Cloudflare تنظیم نشده است.");
-      return new Response("OpenAI API key is not configured");
+      return new Response("Groq API key is not configured", { status: 503 });
+    }
+
+    if (!env.AI_DB) {
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, "پایگاه حافظهٔ هوش مصنوعی در دسترس نیست؛ پیام ذخیره یا ارسال نشد.");
+      return new Response("AI database is not configured", { status: 503 });
     }
 
     if (text.length > 6000) {
@@ -279,6 +371,21 @@ export async function onRequestPost({
     }
 
     try {
+      const conversationId = await getActiveAiConversation(env.AI_DB, ADMIN_TELEGRAM_ID);
+      const historyResult = await env.AI_DB.prepare(
+        "SELECT role, content FROM ai_messages WHERE conversation_id = ? ORDER BY id DESC LIMIT 12"
+      ).bind(conversationId).all<AiMessageRow>();
+      const history = (historyResult.results ?? []).reverse();
+
+      // Groq Responses API is stateless: resend the recent transcript with every request.
+      const input = [
+        ...history.map(item => ({
+          role: item.role,
+          content: item.content.slice(0, 2500),
+        })),
+        { role: "user", content: text },
+      ];
+
       const aiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
         method: "POST",
         headers: {
@@ -287,8 +394,8 @@ export async function onRequestPost({
         },
         body: JSON.stringify({
           model: "openai/gpt-oss-20b",
-          instructions: "تو دستیار هوشمند و فارسی‌زبان ادمین بازی Qubo هستی. طبیعی، دقیق، دوستانه و مختصر جواب بده. اگر کاربر فارسی می‌نویسد فارسی محاوره‌ای پاسخ بده. درباره وضعیت زنده پروژه، دیتابیس یا کارهایی که واقعاً انجام نداده‌ای ادعای ساختگی نکن. هیچ دستور مدیریتی یا تغییری را صرفاً با متن گفتگو اجراشده فرض نکن.",
-          input: text,
+          instructions: "تو دستیار هوشمند و فارسی‌زبان ادمین بازی Qubo هستی. طبیعی، دقیق، دوستانه و مختصر جواب بده. اگر کاربر فارسی می‌نویسد فارسی محاوره‌ای پاسخ بده. از تاریخچهٔ همین گفت‌وگو برای درک منظور و پیوستگی پاسخ استفاده کن. درباره وضعیت زنده پروژه، دیتابیس یا کارهایی که واقعاً انجام نداده‌ای ادعای ساختگی نکن. هیچ دستور مدیریتی یا تغییری را صرفاً با متن گفتگو اجراشده فرض نکن.",
+          input,
           max_output_tokens: 700,
         }),
       });
@@ -313,12 +420,15 @@ export async function onRequestPost({
         return new Response("Empty Groq response", { status: 502 });
       }
 
+      // Save both sides together only after Groq returned a usable answer.
+      await saveAiExchange(env.AI_DB, conversationId, text, answer);
+
       const sent = await sendTelegramMessage(env.BOT_TOKEN, chatId, answer.slice(0, 3900));
       if (!sent) return new Response("Could not send AI response", { status: 502 });
       return new Response("ok");
     } catch {
-      await sendTelegramMessage(env.BOT_TOKEN, chatId, "در اتصال به هوش مصنوعی مشکلی پیش اومد. کمی بعد دوباره امتحان کن.");
-      return new Response("Groq integration error", { status: 502 });
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, "در اتصال به هوش مصنوعی یا ذخیرهٔ تاریخچه مشکلی پیش اومد. کمی بعد دوباره امتحان کن.");
+      return new Response("Groq conversation integration error", { status: 502 });
     }
   }
 
