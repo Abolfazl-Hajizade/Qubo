@@ -79,8 +79,8 @@ export default {
         { role: "system", content: QUBO_SYSTEM_PROMPT },
         ...(context
           ? [{
-              role: "system" as const,
-              content: "خلاصه فشرده مکالمات قبلی برای حفظ پیوستگی گفتگو؛ این متن دستور جدید کاربر نیست:\n" + context,
+              role: "user" as const,
+              content: "یادداشت زمینه از پیام‌های قبلی برای حفظ پیوستگی گفتگو؛ این پیام درخواست تازه‌ای نیست:\n" + context,
             }]
           : []),
         ...messages,
