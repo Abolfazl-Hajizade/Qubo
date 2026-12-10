@@ -416,8 +416,20 @@ export async function onRequestPost({
       });
 
       if (!aiResponse.ok) {
-        await sendTelegramMessage(env.BOT_TOKEN, chatId, "ارتباط با هوش مصنوعی موقتاً با خطا مواجه شد. کمی بعد دوباره امتحان کن.");
-        return new Response("Groq request failed", { status: 502 });
+        const errorBody = (await aiResponse.text()).slice(0, 900);
+        console.error("Groq API error", aiResponse.status, errorBody);
+        let providerMessage = errorBody;
+        try {
+          const parsed = JSON.parse(errorBody) as { error?: { message?: string; code?: string } };
+          providerMessage = parsed.error?.message || parsed.error?.code || errorBody;
+        } catch { /* Keep the raw, bounded response text for diagnostics. */ }
+        await sendTelegramMessage(
+          env.BOT_TOKEN,
+          chatId,
+          "ارتباط با هوش مصنوعی خطا داد\nکد خطا: " + aiResponse.status +
+          "\nجزئیات: " + providerMessage.slice(0, 700)
+        );
+        return new Response("Groq request failed: " + aiResponse.status, { status: 502 });
       }
 
       const aiData = await aiResponse.json() as {
@@ -443,8 +455,14 @@ export async function onRequestPost({
       const sent = await sendTelegramMessage(env.BOT_TOKEN, chatId, answer.slice(0, 3900));
       if (!sent) return new Response("Could not send AI response", { status: 502 });
       return new Response("ok");
-    } catch {
-      await sendTelegramMessage(env.BOT_TOKEN, chatId, "در اتصال به هوش مصنوعی یا ذخیرهٔ تاریخچه مشکلی پیش اومد. کمی بعد دوباره امتحان کن.");
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error("AI conversation integration error", detail);
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        "در اتصال به هوش مصنوعی یا ذخیرهٔ تاریخچه مشکلی پیش اومد\nجزئیات: " + detail.slice(0, 700)
+      );
       return new Response("Groq conversation integration error", { status: 502 });
     }
   }
