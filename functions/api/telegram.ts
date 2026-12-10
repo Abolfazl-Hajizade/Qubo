@@ -127,6 +127,27 @@ async function listAiConversations(db: D1Like, telegramUserId: string): Promise<
   return result.results ?? [];
 }
 
+async function isAiPaused(db: D1Like, telegramUserId: string): Promise<boolean> {
+  const state = await db.prepare(
+    "SELECT is_paused FROM ai_runtime_state WHERE telegram_user_id = ?"
+  ).bind(telegramUserId).first<{ is_paused: number }>();
+  return Number(state?.is_paused ?? 0) === 1;
+}
+
+async function pauseAi(db: D1Like, telegramUserId: string, reason: string): Promise<void> {
+  await db.prepare(
+    "INSERT INTO ai_runtime_state (telegram_user_id, is_paused, last_error, updated_at) VALUES (?, 1, ?, CURRENT_TIMESTAMP) " +
+    "ON CONFLICT(telegram_user_id) DO UPDATE SET is_paused = 1, last_error = excluded.last_error, updated_at = CURRENT_TIMESTAMP"
+  ).bind(telegramUserId, reason.slice(0, 500)).run();
+}
+
+async function resumeAi(db: D1Like, telegramUserId: string): Promise<void> {
+  await db.prepare(
+    "INSERT INTO ai_runtime_state (telegram_user_id, is_paused, last_error, updated_at) VALUES (?, 0, NULL, CURRENT_TIMESTAMP) " +
+    "ON CONFLICT(telegram_user_id) DO UPDATE SET is_paused = 0, last_error = NULL, updated_at = CURRENT_TIMESTAMP"
+  ).bind(telegramUserId).run();
+}
+
 async function sendBanAndDeletionLists(env: Env, chatId: number): Promise<boolean> {
   if (!env.BOT_TOKEN || !env.DB) return false;
   const [bannedResult, deletionResult] = await Promise.all([
@@ -302,6 +323,32 @@ export async function onRequestPost({
   const senderId = message?.from?.id;
   const text = message?.text?.trim() ?? "";
 
+  // Handle /start before AI pause checks so the bot can always be restarted.
+  if (chatId !== undefined && /^\/start(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+    if (isAdminPrivateChat && env.AI_DB) {
+      await resumeAi(env.AI_DB, ADMIN_TELEGRAM_ID);
+    }
+    const telegramResponse = await fetch(
+      "https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: "به بازی Qubo خوش اومدی! برای شروع روی دکمه زیر بزن 👇",
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: "🎮 شروع بازی Qubo", web_app: { url: gameUrl } }],
+              [{ text: "▶️ play Qubo", web_app: { url: gameUrl } }],
+            ],
+          },
+        }),
+      },
+    );
+    if (!telegramResponse.ok) return new Response("Telegram API request failed", { status: 502 });
+    return new Response("ok");
+  }
+
   // Telegram chat updates do not contain WebApp initData. The sender's ID is
   // supplied in the update; only answer in the admin's own private chat.
   if (
@@ -370,14 +417,20 @@ export async function onRequestPost({
     text.length > 0 &&
     !text.startsWith("/")
   ) {
-    if (!env.GROQ_API_KEY) {
-      await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال هوش مصنوعی هنوز کامل نشده؛ کلید GROQ_API_KEY در Cloudflare تنظیم نشده است.");
-      return new Response("Groq API key is not configured", { status: 503 });
+    if (!env.AI_DB) {
+      return new Response("AI database is not configured", { status: 503 });
     }
 
-    if (!env.AI_DB) {
-      await sendTelegramMessage(env.BOT_TOKEN, chatId, "پایگاه حافظهٔ هوش مصنوعی در دسترس نیست؛ پیام ذخیره یا ارسال نشد.");
-      return new Response("AI database is not configured", { status: 503 });
+    // Once an AI error occurs, stop processing further chat messages silently.
+    // /start above is the explicit recovery command.
+    if (await isAiPaused(env.AI_DB, ADMIN_TELEGRAM_ID)) {
+      return new Response("AI is paused after a previous error");
+    }
+
+    if (!env.GROQ_API_KEY) {
+      await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, "GROQ_API_KEY is not configured");
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, "ارتباط هوش مصنوعی متوقف شد؛ تنظیمات کلید API مشکل دارد. برای تلاش دوباره /start بزن.");
+      return new Response("Groq API key is not configured", { status: 503 });
     }
 
     if (text.length > 6000) {
@@ -423,11 +476,13 @@ export async function onRequestPost({
           const parsed = JSON.parse(errorBody) as { error?: { message?: string; code?: string } };
           providerMessage = parsed.error?.message || parsed.error?.code || errorBody;
         } catch { /* Keep the raw, bounded response text for diagnostics. */ }
+        await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, "Groq " + aiResponse.status + ": " + providerMessage);
         await sendTelegramMessage(
           env.BOT_TOKEN,
           chatId,
-          "ارتباط با هوش مصنوعی خطا داد\nکد خطا: " + aiResponse.status +
-          "\nجزئیات: " + providerMessage.slice(0, 700)
+          "هوش مصنوعی به خطا خورد و فعلاً متوقف شد\nکد خطا: " + aiResponse.status +
+          "\nجزئیات: " + providerMessage.slice(0, 500) +
+          "\nبرای فعال‌سازی دوباره /start بزن"
         );
         return new Response("Groq request failed: " + aiResponse.status, { status: 502 });
       }
@@ -458,49 +513,15 @@ export async function onRequestPost({
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       console.error("AI conversation integration error", detail);
+      await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, detail);
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
-        "در اتصال به هوش مصنوعی یا ذخیرهٔ تاریخچه مشکلی پیش اومد\nجزئیات: " + detail.slice(0, 700)
+        "به‌خاطر خطای داخلی، پردازش هوش مصنوعی متوقف شد\nجزئیات: " + detail.slice(0, 500) +
+        "\nبرای فعال‌سازی دوباره /start بزن"
       );
       return new Response("Groq conversation integration error", { status: 502 });
     }
-  }
-
-  if (!chatId || !text.startsWith("/start")) {
-    return new Response("ok");
-  }
-
-  const telegramResponse = await fetch(
-    "https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage",
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: "به بازی Qubo خوش اومدی! برای شروع روی دکمه زیر بزن 👇",
-        reply_markup: {
-          inline_keyboard: [
-            [
-              {
-                text: "🎮 شروع بازی Qubo",
-                web_app: { url: gameUrl },
-              },
-            ],
-            [
-              {
-                text: "▶️ play Qubo",
-                web_app: { url: gameUrl },
-              },
-            ],
-          ],
-        },
-      }),
-    },
-  );
-
-  if (!telegramResponse.ok) {
-    return new Response("Telegram API request failed", { status: 502 });
   }
 
   return new Response("ok");
