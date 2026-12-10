@@ -323,7 +323,7 @@ export async function onRequestPost({
     chatId !== undefined &&
     String(chatId) === ADMIN_TELEGRAM_ID;
 
-  if (isAdminPrivateChat && /^\/newchat(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+  if (isAdminPrivateChat && /^\/newchat(?:@\w+)?(?:\s|$)/i.test(text)) {
     if (!env.AI_DB) {
       await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال حافظهٔ هوش مصنوعی هنوز تنظیم نشده است.");
       return new Response("AI database is not configured", { status: 503 });
@@ -333,7 +333,7 @@ export async function onRequestPost({
     return new Response("ok");
   }
 
-  if (isAdminPrivateChat && /^\/history(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+  if (isAdminPrivateChat && /^\/history(?:@\w+)?(?:\s|$)/i.test(text)) {
     if (!env.AI_DB) {
       await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال حافظهٔ هوش مصنوعی هنوز تنظیم نشده است.");
       return new Response("AI database is not configured", { status: 503 });
