@@ -73,6 +73,52 @@ function splitTelegramText(lines: string[], maxLength = 3500): string[] {
 
 
 type AiMessageRow = { role: "user" | "assistant"; content: string };
+
+function compressAiHistory(history: AiMessageRow[]): string {
+  const olderMessages = history.slice(0, Math.max(0, history.length - 4));
+  const durablePattern = /(ترجیح|دوست دارم|علاقه|از این به بعد|یادت|یادآوری|اسمم|نامم|شغلم|پروژه|هدف|تصمیم|قرار شد|نمی‌خوام|قانون|دستور|مهم)/u;
+  const candidates: Array<{ role: "user" | "assistant"; text: string; score: number; index: number }> = [];
+  const seen = new Set<string>();
+
+  olderMessages.forEach((message, index) => {
+    const sentences = message.content
+      .split(/[.!؟?\n]+/u)
+      .map(sentence => sentence.replace(/\s+/gu, " ").trim())
+      .filter(sentence => sentence.length >= 24 && sentence.length <= 320);
+
+    for (const sentence of sentences) {
+      const normalized = sentence.toLocaleLowerCase("fa");
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+
+      let score = message.role === "user" ? 2 : 0;
+      if (durablePattern.test(sentence)) score += 5;
+      if (sentence.length >= 40 && sentence.length <= 220) score += 1;
+      if (/\d/u.test(sentence)) score += 1;
+      candidates.push({ role: message.role, text: sentence, score, index });
+    }
+  });
+
+  const selected = candidates
+    .sort((a, b) => b.score - a.score || b.index - a.index)
+    .slice(0, 6)
+    .sort((a, b) => a.index - b.index);
+
+  let summary = selected
+    .map(item => (item.role === "user" ? "کاربر" : "پاسخ قبلی") + ": " + item.text)
+    .join("\n")
+    .slice(0, 1600);
+
+  if (!summary && olderMessages.length) {
+    summary = olderMessages
+      .slice(-2)
+      .map(item => (item.role === "user" ? "کاربر" : "پاسخ قبلی") + ": " + item.content.slice(0, 220))
+      .join("\n")
+      .slice(0, 500);
+  }
+
+  return summary;
+}
 type AiConversationRow = { id: string; title: string; updated_at: string; message_count: number };
 
 async function createAiConversation(db: D1Like, telegramUserId: string): Promise<string> {
@@ -449,10 +495,12 @@ export async function onRequestPost({
       ).bind(conversationId).all<AiMessageRow>();
       const history = (historyResult.results ?? []).reverse();
 
-      // Send only the recent transcript to the private Workers AI service.
-      // The service owns Qubo's fixed system instructions and prepends them server-side.
+      // Compress older history deterministically, while keeping the latest four messages intact.
+      // Full original messages remain stored in D1; only this reduced context goes to the model.
+      const historyContext = compressAiHistory(history);
+      const recentHistory = history.slice(-4);
       const messages = [
-        ...history.map(item => ({
+        ...recentHistory.map(item => ({
           role: item.role,
           content: item.content.slice(0, 2500),
         })),
@@ -462,7 +510,7 @@ export async function onRequestPost({
       const aiResponse = await aiService.fetch(new Request("https://qubo-ai-engine.internal/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages }),
+        body: JSON.stringify({ context: historyContext, messages }),
       }));
 
       if (!aiResponse.ok) {
