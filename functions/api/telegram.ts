@@ -324,7 +324,7 @@ export async function onRequestPost({
   const text = message?.text?.trim() ?? "";
 
   // Handle /start before AI pause checks so the bot can always be restarted.
-  if (chatId !== undefined && /^\/start(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+  if (chatId !== undefined && /^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
     if (isAdminPrivateChat && env.AI_DB) {
       await resumeAi(env.AI_DB, ADMIN_TELEGRAM_ID);
     }
