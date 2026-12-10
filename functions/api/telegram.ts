@@ -323,6 +323,14 @@ export async function onRequestPost({
   const senderId = message?.from?.id;
   const text = message?.text?.trim() ?? "";
 
+  // Identify the admin's private chat before handling /start.
+  const isAdminPrivateChat =
+    message?.chat?.type === "private" &&
+    senderId !== undefined &&
+    String(senderId) === ADMIN_TELEGRAM_ID &&
+    chatId !== undefined &&
+    String(chatId) === ADMIN_TELEGRAM_ID;
+
   // Handle /start before AI pause checks so the bot can always be restarted.
   if (chatId !== undefined && /^\/start(?:@\w+)?(?:\s|$)/i.test(text)) {
     if (isAdminPrivateChat && env.AI_DB) {
@@ -378,13 +386,6 @@ export async function onRequestPost({
   }
 
   // Admin-only conversation controls and AI chat. Only this private admin chat is persisted.
-  const isAdminPrivateChat =
-    message?.chat?.type === "private" &&
-    senderId !== undefined &&
-    String(senderId) === ADMIN_TELEGRAM_ID &&
-    chatId !== undefined &&
-    String(chatId) === ADMIN_TELEGRAM_ID;
-
   if (isAdminPrivateChat && /^\/newchat(?:@\w+)?(?:\s|$)/i.test(text)) {
     if (!env.AI_DB) {
       await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال حافظهٔ هوش مصنوعی هنوز تنظیم نشده است.");
