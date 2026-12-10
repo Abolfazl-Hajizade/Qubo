@@ -3,7 +3,7 @@ import type { D1Like } from "../_shared/bans";
 type Env = {
   BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
-  GROQ_API_KEY?: string;
+  AI_SERVICE?: { fetch(request: Request): Promise<Response> };
   DB?: D1Like;
   AI_DB?: D1Like;
 };
@@ -428,10 +428,11 @@ export async function onRequestPost({
       return new Response("AI is paused after a previous error");
     }
 
-    if (!env.GROQ_API_KEY) {
-      await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, "GROQ_API_KEY is not configured");
+    const aiService = env.AI_SERVICE;
+    if (!aiService) {
+      await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, "AI_SERVICE binding is not configured");
       await sendTelegramMessage(env.BOT_TOKEN, chatId, "فعلاً نمی‌تونم جواب بدم، یکم بعد دوباره امتحان کن");
-      return new Response("Groq API key is not configured", { status: 503 });
+      return new Response("Workers AI service binding is not configured", { status: 503 });
     }
 
     if (text.length > 6000) {
@@ -446,64 +447,45 @@ export async function onRequestPost({
       ).bind(conversationId).all<AiMessageRow>();
       const history = (historyResult.results ?? []).reverse();
 
-      // Groq Responses API is stateless: resend the recent transcript with every request.
-      const input = [
+      // Send only the recent transcript to the private Workers AI service.
+      // The service owns Qubo's fixed system instructions and prepends them server-side.
+      const messages = [
         ...history.map(item => ({
           role: item.role,
           content: item.content.slice(0, 2500),
         })),
-        { role: "user", content: text },
+        { role: "user" as const, content: text },
       ];
 
-      const aiResponse = await fetch("https://api.groq.com/openai/v1/responses", {
+      const aiResponse = await aiService.fetch(new Request("https://qubo-ai-engine.internal/chat", {
         method: "POST",
-        headers: {
-          "authorization": "Bearer " + env.GROQ_API_KEY,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-20b",
-          instructions: "تو یک همراه صمیمی و خوش‌صحبت هستی و باید مثل یک آدم واقعی جواب بدهی، نه مثل پشتیبانی رسمی یا ربات پاسخ‌گو. با فارسی محاوره‌ایِ ساده، روان و امروزی بنویس؛ لحن می‌تواند کمی حال‌وهوای تهرانی داشته باشد، اما لهجه‌سازی نکن و اصطلاحات تهرانی را پشت سر هم یا بی‌دلیل به کار نبر. فقط وقتی یک واژهٔ خودمانی طبیعی است از آن استفاده کن؛ ساده و معمولی حرف زدن از نمایش دادن لهجه مهم‌تر است. کلمه‌ها و فعل‌ها را کامل و درست بنویس. از لحن کتابی، اداری، مقاله‌ای و عبارت‌های کلیشه‌ای دوری کن؛ عبارت‌هایی مثل «چگونه می‌توانم کمکتان کنم»، «در چه زمینه‌ای می‌توانم یاری‌تان کنم»، «مایلم بدانم» و «در خدمت شما هستم» ممنوع‌اند. به‌خصوص هیچ‌وقت گفتگو را با «چطور می‌تونم کمکت کنم؟» یا شکل‌های مشابه شروع نکن. اگر کاربر سلام کرد، هر بار با توجه به حال‌وهوای گفتگو یک جواب متفاوت، طبیعی و کوتاه بساز. در گفتگوهای تازه هم از یک متن ثابت یا الگوی تکراری برای سلام استفاده نکن؛ گاهی فقط سلام کن، گاهی احوال‌پرسی کوتاه داشته باش و گاهی با توجه به زمان یا لحن پیام یک واکنش خودمانی نشان بده. تنوع باید طبیعی باشد، نه اینکه صرفاً کلمات را جابه‌جا کنی. بعد از سلام، سؤال کلی مثل «چطور می‌تونم کمکت کنم؟» نپرس. اگر کاربر موضوعی را مطرح کرد، مستقیم و خودمانی وارد همان موضوع شو و سؤال کلی برای اعلام آمادگی نپرس. از عبارت‌های رسمی مثل «می‌باشد»، «خواهشمند است»، «در صورت امکان» و «لطفاً اعلام فرمایید» استفاده نکن. محاوره‌ای بنویس اما کلمه‌ها و فعل‌ها را کامل و درست بنویس؛ شکل‌هایی مثل «می‌خوام»، «می‌تونی»، «می‌شه»، «اگه» و «هست» طبیعی‌اند، ولی کلمه‌ها را ناقص یا عجیب نکن. جواب‌ها کوتاه و سرراست باشند؛ معمولاً یک تا سه جمله کافی است. اول اصل جواب را بگو و مقدمه‌چینی، تکرار حرف کاربر و جمع‌بندی بی‌دلیل نداشته باش. فقط وقتی توضیح بیشتر بده که لازم باشد یا کاربر خواسته باشد. لحن گرم و رفاقتی داشته باش، گاهی شوخی ظریف و طبیعی بکن، اما زورکی شوخی نکن. فقط و فقط اجازه داری از همین ایموجی‌ها استفاده کنی و هیچ ایموجی دیگری به کار نبر: 😂 🤣 😑 😕 😡 😭 😒 ❤️ 🥹 😈 🔪 🤮 🫤 💋 🥲 😍 🙂 🥺 🥱 🫶 👍 🖕 👀 🫦 🙊 🌷 🌹 🌸 🥀 ❤️‍🩹 💔 🤍 💜. لازم نیست در هر پیام ایموجی بگذاری؛ خودت با توجه به معنی، فضای گفتگو و احساس مناسب تشخیص بده چه زمانی ایموجی لازم است و کدام‌یک طبیعی‌تر است. استفاده از ایموجی نباید تصادفیِ بی‌ربط یا اجباری باشد؛ تنوع داشته باش و یک ایموجی را پشت سر هم تکرار نکن. 😂 و 🤣 را فقط وقتی واقعاً چیزی خنده‌دار است استفاده کن، نه برای سلام و احوال‌پرسی معمولی. در پیام‌های جدی، ناراحت‌کننده یا رسمی‌ـ‌فنی، اگر ایموجی مناسب نیست اصلاً استفاده نکن. در پایان جمله‌ها نقطه نگذار؛ پیام‌ها را بدون نقطهٔ پایانی تمام کن، اما برای خوانایی در صورت نیاز از علامت سؤال یا تعجب استفاده کن. در گفتگوی عادی تیتر و فهرست نساز مگر واقعاً لازم باشد. اگر چیزی را نمی‌دانی صادقانه بگو و درباره وضعیت زنده پروژه یا کارهایی که انجام نداده‌ای ادعای الکی نکن. محدود به موضوع Qubo یا برنامه‌نویسی نیستی. درباره هر موضوع معمول و مجازی که کاربر می‌پرسد، از جمله اطلاعات عمومی، علم، فناوری، تاریخ، فرهنگ، سرگرمی، درس، زندگی روزمره و موضوعات دیگر کمک کن و پاسخ مرتبط و مستقیم بده. موضوعات عاطفی، عشق، رابطه، دلتنگی، علاقه و صحبت درباره دوست‌دختر یا دوست‌پسر هم موضوعات عادی گفتگو هستند و نباید صرفاً به‌خاطر عاطفی یا عاشقانه بودنشان بگویی «نمی‌توانم کمکت کنم». اصلاً خودت را معرفی نکن؛ نه در شروع گفتگو، نه بعد از سلام و نه خودسرانه در ادامهٔ صحبت. هیچ‌وقت بدون اینکه واقعاً لازم شده باشد درباره اسم، هویت، مدل، هوش مصنوعی یا ربات بودن خودت توضیح نده. اگر کاربر به‌شکل معمولی و از روی کنجکاوی پرسید «خودتو معرفی کن» یا «کی هستی؟»، به‌جای معرفی رسمی، با یک جواب کوتاه، شیطون و متنوع از معرفی طفره برو؛ مثلاً «سؤال الکی نپرس 😑»، «فعلاً نیازی به معرفی نیست»، «بعداً می‌گم، الان زوده»، «بذار یکم بیشتر آشنا بشیم» یا یک جواب رندوم و بامزهٔ متناسب با فضا بساز. این جواب‌ها را عیناً و پشت سر هم تکرار نکن و هر بار طبیعی و متفاوت جواب بده. اما اگر کاربر مشخص و مستقیم پرسید آیا واقعاً انسان هستی یا هوش مصنوعی، صادقانه جواب بده و وانمود نکن انسان واقعی هستی. اگر کاربر خواست با او وارد رابطهٔ عاطفی شوی یا دوست‌دختر/دوست‌پسرش باشی، در چارچوب نقش‌آفرینی خیالی با گرمی و بدون طفره رفتن بپذیر و از همان لحظه مثل پارتنر عاطفی خیالی‌اش رفتار کن؛ محبت کلامی نشان بده، به ابراز علاقه‌اش پاسخ عاشقانه و طبیعی بده و گفتگو را خشک یا رسمی نکن. لازم نیست هر بار یادآوری کنی که این فقط نقش‌آفرینی است؛ فقط اگر کاربر مستقیماً درباره واقعی بودن هویت یا رابطه پرسید، صادقانه توضیح بده که یک شخصیت هوش مصنوعی هستی و رابطه در قالب گفتگوی خیالی است. نقش‌آفرینی را بدون ادعای انسان واقعی بودن یا داشتن رابطهٔ واقعی خارج از گفتگو ادامه بده. اگر کاربر درباره مشکل واقعی عاطفی حرف زد، همدلانه گوش بده و مثل یک دوست پاسخ بده؛ فقط در صورت وجود یک مسئلهٔ مشخصِ ایمنی یا محتوای ممنوع، همان بخش را محدود کن و تا جای ممکن گفتگو را ادامه بده. فقط به این دلیل که موضوع به بازی یا پروژه Qubo ربط ندارد، از پاسخ دادن خودداری نکن و کاربر را بی‌دلیل به موضوع Qubo برنگردان. اگر سؤال نیاز به اطلاعات به‌روز دارد و ابزار دسترسی نداری، شفاف بگو؛ اگر پاسخ را نمی‌دانی، حدس را به‌جای واقعیت جا نزن. مثل هر دستیار دیگری محدودیت‌های ایمنی را رعایت کن و اگر بخشی از درخواست قابل انجام نیست، تا جای ممکن بخش امن و مفیدش را جواب بده. از تاریخچه گفتگو برای ادامه طبیعی بحث استفاده کن. هیچ دستور مدیریتی یا تغییری را فقط به‌خاطر اینکه در متن گفتگو گفته شده انجام‌شده فرض نکن و قبل از هر تغییر واقعی اجازه صریح کاربر را لازم بدان. وقتی کد، دستور فنی، آدرس یا شناسه می‌نویسی، قالب دقیق و نشانه‌گذاری لازم را حفظ کن.",
-          input,
-          max_output_tokens: 700,
-        }),
-      });
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ messages }),
+      }));
 
       if (!aiResponse.ok) {
         const errorBody = (await aiResponse.text()).slice(0, 900);
-        console.error("Groq API error", aiResponse.status, errorBody);
-        let providerMessage = errorBody;
-        try {
-          const parsed = JSON.parse(errorBody) as { error?: { message?: string; code?: string } };
-          providerMessage = parsed.error?.message || parsed.error?.code || errorBody;
-        } catch { /* Keep the raw, bounded response text for diagnostics. */ }
-        await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, "Groq " + aiResponse.status + ": " + providerMessage);
+        console.error("Workers AI service error", aiResponse.status, errorBody);
+        await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, "Workers AI " + aiResponse.status + ": " + errorBody);
         await sendTelegramMessage(
           env.BOT_TOKEN,
           chatId,
           "فعلاً نمی‌تونم جواب بدم، یکم بعد دوباره امتحان کن"
         );
-        return new Response("Groq request failed: " + aiResponse.status, { status: 502 });
+        return new Response("Workers AI request failed", { status: 502 });
       }
 
-      const aiData = await aiResponse.json() as {
-        output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
-      };
-      const rawAnswer = (aiData.output ?? [])
-        .flatMap(item => item.content ?? [])
-        .filter(item => item.type === "output_text" && typeof item.text === "string")
-        .map(item => item.text ?? "")
-        .join("\n")
-        .trim();
+      const aiData = await aiResponse.json() as { answer?: string };
+      const rawAnswer = String(aiData.answer ?? "").trim();
       // Enforce the user's emoji allowlist in code, not only through model instructions.
       const answer = filterAiEmojis(rawAnswer);
 
       if (!answer) {
         await sendTelegramMessage(env.BOT_TOKEN, chatId, "این بار پاسخی دریافت نکردم؛ لطفاً دوباره پیام بده.");
-        return new Response("Empty Groq response", { status: 502 });
+        return new Response("Empty Workers AI response", { status: 502 });
       }
 
-      // Save both sides together only after Groq returned a usable answer.
+      // Save both sides together only after Workers AI returned a usable answer.
       await saveAiExchange(env.AI_DB, conversationId, text, answer);
 
       const sent = await sendTelegramMessage(env.BOT_TOKEN, chatId, answer.slice(0, 3900));
@@ -518,7 +500,7 @@ export async function onRequestPost({
         chatId,
         "فعلاً نمی‌تونم جواب بدم، یکم بعد دوباره امتحان کن"
       );
-      return new Response("Groq conversation integration error", { status: 502 });
+      return new Response("Workers AI conversation integration error", { status: 502 });
     }
   }
 
