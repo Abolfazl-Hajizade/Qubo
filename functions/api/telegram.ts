@@ -51,6 +51,14 @@ const ALLOWED_AI_EMOJIS = new Set([
   "💔", "🤍", "💜",
 ]);
 
+function stripModelControlTokens(value: string): string {
+  // Remove visible model control markers such as <|constrain|>, <|channel|>, and <|...|>.
+  return value
+    .replace(/<\\|[a-zA-Z0-9_:-]{1,80}\\|>/gu, "")
+    .replace(/[ \\t]{2,}/g, " ")
+    .replace(/\\n{3,}/g, "\\n\\n")
+    .trim();
+}
 function filterAiEmojis(value: string): string {
   const segmenter = new Intl.Segmenter("fa", { granularity: "grapheme" });
   return Array.from(segmenter.segment(value), ({ segment }) => {
@@ -526,7 +534,7 @@ export async function onRequestPost({
       }
 
       const aiData = await aiResponse.json() as { answer?: string };
-      const rawAnswer = String(aiData.answer ?? "").trim();
+      const rawAnswer = stripModelControlTokens(String(aiData.answer ?? ""));
       // Enforce the user's emoji allowlist in code, not only through model instructions.
       const answer = filterAiEmojis(rawAnswer);
 
