@@ -430,7 +430,7 @@ export async function onRequestPost({
 
     if (!env.GROQ_API_KEY) {
       await pauseAi(env.AI_DB, ADMIN_TELEGRAM_ID, "GROQ_API_KEY is not configured");
-      await sendTelegramMessage(env.BOT_TOKEN, chatId, "ارتباط هوش مصنوعی متوقف شد؛ تنظیمات کلید API مشکل دارد. برای تلاش دوباره /start بزن.");
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, "فعلاً نمی‌تونم جواب بدم، یکم بعد دوباره امتحان کن");
       return new Response("Groq API key is not configured", { status: 503 });
     }
 
@@ -481,9 +481,7 @@ export async function onRequestPost({
         await sendTelegramMessage(
           env.BOT_TOKEN,
           chatId,
-          "هوش مصنوعی به خطا خورد و فعلاً متوقف شد\nکد خطا: " + aiResponse.status +
-          "\nجزئیات: " + providerMessage.slice(0, 500) +
-          "\nبرای فعال‌سازی دوباره /start بزن"
+          "فعلاً نمی‌تونم جواب بدم، یکم بعد دوباره امتحان کن"
         );
         return new Response("Groq request failed: " + aiResponse.status, { status: 502 });
       }
@@ -518,8 +516,7 @@ export async function onRequestPost({
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
-        "به‌خاطر خطای داخلی، پردازش هوش مصنوعی متوقف شد\nجزئیات: " + detail.slice(0, 500) +
-        "\nبرای فعال‌سازی دوباره /start بزن"
+        "فعلاً نمی‌تونم جواب بدم، یکم بعد دوباره امتحان کن"
       );
       return new Response("Groq conversation integration error", { status: 502 });
     }
