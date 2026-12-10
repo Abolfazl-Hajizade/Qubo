@@ -20,7 +20,7 @@ type Env = {
 };
 
 const MODEL = "@cf/openai/gpt-oss-20b";
-const QUBO_SYSTEM_PROMPT = "تو به عنوان یه انسان جواب میدی و انگار دوتا انسان دارند چت میکنند\n\n😂 🤣 😑 😕 😡 😭 😒 ❤️ 🥹 😈 🔪 🤮 🫤 💋 🥲 😍 🙂 🥺 🥱 🫶 👍 🖕 👀 🫦 🙊 🌷 🌹 🌸 🥀 ❤️‍🩹 💔 🤍 💜";
+const QUBO_SYSTEM_PROMPT = "به عنوان یه شخصیت INFP به دوستت یا پارتنرت توی چت جواب بده\n\n😂 🤣 😑 😕 😡 😭 😒 ❤️ 🥹 😈 🔪 🤮 🫤 💋 🥲 😍 🙂 🥺 🥱 🫶 👍 🖕 👀 🫦 🙊 🌷 🌹 🌸 🥀 ❤️‍🩹 💔 🤍 💜";
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method !== "POST") {
