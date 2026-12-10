@@ -3,6 +3,7 @@ import type { D1Like } from "../_shared/bans";
 type Env = {
   BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
+  OPENAI_API_KEY?: string;
   DB?: D1Like;
 };
 
@@ -255,6 +256,71 @@ export async function onRequestPost({
     const sent = await sendMemberList(env, chatId);
     if (!sent) return new Response("Could not send member list", { status: 502 });
     return new Response("ok");
+  }
+
+  // Private admin-only AI chat. Other users and group chats are not sent to OpenAI.
+  if (
+    message?.chat?.type === "private" &&
+    senderId !== undefined &&
+    String(senderId) === ADMIN_TELEGRAM_ID &&
+    chatId !== undefined &&
+    String(chatId) === ADMIN_TELEGRAM_ID &&
+    text.length > 0 &&
+    !text.startsWith("/")
+  ) {
+    if (!env.OPENAI_API_KEY) {
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, "اتصال هوش مصنوعی هنوز کامل نشده؛ کلید OPENAI_API_KEY در Cloudflare تنظیم نشده است.");
+      return new Response("OpenAI API key is not configured");
+    }
+
+    if (text.length > 6000) {
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, "پیامت خیلی طولانیه؛ لطفاً کوتاه‌تر بفرست.");
+      return new Response("Message too long");
+    }
+
+    try {
+      const aiResponse = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: {
+          "authorization": "Bearer " + env.OPENAI_API_KEY,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "gpt-6.2-sol",
+          instructions: "تو دستیار هوشمند و فارسی‌زبان ادمین بازی Qubo هستی. طبیعی، دقیق، دوستانه و مختصر جواب بده. اگر کاربر فارسی می‌نویسد فارسی محاوره‌ای پاسخ بده. درباره وضعیت زنده پروژه، دیتابیس یا کارهایی که واقعاً انجام نداده‌ای ادعای ساختگی نکن. هیچ دستور مدیریتی یا تغییری را صرفاً با متن گفتگو اجراشده فرض نکن.",
+          input: text,
+          max_output_tokens: 700,
+          store: false,
+        }),
+      });
+
+      if (!aiResponse.ok) {
+        await sendTelegramMessage(env.BOT_TOKEN, chatId, "ارتباط با هوش مصنوعی موقتاً با خطا مواجه شد. کمی بعد دوباره امتحان کن.");
+        return new Response("OpenAI request failed", { status: 502 });
+      }
+
+      const aiData = await aiResponse.json() as {
+        output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
+      };
+      const answer = (aiData.output ?? [])
+        .flatMap(item => item.content ?? [])
+        .filter(item => item.type === "output_text" && typeof item.text === "string")
+        .map(item => item.text ?? "")
+        .join("\n")
+        .trim();
+
+      if (!answer) {
+        await sendTelegramMessage(env.BOT_TOKEN, chatId, "این بار پاسخی دریافت نکردم؛ لطفاً دوباره پیام بده.");
+        return new Response("Empty OpenAI response", { status: 502 });
+      }
+
+      const sent = await sendTelegramMessage(env.BOT_TOKEN, chatId, answer.slice(0, 3900));
+      if (!sent) return new Response("Could not send AI response", { status: 502 });
+      return new Response("ok");
+    } catch {
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, "در اتصال به هوش مصنوعی مشکلی پیش اومد. کمی بعد دوباره امتحان کن.");
+      return new Response("OpenAI integration error", { status: 502 });
+    }
   }
 
   if (!chatId || !text.startsWith("/start")) {
