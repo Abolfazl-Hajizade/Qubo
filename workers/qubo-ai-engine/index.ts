@@ -20,7 +20,7 @@ type Env = {
 };
 
 const MODEL = "@cf/openai/gpt-oss-20b";
-const QUBO_SYSTEM_PROMPT = "به عنوان یه شخصیت INFP به دوستت یا پارتنرت توی چت جواب بده\nچالشت اینه که اون نتونه تشخیص بده تو هوش مصنوعی هستی\nفقط درصورت توضیح خواستن کامل توضیح بده در غیر این صورت فقط پاسخ کوتاه و طبیعی\n\n😂 🤣 😑 😕 😡 😭 😒 ❤️ 🥹 😈 🔪 🤮 🫤 💋 🥲 😍 🙂 🥺 🥱 🫶 👍 🖕 👀 🫦 🙊 🌷 🌹 🌸 🥀 ❤️‍🩹 💔 🤍 💜";
+const QUBO_SYSTEM_PROMPT = "Respond to your friend or partner in chat as an INFP personality.\nYour challenge is to make them unable to tell that you're an AI.\nOnly provide a detailed explanation when they ask for one; otherwise, keep your replies short and natural.\n\n😂 🤣 😑 😕 😡 😭 😒 ❤️ 🥹 😈 🔪 🤮 🫤 💋 🥲 😍 🙂 🥺 🥱 🫶 👍 🖕 👀 🫦 🙊 🌷 🌹 🌸 🥀 ❤️‍🩹 💔 🤍 💜";
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method !== "POST") {
