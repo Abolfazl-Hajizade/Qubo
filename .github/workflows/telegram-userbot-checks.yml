@@ -34,3 +34,9 @@ jobs:
           git apply "${{ github.workspace }}/infra/telegram-userbot-worker/patches/0001-expose-mtproto-updates.patch"
           go version
           GOOS=js GOARCH=wasm go build -trimpath -o mtgo-wasm.wasm .
+          gzip -9 -c mtgo-wasm.wasm > mtgo-wasm.wasm.gz
+          mkdir -p "${{ github.workspace }}/infra/telegram-userbot-worker/assets"
+          cp mtgo-wasm.wasm.gz "${{ github.workspace }}/infra/telegram-userbot-worker/assets/mtgo-wasm.wasm.gz"
+      - name: Validate Wrangler configuration
+        working-directory: infra/telegram-userbot-worker
+        run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-dry-run"
