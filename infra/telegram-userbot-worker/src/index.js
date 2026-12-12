@@ -1,7 +1,5 @@
 import { loadMtgoRuntime } from "./wasm-runtime.js";
 
-export { TelegramSession } from "./telegram-session.js";
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
