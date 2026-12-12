@@ -1,0 +1,7 @@
+name = "qubo-telegram-userbot-experiment"
+main = "src/index.js"
+compatibility_date = "2026-12-12"
+compatibility_flags = ["nodejs_compat"]
+
+# Experimental, separate Worker. No production bindings or secrets are copied here.
+# Configure secrets only after the MTProto update bridge has been implemented and tested.
