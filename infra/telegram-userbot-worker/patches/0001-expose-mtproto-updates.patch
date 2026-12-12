@@ -30,11 +30,11 @@ diff --git a/wasm/bridge.go b/wasm/bridge.go
 @@ -5,6 +5,8 @@
  import (
 +	"bytes"
-	"strconv"
++	"strconv"
  	"context"
  	"encoding/json"
  	"fmt"
-@@ -400,11 +401,49 @@
+@@ -400,9 +415,49 @@
  func jsValueToJSON(v js.Value) []byte {
  	s := js.Global().Get("JSON").Call("stringify", v).String()
 -	return []byte(s)
