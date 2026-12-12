@@ -129,7 +129,6 @@ export class TelegramUserbotDO {
       await this.client.sendMessage({
         peer: { _: "inputPeerUser", user_id: Number(this.target.id), access_hash: Number(this.target.accessHash) },
         message: "پیامت دریافت شد.",
-        random_id: crypto.getRandomValues(new Uint32Array(2)).join(""),
         reply_to: { _: "inputReplyToMessage", reply_to_msg_id: Number(messageId) },
       });
     }
