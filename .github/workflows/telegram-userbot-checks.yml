@@ -33,7 +33,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/mtgo-labs/wasm.git mtgo-wasm
           cd mtgo-wasm
-          git apply "${{ github.workspace }}/infra/telegram-userbot-worker/patches/0001-expose-mtproto-updates.patch"
+          node "${{ github.workspace }}/infra/telegram-userbot-worker/scripts/patch-mtgo-wasm.mjs" wasm/bridge.go
           go version
           GOOS=js GOARCH=wasm go build -trimpath -o mtgo-wasm.wasm .
           gzip -9 -c mtgo-wasm.wasm > mtgo-wasm.wasm.gz
