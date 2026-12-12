@@ -23,3 +23,68 @@ diff --git a/wasm/bridge.go b/wasm/bridge.go
 +	}
 +
  	id := nextClientID.Add(1)
+
+diff --git a/wasm/bridge.go b/wasm/bridge.go
+--- a/wasm/bridge.go
++++ b/wasm/bridge.go
+@@ -5,6 +5,7 @@
+ import (
++	"bytes"
+ 	"context"
+ 	"encoding/json"
+ 	"fmt"
+@@ -400,11 +401,49 @@
+ func jsValueToJSON(v js.Value) []byte {
+ 	s := js.Global().Get("JSON").Call("stringify", v).String()
+-	return []byte(s)
++	var value any
++	decoder := json.NewDecoder(bytes.NewBufferString(s))
++	decoder.UseNumber()
++	if decoder.Decode(&value) != nil {
++		return []byte(s)
++	}
++	return json.Marshal(normalizeLongJSON(value, false))
+ }
+ 
+ func jsonToJSValue(b []byte) js.Value {
+-	return js.Global().Get("JSON").Call("parse", string(b))
++	var value any
++	decoder := json.NewDecoder(bytes.NewReader(b))
++	decoder.UseNumber()
++	if decoder.Decode(&value) == nil {
++		if normalized, err := json.Marshal(normalizeLongJSON(value, true)); err == nil {
++			b = normalized
++		}
++	}
++	return js.Global().Get("JSON").Call("parse", string(b))
++}
++
++// Preserve Telegram int64 values across the JavaScript Number boundary.
++// Access hashes and message random IDs are returned as decimal strings and
++// converted back to JSON integer tokens when JS sends them to MTProto.
++func normalizeLongJSON(value any, toJS bool) any {
++	switch v := value.(type) {
++	case map[string]any:
++		for key, item := range v {
++			if key == "access_hash" || key == "random_id" || key == "reply_to_msg_id" {
++				if toJS {
++					if n, ok := item.(json.Number); ok {
++						v[key] = n.String()
++						continue
++					}
++				} else if s, ok := item.(string); ok {
++					if _, err := strconv.ParseInt(s, 10, 64); err == nil {
++						v[key] = json.Number(s)
++						continue
++					}
++				}
++			}
++			v[key] = normalizeLongJSON(item, toJS)
++		}
++	case []any:
++		for i, item := range v {
++			v[i] = normalizeLongJSON(item, toJS)
++		}
++	}
++	return value
+ }
