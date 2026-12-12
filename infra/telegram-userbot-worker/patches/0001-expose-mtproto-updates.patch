@@ -1,0 +1,28 @@
+diff --git a/wasm/bridge.go b/wasm/bridge.go
+index 0000000..1111111 100644
+--- a/wasm/bridge.go
++++ b/wasm/bridge.go
+@@ -116,6 +116,25 @@ func jsCreateClient(this js.Value, args []js.Value) any {
+ 	if err != nil {
+ 		return jsError(fmt.Errorf("createClient: %w", err))
+ 	}
+ 
++	// Expose MTProto push updates to JavaScript. The hook runs on the
++	// receive path, so keep it small: marshal the batch and invoke the
++	// caller's callback; application work must be queued asynchronously.
++	if onUpdate := opts.Get("onUpdate"); onUpdate.Type() == js.TypeFunction {
++		client.OnUpdateReceived(func(_ *telegram.Client, updates tg.UpdatesClass) {
++			data, marshalErr := json.Marshal(updates)
++			if marshalErr != nil {
++				return
++			}
++			func() {
++				defer func() { _ = recover() }()
++				onUpdate.Invoke(jsonToJSValue(data))
++			}()
++		})
++	}
++
+ 	id := nextClientID.Add(1)
+ 
+ 	// Build the JS client object with method closures over the Go *Client.
