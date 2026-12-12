@@ -1,14 +1,38 @@
 diff --git a/wasm/bridge.go b/wasm/bridge.go
 --- a/wasm/bridge.go
 +++ b/wasm/bridge.go
-@@ -5,12 +5,62 @@
+@@ -5,6 +5,8 @@
  import (
 +	"bytes"
 +	"strconv"
  	"context"
  	"encoding/json"
  	"fmt"
-@@ -400,8 +415,56 @@
+ 	"sync/atomic"
+ 	"syscall/js"
+@@ -84,6 +86,21 @@
+ 	client, err := telegram.NewClient(cfg.APIID, cfg.APIHash, &cfg)
+ 	if err != nil {
+ 		return jsError(fmt.Errorf("createClient: %w", err))
+ 	}
+ 
++	// Expose MTProto push updates to JavaScript. Keep this hook small:
++	// application work must be queued asynchronously by the callback.
++	if onUpdate := opts.Get("onUpdate"); onUpdate.Type() == js.TypeFunction {
++		client.OnUpdateReceived(func(_ *telegram.Client, updates tg.UpdatesClass) {
++			data, marshalErr := json.Marshal(updates)
++			if marshalErr != nil {
++				return
++			}
++			func() {
++				defer func() { _ = recover() }()
++				onUpdate.Invoke(jsonToJSValue(data))
++			}()
++		})
++	}
++
+ 	id := nextClientID.Add(1)
+@@ -374,8 +391,56 @@
  func jsValueToJSON(v js.Value) []byte {
  	s := js.Global().Get("JSON").Call("stringify", v).String()
 -	return []byte(s)
@@ -66,26 +90,4 @@ diff --git a/wasm/bridge.go b/wasm/bridge.go
 +		}
 +	}
 +	return value
- }
-@@ -116,6 +118,21 @@
- 	client, err := telegram.NewClient(cfg.APIID, cfg.APIHash, &cfg)
- 	if err != nil {
- 		return jsError(fmt.Errorf("createClient: %w", err))
- 	}
- 
-+	// Expose MTProto push updates to JavaScript. Keep this hook small:
-+	// application work must be queued asynchronously by the callback.
-+	if onUpdate := opts.Get("onUpdate"); onUpdate.Type() == js.TypeFunction {
-+		client.OnUpdateReceived(func(_ *telegram.Client, updates tg.UpdatesClass) {
-+			data, marshalErr := json.Marshal(updates)
-+			if marshalErr != nil {
-+				return
-+			}
-+			func() {
-+				defer func() { _ = recover() }()
-+				onUpdate.Invoke(jsonToJSValue(data))
-+			}()
-+		})
-+	}
-+
- 	id := nextClientID.Add(1)
++}
