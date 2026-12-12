@@ -135,7 +135,6 @@ export class TelegramUserbotDO {
       });
     }
   }
-}
 
   async alarm() {
     try {
@@ -150,3 +149,4 @@ export class TelegramUserbotDO {
       await this.ctx.storage.setAlarm(Date.now() + 60 * 1000);
     }
   }
+}
