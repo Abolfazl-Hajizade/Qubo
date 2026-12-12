@@ -34,7 +34,7 @@ diff --git a/wasm/bridge.go b/wasm/bridge.go
  	"context"
  	"encoding/json"
  	"fmt"
-@@ -400,8 +415,52 @@
+@@ -400,8 +415,56 @@
  func jsValueToJSON(v js.Value) []byte {
  	s := js.Global().Get("JSON").Call("stringify", v).String()
 -	return []byte(s)
@@ -44,7 +44,11 @@ diff --git a/wasm/bridge.go b/wasm/bridge.go
 +	if decoder.Decode(&value) != nil {
 +		return []byte(s)
 +	}
-+	return json.Marshal(normalizeLongJSON(value, false))
++	normalized, err := json.Marshal(normalizeLongJSON(value, false))
++	if err != nil {
++		return []byte(s)
++	}
++	return normalized
  }
  
  func jsonToJSValue(b []byte) js.Value {
