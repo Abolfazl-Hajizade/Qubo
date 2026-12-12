@@ -11,8 +11,15 @@ export function createIncomingMessageHandler({ targetUserId, storage, reply }) {
   if (typeof reply !== "function") throw new TypeError("reply must be a function.");
 
   return async function handle(update) {
-    const message = update?.message ?? update;
-    const senderId = message?.senderId ?? message?.fromId?.userId ?? message?.from?.id;
+    // Telegram updates may contain a nested message object; plain messages
+    // also have a string-valued .message field, so do not unwrap that string.
+    const message = update?.message && typeof update.message === "object"
+      ? update.message
+      : update;
+    const rawSender = message?.senderId ?? message?.fromId?.userId ?? message?.from?.id;
+    const senderId = rawSender && typeof rawSender === "object"
+      ? rawSender.userId ?? rawSender.id
+      : rawSender;
     const chatId = message?.chatId ?? message?.peerId?.channelId ??
       message?.peerId?.chatId ?? message?.peerId?.userId;
     const messageId = message?.id ?? message?.messageId;
@@ -25,12 +32,12 @@ export function createIncomingMessageHandler({ targetUserId, storage, reply }) {
     const key = `telegram:handled:${String(chatId)}:${String(messageId)}`;
     if (await storage.get(key)) return { ignored: "duplicate" };
 
-    // Mark before replying: at-most-once semantics avoid duplicate responses
-    // if Telegram redelivers an update after a transient failure.
-    await storage.put(key, { handledAt: Date.now() });
     const text = typeof message.message === "string" ? message.message : message.text;
     if (typeof text !== "string" || !text.trim()) return { ignored: "empty" };
 
+    // Mark before replying: at-most-once semantics avoid duplicate responses
+    // if Telegram redelivers an update after a transient failure.
+    await storage.put(key, { handledAt: Date.now() });
     await reply({ chatId: String(chatId), messageId, text });
     return { replied: true };
   };
