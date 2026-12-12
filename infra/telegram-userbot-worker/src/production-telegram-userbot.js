@@ -174,3 +174,5 @@ export class TelegramUserbotDO extends DurableObject {
     }
   }
 }
+
+export { loadMtgoRuntime };
