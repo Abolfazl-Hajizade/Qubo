@@ -1,0 +1,28 @@
+name: Telegram userbot workspace checks
+
+on:
+  push:
+    branches:
+      - feature/telegram-userbot-worker
+    paths:
+      - "infra/telegram-userbot-worker/**"
+      - ".github/workflows/telegram-userbot-checks.yml"
+  pull_request:
+    paths:
+      - "infra/telegram-userbot-worker/**"
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/telegram-userbot-worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: npm run check
+      - name: Unit tests
+        run: npm test
