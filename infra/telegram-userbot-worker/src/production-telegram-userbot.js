@@ -1,19 +1,16 @@
 import { DurableObject } from "cloudflare:workers";
 import "./wasm_exec.js";
+import wasmModule from "./mtgo-wasm.wasm";
 
 const TARGET_USERNAME = "zero_d4y";
-const WASM_URL = "https://raw.githubusercontent.com/Abolfazl-Hajizade/Qubo/feature/telegram-userbot-worker/infra/telegram-userbot-worker/assets/mtgo-wasm.wasm.gz";
 let runtimePromise;
 
 async function loadMtgoRuntime() {
   if (!runtimePromise) {
     runtimePromise = (async () => {
-      const response = await fetch(WASM_URL, { cf: { cacheTtl: 86400, cacheEverything: true } });
-      if (!response.ok) throw new Error("MTProto WASM download failed: HTTP " + response.status);
-      const bytes = await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
       const go = new globalThis.Go();
-      const result = await WebAssembly.instantiate(bytes, go.importObject);
-      void go.run(result.instance).catch((error) => {
+      const instance = new WebAssembly.Instance(wasmModule, go.importObject);
+      void go.run(instance).catch((error) => {
         runtimePromise = null;
         console.error("MTProto WASM stopped:", error?.message || error);
       });
