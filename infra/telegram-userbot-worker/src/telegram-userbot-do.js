@@ -109,6 +109,8 @@ export class TelegramUserbotDO {
       connected: true, phase: "connected",
       accountId: asString(me.id), targetResolved: true, targetUserId: this.target.id,
     };
+    // Recycle before Cloudflare's outbound-WebSocket lifetime ceiling.
+    await this.ctx.storage.setAlarm(Date.now() + 12 * 60 * 1000);
   }
 
   async handleUpdate(update) {
@@ -134,3 +136,17 @@ export class TelegramUserbotDO {
     }
   }
 }
+
+  async alarm() {
+    try {
+      if (this.client) await this.client.disconnect();
+      this.client = null;
+      this.started = false;
+      this.status = { connected: false, phase: "reconnecting" };
+      await this.start();
+    } catch (error) {
+      this.status = { connected: false, phase: "error", error: String(error?.message || error) };
+      console.error("MTProto reconnect failed:", error?.message || error);
+      await this.ctx.storage.setAlarm(Date.now() + 60 * 1000);
+    }
+  }
