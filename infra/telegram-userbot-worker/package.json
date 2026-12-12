@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "check": "node --check src/index.js && node --check src/handler.js && node --check src/wasm-runtime.js && node --check src/telegram-userbot-do.js",
+    "check": "node --check src/index.js && node --check src/handler.js && node --check src/wasm-runtime.js && node --check src/telegram-userbot-do.js && node --check scripts/patch-mtgo-wasm.mjs",
     "test": "node --test",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
