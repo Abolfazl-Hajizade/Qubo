@@ -1,5 +1,8 @@
 name: Telegram userbot workspace checks
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
@@ -45,7 +48,7 @@ jobs:
           git add infra/telegram-userbot-worker/assets/mtgo-wasm.wasm.gz
           if ! git diff --cached --quiet; then
             git commit -m "Build patched MTProto WASM runtime asset"
-            git push
+            git push origin HEAD:${GITHUB_REF_NAME}
           fi
       - name: Validate Wrangler configuration
         working-directory: infra/telegram-userbot-worker
