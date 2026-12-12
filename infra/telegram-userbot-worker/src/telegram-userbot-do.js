@@ -127,7 +127,7 @@ export class TelegramUserbotDO {
       if (await this.ctx.storage.get(key)) continue;
       await this.ctx.storage.put(key, Date.now());
       await this.client.sendMessage({
-        peer: { _: "inputPeerUser", user_id: Number(this.target.id), access_hash: Number(this.target.accessHash) },
+        peer: { _: "inputPeerUser", user_id: Number(this.target.id), access_hash: this.target.accessHash },
         message: "پیامت دریافت شد.",
         reply_to: { _: "inputReplyToMessage", reply_to_msg_id: Number(messageId) },
       });
