@@ -247,7 +247,7 @@ export function drawWorldTheme(ctx: Ctx,w:number,h:number,time:number,id:number)
       ctx.fillStyle='#010207';ctx.beginPath();ctx.arc(0,0,39,0,TAU);ctx.fill();ctx.restore();break;
     }
     case 16: { // The Matrix: cascading green code columns and a digital grid
-      ctx.fillStyle='#010906';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#405247';ctx.fillRect(0,0,w,h);
       ctx.font='16px monospace';ctx.textAlign='center';
       for(let i=0;i<19;i++){const x=i*20+5,offset=(time*48+i*37)%470;ctx.fillStyle=i%3?'rgba(42,220,116,.65)':'rgba(190,255,210,.85)';for(let j=0;j<7;j++)ctx.fillText(['0','1','ア','7'][((i+j)%4)],x,(offset+j*27)%470);}
       ctx.strokeStyle='rgba(47,220,125,.22)';ctx.lineWidth=1;for(let y=285;y<430;y+=22){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}break;
