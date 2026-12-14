@@ -257,40 +257,65 @@ export async function onRequestPost({
     return new Response("ok");
   }
 
-  if (!chatId || !text.startsWith("/start")) {
+  if (!chatId) {
     return new Response("ok");
   }
 
-  const telegramResponse = await fetch(
-    "https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage",
+  if (text.startsWith("/start")) {
+    const telegramResponse = await fetch(
+      "https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: "به بازی Qubo خوش اومدی! برای شروع روی دکمه زیر بزن 👇",
+          reply_markup: {
+            inline_keyboard: [
+              [
+                {
+                  text: "🎮 شروع بازی Qubo",
+                  web_app: { url: gameUrl },
+                },
+              ],
+              [
+                {
+                  text: "▶️ play Qubo",
+                  web_app: { url: gameUrl },
+                },
+              ],
+            ],
+          },
+        }),
+      },
+    );
+
+    if (!telegramResponse.ok) {
+      return new Response("Telegram API request failed", { status: 502 });
+    }
+    return new Response("ok");
+  }
+
+  // Keep the existing Pages webhook as the single Telegram webhook.
+  // Only ordinary text messages are forwarded to the AI Worker.
+  if (!text || text.startsWith("/")) {
+    return new Response("ok");
+  }
+
+  const workerResponse = await fetch(
+    "https://zerochat-worker.zeroday1010.workers.dev/internal/telegram/message",
     {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: "به بازی Qubo خوش اومدی! برای شروع روی دکمه زیر بزن 👇",
-        reply_markup: {
-          inline_keyboard: [
-            [
-              {
-                text: "🎮 شروع بازی Qubo",
-                web_app: { url: gameUrl },
-              },
-            ],
-            [
-              {
-                text: "▶️ play Qubo",
-                web_app: { url: gameUrl },
-              },
-            ],
-          ],
-        },
-      }),
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + env.BOT_TOKEN,
+      },
+      body: JSON.stringify(update),
     },
   );
 
-  if (!telegramResponse.ok) {
-    return new Response("Telegram API request failed", { status: 502 });
+  if (!workerResponse.ok) {
+    return new Response("AI Worker forwarding failed", { status: 502 });
   }
 
   return new Response("ok");
