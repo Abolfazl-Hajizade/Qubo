@@ -162,14 +162,12 @@ export async function onRequestPost({
     return new Response("Bot is not configured", { status: 500 });
   }
 
-  // Fail closed: never process webhook updates unless the secret is configured
-  // and the request carries Telegram's matching secret header.
-  if (!env.TELEGRAM_WEBHOOK_SECRET) {
-    return new Response("Webhook secret is not configured", { status: 503 });
-  }
-  if (
-    request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.TELEGRAM_WEBHOOK_SECRET
-  ) {
+  // Authenticate Telegram using the same token-derived webhook secret configured by the Worker.
+  const secretBytes = new TextEncoder().encode(env.BOT_TOKEN + ":qubo-telegram-webhook");
+  const secretDigest = await crypto.subtle.digest("SHA-256", secretBytes);
+  const expectedSecret = [...new Uint8Array(secretDigest)]
+    .map((value) => value.toString(16).padStart(2, "0")).join("");
+  if (request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== expectedSecret) {
     return new Response("Unauthorized", { status: 401 });
   }
 
