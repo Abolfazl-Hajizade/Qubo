@@ -348,26 +348,18 @@ export async function onRequestPost({
     chatId !== undefined &&
     String(chatId) === ADMIN_TELEGRAM_ID
   ) {
-    const [groq, workersAi] = await Promise.all([
-      env.GROQ_API_KEY
-        ? checkGroqApi(env.GROQ_API_KEY)
-        : Promise.resolve({ active: false, reply: "", detail: "کلید Groq در Pages تنظیم نشده" }),
-      env.CLOUDFLARE_API_TOKEN
-        ? checkWorkersAiApi(env.CLOUDFLARE_API_TOKEN)
-        : Promise.resolve({ active: false, reply: "", detail: "توکن Cloudflare در Pages تنظیم نشده" }),
-    ]);
-    const report = [
-      "گزارش تست زنده سرویس‌ها با پیام «سلام»:",
-      "",
-      "Groq: " + (groq.active ? "فعال ✅" : "غیرفعال ❌"),
-      "پاسخ: " + (groq.reply || groq.detail || "پاسخی دریافت نشد"),
-      "",
-      "Workers AI: " + (workersAi.active ? "فعال ✅" : "غیرفعال ❌"),
-      "پاسخ: " + (workersAi.reply || workersAi.detail || "پاسخی دریافت نشد"),
-    ].join("\n");
-    if (!(await sendTelegramMessage(env.BOT_TOKEN, chatId, report))) {
-      return new Response("Could not send service status", { status: 502 });
-    }
+    const workerResponse = await fetch(
+      "https://zerochat-worker.zeroday1010.workers.dev/internal/telegram/status",
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer " + env.BOT_TOKEN,
+        },
+        body: JSON.stringify(update),
+      },
+    );
+    if (!workerResponse.ok) return new Response("AI Worker status check failed", { status: 502 });
     return new Response("ok");
   }
 
