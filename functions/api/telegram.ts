@@ -312,7 +312,7 @@ export async function onRequestPost({
   }
 
   if (
-    /^\/status(?:@\\w+)?(?:\\s|$)/i.test(text) &&
+    /^\/status(?:@\w+)?(?:\\s|$)/i.test(text) &&
     message?.chat?.type === "private" &&
     senderId !== undefined &&
     String(senderId) === ADMIN_TELEGRAM_ID &&
