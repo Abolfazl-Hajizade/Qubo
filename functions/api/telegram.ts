@@ -3,6 +3,8 @@ import type { D1Like } from "../_shared/bans";
 type Env = {
   BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
+  GROQ_API_KEY?: string;
+  CLOUDFLARE_API_TOKEN?: string;
   DB?: D1Like;
 };
 
@@ -19,6 +21,56 @@ type TelegramUpdate = {
 };
 
 const ADMIN_TELEGRAM_ID = "7431567147";
+
+const CLOUDFLARE_ACCOUNT_ID = "fee77653ff5c845da6b2e49423577230";
+
+async function checkGroqApi(apiKey: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { authorization: "Bearer " + apiKey, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "openai/gpt-oss-120b",
+        messages: [{ role: "user", content: "سلام" }],
+        max_completion_tokens: 12,
+        temperature: 0,
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) return false;
+    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
+    return typeof data.choices?.[0]?.message?.content === "string" && data.choices[0].message.content.length > 0;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function checkWorkersAiApi(apiToken: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(
+      "https://api.cloudflare.com/client/v4/accounts/" + CLOUDFLARE_ACCOUNT_ID + "/ai/run/@cf/openai/gpt-oss-120b",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer " + apiToken, "content-type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "سلام" }], max_tokens: 12 }),
+        signal: controller.signal,
+      },
+    );
+    if (!response.ok) return false;
+    const data = await response.json() as { success?: boolean; result?: { response?: string; output?: string } };
+    return data.success === true && Boolean(data.result?.response || data.result?.output);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 async function sendTelegramMessage(botToken: string, chatId: number, text: string): Promise<boolean> {
   const response = await fetch("https://api.telegram.org/bot" + botToken + "/sendMessage", {
@@ -256,6 +308,29 @@ export async function onRequestPost({
   }
 
   if (!chatId) {
+    return new Response("ok");
+  }
+
+  if (
+    /^\/status(?:@\\w+)?(?:\\s|$)/i.test(text) &&
+    message?.chat?.type === "private" &&
+    senderId !== undefined &&
+    String(senderId) === ADMIN_TELEGRAM_ID &&
+    chatId !== undefined &&
+    String(chatId) === ADMIN_TELEGRAM_ID
+  ) {
+    const [groqActive, workersAiActive] = await Promise.all([
+      env.GROQ_API_KEY ? checkGroqApi(env.GROQ_API_KEY) : Promise.resolve(false),
+      env.CLOUDFLARE_API_TOKEN ? checkWorkersAiApi(env.CLOUDFLARE_API_TOKEN) : Promise.resolve(false),
+    ]);
+    const report = [
+      "وضعیت واقعی سرویس‌ها:",
+      "Groq: " + (groqActive ? "فعال ✅" : "غیرفعال ❌"),
+      "Workers AI: " + (workersAiActive ? "فعال ✅" : "غیرفعال ❌"),
+    ].join("\\n");
+    if (!(await sendTelegramMessage(env.BOT_TOKEN, chatId, report))) {
+      return new Response("Could not send service status", { status: 502 });
+    }
     return new Response("ok");
   }
 
