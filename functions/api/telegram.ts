@@ -312,7 +312,7 @@ export async function onRequestPost({
   }
 
   if (
-    /^\/status(?:@\w+)?(?:\\s|$)/i.test(text) &&
+    /^\/status(?:@\w+)?(?:\s|$)/i.test(text) &&
     message?.chat?.type === "private" &&
     senderId !== undefined &&
     String(senderId) === ADMIN_TELEGRAM_ID &&
@@ -327,7 +327,7 @@ export async function onRequestPost({
       "وضعیت واقعی سرویس‌ها:",
       "Groq: " + (groqActive ? "فعال ✅" : "غیرفعال ❌"),
       "Workers AI: " + (workersAiActive ? "فعال ✅" : "غیرفعال ❌"),
-    ].join("\\n");
+    ].join("\n");
     if (!(await sendTelegramMessage(env.BOT_TOKEN, chatId, report))) {
       return new Response("Could not send service status", { status: 502 });
     }
