@@ -24,9 +24,23 @@ const ADMIN_TELEGRAM_ID = "7431567147";
 
 const CLOUDFLARE_ACCOUNT_ID = "fee77653ff5c845da6b2e49423577230";
 
-async function checkGroqApi(apiKey: string): Promise<boolean> {
+type ServiceCheck = { active: boolean; reply: string; detail?: string };
+
+function extractAiText(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (Array.isArray(value)) {
+    return value.map((part) => {
+      if (typeof part === "string") return part;
+      if (part && typeof part === "object" && "text" in part) return String((part as { text?: unknown }).text ?? "");
+      return "";
+    }).join("").trim();
+  }
+  return "";
+}
+
+async function checkGroqApi(apiKey: string): Promise<ServiceCheck> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), 15000);
   try {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -34,39 +48,54 @@ async function checkGroqApi(apiKey: string): Promise<boolean> {
       body: JSON.stringify({
         model: "openai/gpt-oss-120b",
         messages: [{ role: "user", content: "سلام" }],
-        max_completion_tokens: 12,
+        max_completion_tokens: 80,
         temperature: 0,
       }),
       signal: controller.signal,
     });
-    if (!response.ok) return false;
-    const data = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-    return typeof data.choices?.[0]?.message?.content === "string" && data.choices[0].message.content.length > 0;
-  } catch {
-    return false;
+    const data = await response.json() as {
+      choices?: Array<{ message?: { content?: unknown } }>;
+      error?: { message?: string };
+    };
+    const reply = extractAiText(data.choices?.[0]?.message?.content);
+    if (!response.ok) return { active: false, reply: "", detail: "HTTP " + response.status + ": " + (data.error?.message || "درخواست ناموفق بود") };
+    if (!reply) return { active: false, reply: "", detail: "پاسخ خالی از Groq دریافت شد" };
+    return { active: true, reply };
+  } catch (error) {
+    return { active: false, reply: "", detail: String(error instanceof Error ? error.message : error).slice(0, 180) };
   } finally {
     clearTimeout(timeout);
   }
 }
 
-async function checkWorkersAiApi(apiToken: string): Promise<boolean> {
+async function checkWorkersAiApi(apiToken: string): Promise<ServiceCheck> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), 20000);
   try {
     const response = await fetch(
       "https://api.cloudflare.com/client/v4/accounts/" + CLOUDFLARE_ACCOUNT_ID + "/ai/run/@cf/openai/gpt-oss-120b",
       {
         method: "POST",
         headers: { authorization: "Bearer " + apiToken, "content-type": "application/json" },
-        body: JSON.stringify({ messages: [{ role: "user", content: "سلام" }], max_tokens: 12 }),
+        body: JSON.stringify({ messages: [{ role: "user", content: "سلام" }], max_tokens: 80 }),
         signal: controller.signal,
       },
     );
-    if (!response.ok) return false;
-    const data = await response.json() as { success?: boolean; result?: { response?: string; output?: string } };
-    return data.success === true && Boolean(data.result?.response || data.result?.output);
-  } catch {
-    return false;
+    const data = await response.json() as {
+      success?: boolean;
+      result?: { response?: unknown; output?: unknown; choices?: Array<{ message?: { content?: unknown } }> };
+      errors?: Array<{ message?: string }>;
+    };
+    const reply = extractAiText(data.result?.response)
+      || extractAiText(data.result?.output)
+      || extractAiText(data.result?.choices?.[0]?.message?.content);
+    if (!response.ok || data.success !== true) {
+      return { active: false, reply: "", detail: "HTTP " + response.status + ": " + (data.errors?.map((e) => e.message).filter(Boolean).join("; ") || "درخواست ناموفق بود") };
+    }
+    if (!reply) return { active: false, reply: "", detail: "پاسخ خالی از Workers AI دریافت شد" };
+    return { active: true, reply };
+  } catch (error) {
+    return { active: false, reply: "", detail: String(error instanceof Error ? error.message : error).slice(0, 180) };
   } finally {
     clearTimeout(timeout);
   }
@@ -319,14 +348,22 @@ export async function onRequestPost({
     chatId !== undefined &&
     String(chatId) === ADMIN_TELEGRAM_ID
   ) {
-    const [groqActive, workersAiActive] = await Promise.all([
-      env.GROQ_API_KEY ? checkGroqApi(env.GROQ_API_KEY) : Promise.resolve(false),
-      env.CLOUDFLARE_API_TOKEN ? checkWorkersAiApi(env.CLOUDFLARE_API_TOKEN) : Promise.resolve(false),
+    const [groq, workersAi] = await Promise.all([
+      env.GROQ_API_KEY
+        ? checkGroqApi(env.GROQ_API_KEY)
+        : Promise.resolve({ active: false, reply: "", detail: "کلید Groq در Pages تنظیم نشده" }),
+      env.CLOUDFLARE_API_TOKEN
+        ? checkWorkersAiApi(env.CLOUDFLARE_API_TOKEN)
+        : Promise.resolve({ active: false, reply: "", detail: "توکن Cloudflare در Pages تنظیم نشده" }),
     ]);
     const report = [
-      "وضعیت واقعی سرویس‌ها:",
-      "Groq: " + (groqActive ? "فعال ✅" : "غیرفعال ❌"),
-      "Workers AI: " + (workersAiActive ? "فعال ✅" : "غیرفعال ❌"),
+      "گزارش تست زنده سرویس‌ها با پیام «سلام»:",
+      "",
+      "Groq: " + (groq.active ? "فعال ✅" : "غیرفعال ❌"),
+      "پاسخ: " + (groq.reply || groq.detail || "پاسخی دریافت نشد"),
+      "",
+      "Workers AI: " + (workersAi.active ? "فعال ✅" : "غیرفعال ❌"),
+      "پاسخ: " + (workersAi.reply || workersAi.detail || "پاسخی دریافت نشد"),
     ].join("\n");
     if (!(await sendTelegramMessage(env.BOT_TOKEN, chatId, report))) {
       return new Response("Could not send service status", { status: 502 });
