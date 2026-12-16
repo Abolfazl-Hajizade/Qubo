@@ -341,6 +341,29 @@ export async function onRequestPost({
   }
 
   if (
+    /^\/history(?:@\w+)?(?:\s+\d+)?$/i.test(text) &&
+    message?.chat?.type === "private" &&
+    senderId !== undefined &&
+    String(senderId) === ADMIN_TELEGRAM_ID &&
+    chatId !== undefined &&
+    String(chatId) === ADMIN_TELEGRAM_ID
+  ) {
+    const workerResponse = await fetch(
+      "https://zerochat-worker.zeroday1010.workers.dev/internal/telegram/history",
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer " + env.BOT_TOKEN,
+        },
+        body: JSON.stringify(update),
+      },
+    );
+    if (!workerResponse.ok) return new Response("History request failed", { status: 502 });
+    return new Response("ok");
+  }
+
+  if (
     /^\/status(?:@\w+)?(?:\s|$)/i.test(text) &&
     message?.chat?.type === "private" &&
     senderId !== undefined &&
