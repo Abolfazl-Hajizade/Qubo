@@ -18,6 +18,12 @@ type TelegramUpdate = {
     id: string;
     query?: string;
   };
+  callback_query?: {
+    id: string;
+    data?: string;
+    from?: { id?: number };
+    message?: { chat?: { id?: number; type?: string } };
+  };
 };
 
 const ADMIN_TELEGRAM_ID = "7431567147";
@@ -304,8 +310,9 @@ export async function onRequestPost({
   }
 
   const message = update.message;
-  const chatId = message?.chat?.id;
-  const senderId = message?.from?.id;
+  const callback = update.callback_query;
+  const chatId = message?.chat?.id ?? callback?.message?.chat?.id;
+  const senderId = message?.from?.id ?? callback?.from?.id;
   const text = message?.text?.trim() ?? "";
 
   // Telegram chat updates do not contain WebApp initData. The sender's ID is
@@ -341,8 +348,8 @@ export async function onRequestPost({
   }
 
   if (
-    /^\/history(?:@\w+)?(?:\s+\d+)?$/i.test(text) &&
-    message?.chat?.type === "private" &&
+    (/^\/history(?:@\w+)?(?:\s+\d+)?$/i.test(text) || /^history:\d+$/.test(callback?.data ?? "")) &&
+    (message?.chat?.type ?? callback?.message?.chat?.type) === "private" &&
     senderId !== undefined &&
     String(senderId) === ADMIN_TELEGRAM_ID &&
     chatId !== undefined &&
