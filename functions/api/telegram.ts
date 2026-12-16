@@ -393,6 +393,17 @@ export async function onRequestPost({
     return new Response("ok");
   }
 
+  const startPayload = text.match(/^\/start(?:@\w+)?\s+history_(\d+)$/i);
+  if (startPayload && message?.chat?.type === "private" && String(senderId) === ADMIN_TELEGRAM_ID && String(chatId) === ADMIN_TELEGRAM_ID) {
+    const workerResponse = await fetch("https://zerochat-worker.zeroday1010.workers.dev/internal/telegram/history", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + env.BOT_TOKEN },
+      body: JSON.stringify({ ...update, message: { ...message, text: "/history " + startPayload[1] } }),
+    });
+    if (!workerResponse.ok) return new Response("History request failed", { status: 502 });
+    return new Response("ok");
+  }
+
   if (text.startsWith("/start")) {
     const telegramResponse = await fetch(
       "https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage",
